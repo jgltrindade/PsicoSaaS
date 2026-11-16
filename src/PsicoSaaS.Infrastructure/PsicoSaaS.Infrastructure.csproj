@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- EF Core/MySQL, Identity, Data Protection, armazenamento local e adaptadores externos. -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="MySql.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PsicoSaaS.Application\PsicoSaaS.Application.csproj" />
+    <ProjectReference Include="..\PsicoSaaS.Domain\PsicoSaaS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

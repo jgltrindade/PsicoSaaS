@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Casos de uso, DTOs, validação, abstrações e políticas de autorização. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\PsicoSaaS.Domain\PsicoSaaS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

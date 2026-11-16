@@ -1,0 +1,89 @@
+# Registro de decisões de arquitetura (ADR)
+
+Decisões técnicas do PsicoSaaS, com contexto e consequências. A fonte de verdade funcional é
+`docs/PsicoSaaS_Especificacao_Funcional_Tecnica.docx`; este arquivo registra as escolhas de
+implementação e como divergências entre a especificação e o prompt foram resolvidas.
+
+---
+
+## ADR-001 — Provedor EF Core/MySQL: `MySql.EntityFrameworkCore` (Oracle)
+
+- **Status:** aceita (16/11/2026)
+- **Contexto:** a especificação exige EF Core 10 e MySQL 8.4 e proíbe Pomelo 9.x com EF Core 10.
+- **Verificação (NuGet, 16/11/2026):**
+  - `MySql.EntityFrameworkCore` **10.0.12** (`10.0.12+MySQL26.10.0`) — grupo `net10.0` depende de
+    `Microsoft.EntityFrameworkCore` 10.0.12 e `MySql.Data` 26.10.0. Versão estável.
+  - `Pomelo.EntityFrameworkCore.MySql` — última estável é 9.0.0 (EF Core 9). **Não utilizado.**
+- **Decisão:** usar `MySql.EntityFrameworkCore` 10.0.12 com EF Core 10.0.15 (última correção da
+  linha 10.0). A diferença é apenas de *patch* dentro da mesma versão principal; `dotnet restore`
+  e `dotnet build` foram executados sem avisos (ver `IMPLEMENTATION_PLAN.md`, Fase 0).
+- **Consequências:** o provedor da Oracle tem particularidades conhecidas (mapeamento de `Guid` como
+  `char(36)`, suporte limitado a `DateTimeOffset`, algumas traduções LINQ). Mitigação: usar apenas
+  `DateTime` em UTC, testes de integração contra MySQL real e registrar contornos aqui.
+
+## ADR-002 — Versões fixadas e Central Package Management
+
+- **Status:** aceita
+- **Decisão:** todas as versões NuGet ficam em `Directory.Packages.props` com
+  `CentralPackageTransitivePinningEnabled`. O SDK é fixado em `global.json` (10.0.404,
+  `rollForward: latestFeature`). Pacotes ASP.NET Core/EF Core ficam na linha **10.0.x** mesmo com
+  a linha 11.0 publicada, porque a especificação determina .NET 10 LTS.
+- **Ferramenta `dotnet-ef`:** instalada como ferramenta local (`dotnet-tools.json`, 10.0.15);
+  usar `dotnet tool restore` após clonar.
+
+## ADR-003 — Testes backend: xUnit v3 sobre Microsoft.Testing.Platform
+
+- **Status:** aceita
+- **Decisão:** `xunit.v3` 4.0.3, que roda sobre Microsoft.Testing.Platform (MTP v2). O modo MTP do
+  `dotnet test` é ativado em `global.json` (`"test": { "runner": "Microsoft.Testing.Platform" }`),
+  dispensando `Microsoft.NET.Test.Sdk` e `xunit.runner.visualstudio`.
+- **Banco nos testes de integração:** Docker não está disponível no ambiente-alvo, portanto não há
+  Testcontainers. Testes de integração com banco usarão um MySQL local em `psicosaas_test`
+  (criado/removido pela fixture). Testes de domínio e criptografia não dependem de banco.
+- **Data Protection nos testes:** `EphemeralDataProtectionProvider`, para não depender do key ring
+  DPAPI da máquina.
+
+## ADR-004 — Frontend: Angular 22 com Vitest e detecção de mudanças zoneless
+
+- **Status:** aceita
+- **Verificação (npm, 16/11/2026):** `@angular/core` 22.2.6, `@angular/cli` 22.2.7,
+  `@angular/material`/`@angular/cdk` 22.2.7, TypeScript ~6.0. Requisito de Node:
+  `^22.22.3 || ^24.15.0 || >=26.0.0` — ambiente local com Node 26.13.1 LTS (compatível).
+- **Decisão:** projeto gerado pelo CLI 22 com os padrões atuais: standalone components, sem
+  `zone.js` (zoneless), Vitest como runner de testes (a "ferramenta padrão do Angular" citada na
+  especificação; Karma está descontinuado), SCSS e Material 3.
+- **Desenvolvimento:** `ng serve` usa `proxy.conf.json` para encaminhar `/api` a
+  `https://localhost:7109`. Frontend e API ficam na mesma origem para o navegador, o que dispensa
+  CORS em desenvolvimento e permite cookie de refresh `SameSite=Strict` (ver ADR-006).
+
+## ADR-005 — Divergências entre especificação e prompt
+
+| Tema | Especificação | Prompt | Decisão |
+|---|---|---|---|
+| Papel do criador da organização | "Owner ou Psychologist-Owner" | Uma `Role` por membership | Membership com **conjunto de papéis** (`OrganizationMembershipRole`). Individual: Owner + Psychologist. Clinic: Owner (+ Psychologist opcional). |
+| Purpose do Data Protection para áudio | `PsicoSaaS.Audio.v1` | `PsicoSaaS.AudioFile.v1` | `PsicoSaaS.AudioFile.v1` |
+| Pasta de áudio | `/storage` | `App_Data/EncryptedAudio` | `App_Data/EncryptedAudio`, configurável; ignorada pelo Git |
+| Visões da agenda | diária/semanal/mensal | semanal/mensal | Dia, semana e mês |
+| `Appointment.Type` | Modalidade Presencial/Online | `Type` | `Modality` (`InPerson`/`Online`) |
+| Campos do paciente | + contato de emergência e observações administrativas | não citados | Incluídos, com aviso de que não são campos clínicos |
+| Recuperação de senha | simulada/local | não citada | Fase 7: link exibido apenas em Development, sem token em logs |
+| Documentos | `especificacao.md`, `arquitetura.md`, `api.md`, `seguranca-local.md` | `IMPLEMENTATION_PLAN.md`, `architecture-decisions.md` | Ambos os conjuntos, conforme as fases avançam |
+
+## ADR-006 — Autenticação para SPA (planejada para a Fase 1)
+
+- **Status:** proposta
+- ASP.NET Core Identity para usuários/senhas.
+- Access token JWT de curta duração (15 min), mantido **apenas em memória** no Angular.
+- Refresh token aleatório em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`;
+  no banco apenas o hash SHA-256, com rotação, detecção de reutilização e revogação no logout.
+- Organização ativa e membership no JWT (`org_id`, `membership_id`), revalidadas contra o banco a
+  cada requisição; troca de organização emite novo par de tokens.
+
+## ADR-007 — Identificadores e tipos de dados (planejada para a Fase 1)
+
+- **Status:** proposta
+- IDs `Guid` v7 (`Guid.CreateVersion7()`), ordenáveis e não enumeráveis.
+- Datas em `DateTime` UTC (`datetime(6)`); exibição no Angular em `America/Sao_Paulo`.
+- Valores monetários em `decimal` com `HasPrecision(12, 2)`.
+- FKs compostas `(OrganizationId, XId)` para impedir referências entre tenants no próprio banco;
+  profissional referenciado via `OrganizationMembership(OrganizationId, UserId)`.

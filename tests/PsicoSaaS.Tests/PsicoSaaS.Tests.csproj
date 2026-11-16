@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    xUnit v3 sobre Microsoft.Testing.Platform (MTP). O modo MTP do "dotnet test"
+    é habilitado em global.json ("test": { "runner": "Microsoft.Testing.Platform" }).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PsicoSaaS.Api\PsicoSaaS.Api.csproj" />
+    <ProjectReference Include="..\..\src\PsicoSaaS.Infrastructure\PsicoSaaS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PsicoSaaS.Application\PsicoSaaS.Application.csproj" />
+    <ProjectReference Include="..\..\src\PsicoSaaS.Domain\PsicoSaaS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

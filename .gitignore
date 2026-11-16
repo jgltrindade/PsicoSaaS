@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------
+# PsicoSaaS — nunca versionar dados locais, áudio, chaves ou segredos
+# ---------------------------------------------------------------
+
+# Build .NET
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+.vs/
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+
+# IDEs
+.idea/
+*.swp
+
+# Node / Angular (complementa frontend/psicosaas-web/.gitignore)
+node_modules/
+dist/
+.angular/
+
+# Dados locais da aplicação (áudio criptografado, uploads, backups)
+**/App_Data/
+storage/
+backups/
+*.bak
+*.sql.gz
+*.dump
+
+# Chaves (Data Protection key ring, certificados, chaves privadas)
+DataProtection-Keys/
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Configuração com segredos
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+
+# Sistema
+Thumbs.db
+.DS_Store
