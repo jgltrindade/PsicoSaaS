@@ -18,6 +18,10 @@ trim_trailing_whitespace = false
 csharp_style_namespace_declarations = file_scoped:suggestion
 dotnet_sort_system_directives_first = true
 
+# Migrations são geradas pelo EF Core: fora da análise de código.
+[src/PsicoSaaS.Infrastructure/Persistence/Migrations/**.cs]
+generated_code = true
+
 # Projeto de testes: nomes descritivos com sublinhado (Metodo_Cenario_Resultado)
 # e ConfigureAwait não se aplicam.
 [tests/**/*.cs]

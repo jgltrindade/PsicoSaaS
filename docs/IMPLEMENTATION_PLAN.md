@@ -28,19 +28,49 @@ pronto e do que continua pendente. Decisões técnicas em [architecture-decision
 | `npm run build` | OK — bundle inicial 243 kB |
 | `npm run test:ci` | 2/2 aprovados |
 
-## Fase 1 — Fundação, autenticação, multi-tenancy e proteção local ⏳
+## Fase 1 — Fundação, autenticação, multi-tenancy e proteção local ✅
 
 Pré-requisito: MySQL 8.4 instalado e banco/usuário criados (ver README).
 
-- ⏳ 1a. `AppDbContext` no MySQL; `Organization`, `OrganizationMembership`, `OrganizationMembershipRole`.
-- ⏳ 1a. ASP.NET Core Identity; JWT + refresh token em cookie HttpOnly (rotação/revogação).
-- ⏳ 1a. Endpoints `register-organization`, `login`, `refresh`, `logout`, `me`; `organizations` e `switch`.
-- ⏳ 1a. Migration inicial nomeada e seed de Development (dados fictícios, duas organizações).
-- ⏳ 1b. `ITenantContext` scoped; query filters nomeados; interceptor de escrita de `OrganizationId`.
-- ⏳ 1b. Data Protection com DPAPI; `IClinicalDataProtector` (`ClinicalText.v1`, `AudioFile.v1`).
-- ⏳ 1b. Auditoria básica (`AuditLog`) sem conteúdo clínico.
-- ⏳ 1b. Angular: tela de login, `AuthService`, interceptors (auth/refresh e erros), guards, layout.
-- ⏳ Testes: round-trip texto/bytes, adulteração, isolamento inicial entre tenants, fluxo de auth.
+- ✅ 1a. `AppDbContext` (Identity + domínio) no MySQL; `Organization`, `OrganizationMembership`,
+  `OrganizationMembershipRole` (papéis múltiplos por associação), `AuditLog`, `RefreshToken`.
+- ✅ 1a. ASP.NET Core Identity (`IdentityUserContext<ApplicationUser, Guid>`), mensagens em pt-BR,
+  bloqueio após 5 tentativas.
+- ✅ 1a. JWT (15 min, só em memória no Angular) + refresh token em cookie HttpOnly/Secure/SameSite=Strict,
+  hash SHA-256 no banco, rotação, detecção de reuso (revoga a cadeia) e revogação no logout.
+- ✅ 1a. Endpoints `register-organization`, `login`, `refresh`, `logout`, `me`; `GET /organizations`,
+  `GET /organizations/current`, `POST /organizations/switch`. Rate limiting nos endpoints de auth.
+- ✅ 1a. Migration `InitialIdentityAndTenancy` (chaves alternativas `(OrganizationId, Id)` e
+  `(OrganizationId, UserId)`; FK composta dos papéis) e seed de Development com dados fictícios.
+- ✅ 1b. `ITenantContext` scoped resolvido no `OnTokenValidated` do JWT, revalidando a associação no
+  banco a cada requisição; papéis carregados do banco (não do token).
+- ✅ 1b. Filtro global nomeado `Tenant` em toda entidade `ITenantOwned`; validação em `SaveChanges`
+  (inclusão, alteração e exclusão só na organização ativa).
+- ✅ 1b. Data Protection com DPAPI; `IClinicalDataProtector` (`ClinicalText.v1`, `AudioFile.v1`).
+- ✅ 1b. Auditoria de metadados (`organization.registered`, `auth.login`, `organization.switched`).
+- ✅ 1b. Problem Details com mensagens em pt-BR; violação de tenant responde 404.
+- ✅ 1b. Angular: login, cadastro de organização, `AuthService` (signals), interceptors de auth/refresh
+  (single-flight) e de erros, `authGuard`/`guestGuard`, layout com troca de organização e logout.
+- ✅ Testes unitários: criptografia (round-trip, adulteração, purposes e key ring distintos), domínio, tokens.
+- ✅ Testes de integração escritos: fluxo de auth (cadastro, login, lockout, rotação/reuso, logout) e
+  isolamento (listagem, troca, token forjado, associação desativada, filtros e bloqueio de escrita).
+- ✅ MySQL 8.4.9: bancos `psicosaas`/`psicosaas_test` e usuário `psicosaas_app` criados; migration aplicada.
+- ✅ Fluxo validado no navegador (Angular via proxy → API → MySQL): login com usuário demo, sessão
+  restaurada após reload pelo cookie HttpOnly (sem `document.cookie`, `localStorage` ou
+  `sessionStorage`), troca para a clínica (papéis mudam para Psychologist), logout e bloqueio após reload.
+
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `InitialIdentityAndTenancy` aplicada |
+| `dotnet test` | 42/42 aprovados (23 unitários/pipeline + 19 de integração com MySQL) |
+| `npm run build` | OK |
+| `npm run test:ci` | 20/20 aprovados |
+
+**Próxima tarefa:** Fase 2 — CRUD de pacientes (busca/paginação), vínculo paciente ↔ psicólogo,
+gestão de membros/papéis, telas de pacientes e equipe, testes de RBAC e isolamento.
 
 ## Fase 2 — Pacientes e equipe ⏳
 

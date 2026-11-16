@@ -1,0 +1,89 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using PsicoSaaS.Api.Auth;
+using PsicoSaaS.Application.Auth;
+
+namespace PsicoSaaS.Api.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+[Produces("application/json")]
+public sealed class AuthController(IAuthService authService) : ControllerBase
+{
+    /// <summary>Cria usuário, organização (Individual ou Clinic) e associação do criador; inicia a sessão.</summary>
+    [HttpPost("register-organization")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<AuthResponse>> RegisterOrganization(RegisterOrganizationRequest request, CancellationToken cancellationToken)
+    {
+        var result = await authService.RegisterOrganizationAsync(request, cancellationToken);
+        RefreshTokenCookie.Write(Response, result.RefreshToken, result.RefreshTokenExpiresAtUtc);
+        return StatusCode(StatusCodes.Status201Created, result.Response);
+    }
+
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var result = await authService.LoginAsync(request, cancellationToken);
+        RefreshTokenCookie.Write(Response, result.RefreshToken, result.RefreshTokenExpiresAtUtc);
+        return Ok(result.Response);
+    }
+
+    /// <summary>Renova o access token usando o refresh token do cookie HttpOnly (com rotação).</summary>
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken cancellationToken)
+    {
+        var refreshToken = RefreshTokenCookie.Read(Request);
+        if (refreshToken is null)
+        {
+            return SessionExpired();
+        }
+
+        try
+        {
+            var result = await authService.RefreshAsync(refreshToken, cancellationToken);
+            RefreshTokenCookie.Write(Response, result.RefreshToken, result.RefreshTokenExpiresAtUtc);
+            return Ok(result.Response);
+        }
+        catch (AuthenticationFailedException)
+        {
+            // Resposta montada aqui (e não pelo handler global, que limpa os cabeçalhos)
+            // para que a remoção do cookie inválido chegue ao navegador.
+            RefreshTokenCookie.Delete(Response);
+            return SessionExpired();
+        }
+    }
+
+    /// <summary>Revoga a sessão (cadeia de refresh tokens) e remove o cookie.</summary>
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        await authService.LogoutAsync(RefreshTokenCookie.Read(Request), cancellationToken);
+        RefreshTokenCookie.Delete(Response);
+        return NoContent();
+    }
+
+    /// <summary>Usuário autenticado, organização ativa e organizações disponíveis.</summary>
+    [HttpGet("me")]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<SessionResponse>> Me(CancellationToken cancellationToken) =>
+        Ok(await authService.GetSessionAsync(cancellationToken));
+
+    private ObjectResult SessionExpired() =>
+        Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Não autenticado", detail: "Sessão expirada. Entre novamente.");
+}

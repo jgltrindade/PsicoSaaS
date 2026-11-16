@@ -1,0 +1,30 @@
+.register-card {
+  max-width: 520px;
+}
+
+.register-fieldset {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.register-fieldset legend {
+  margin-bottom: 8px;
+  font: var(--mat-sys-label-large);
+}
+
+.register-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.register-checkbox {
+  margin: -4px 0 12px;
+}
+
+.register-inline-error {
+  margin: -8px 0 8px;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}

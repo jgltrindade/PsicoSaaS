@@ -38,8 +38,10 @@ implementação e como divergências entre a especificação e o prompt foram re
   `dotnet test` é ativado em `global.json` (`"test": { "runner": "Microsoft.Testing.Platform" }`),
   dispensando `Microsoft.NET.Test.Sdk` e `xunit.runner.visualstudio`.
 - **Banco nos testes de integração:** Docker não está disponível no ambiente-alvo, portanto não há
-  Testcontainers. Testes de integração com banco usarão um MySQL local em `psicosaas_test`
-  (criado/removido pela fixture). Testes de domínio e criptografia não dependem de banco.
+  Testcontainers. Testes de integração com banco usam o MySQL local em `psicosaas_test`, apagado e
+  recriado pelas migrations a cada execução (a fixture recusa nomes que não terminem em `_test`).
+  Sem `ConnectionStrings:TestConnection`, os testes marcados com `[MySqlFact]` são ignorados com
+  motivo explícito. Testes de domínio e criptografia não dependem de banco.
 - **Data Protection nos testes:** `EphemeralDataProtectionProvider`, para não depender do key ring
   DPAPI da máquina.
 
@@ -69,19 +71,40 @@ implementação e como divergências entre a especificação e o prompt foram re
 | Recuperação de senha | simulada/local | não citada | Fase 7: link exibido apenas em Development, sem token em logs |
 | Documentos | `especificacao.md`, `arquitetura.md`, `api.md`, `seguranca-local.md` | `IMPLEMENTATION_PLAN.md`, `architecture-decisions.md` | Ambos os conjuntos, conforme as fases avançam |
 
-## ADR-006 — Autenticação para SPA (planejada para a Fase 1)
+## ADR-006 — Autenticação para SPA
 
-- **Status:** proposta
-- ASP.NET Core Identity para usuários/senhas.
-- Access token JWT de curta duração (15 min), mantido **apenas em memória** no Angular.
-- Refresh token aleatório em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`;
-  no banco apenas o hash SHA-256, com rotação, detecção de reutilização e revogação no logout.
-- Organização ativa e membership no JWT (`org_id`, `membership_id`), revalidadas contra o banco a
-  cada requisição; troca de organização emite novo par de tokens.
+- **Status:** aceita (implementada na Fase 1)
+- ASP.NET Core Identity (`IdentityUserContext<ApplicationUser, Guid>`, sem tabelas de roles globais:
+  papéis são por organização). `Stores.MaxLengthForKeys = 128` porque o MySQL não indexa `TEXT`.
+- Access token JWT HS256 de 15 min com `sub`, `org_id`, `mbr_id`; mantido **apenas em memória** no
+  Angular. Papéis **não** vão no token: são carregados do banco a cada requisição, para que mudanças
+  de permissão e desativação de associação tenham efeito imediato.
+- Refresh token aleatório (512 bits) em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`
+  (o caminho cobre também `POST /api/organizations/switch`). No banco, apenas o hash SHA-256.
+  Rotação a cada uso; reuso de token já rotacionado revoga a cadeia (`FamilyId`); logout revoga a cadeia.
+- CSRF: o cookie só é aceito por `refresh`, `logout` e `switch`; `SameSite=Strict` impede envio
+  cross-site e `switch` ainda exige o Bearer token. Não há CORS em desenvolvimento (proxy do `ng serve`).
+- Chave de assinatura (`Jwt:SigningKey`, Base64, ≥ 256 bits) em User Secrets; a API não inicia sem ela.
+- Rate limiting por IP em `login`, `register-organization` e `refresh`.
 
-## ADR-007 — Identificadores e tipos de dados (planejada para a Fase 1)
+## ADR-008 — Isolamento multi-tenant
 
-- **Status:** proposta
+- **Status:** aceita (implementada na Fase 1)
+- `ITenantContext` scoped, preenchido somente no `OnTokenValidated` do JWT (após validar no banco que
+  a associação do token está ativa e pertence ao usuário e à organização) ou explicitamente pelo
+  cadastro de organização e pelo seed.
+- Filtro global **nomeado** (`Tenant`, recurso do EF Core 10) aplicado a toda entidade `ITenantOwned`.
+  Sem tenant resolvido, o filtro compara com `Guid.Empty` e nada é retornado (falha segura).
+- `SaveChanges` valida inclusões, alterações e exclusões de entidades `ITenantOwned` contra a
+  organização ativa e lança `TenantIsolationException` (resposta 404) em caso de violação.
+- `IgnoreQueryFilters([TenantFilter])` só é usado em autenticação/resolução de tenant e no seed,
+  sempre restrito explicitamente ao usuário autenticado.
+- Chaves alternativas `(OrganizationId, Id)` e `(OrganizationId, UserId)` em `OrganizationMemberships`
+  permitem FKs compostas nas próximas entidades (ex.: consulta → profissional da mesma organização).
+
+## ADR-007 — Identificadores e tipos de dados
+
+- **Status:** aceita
 - IDs `Guid` v7 (`Guid.CreateVersion7()`), ordenáveis e não enumeráveis.
 - Datas em `DateTime` UTC (`datetime(6)`); exibição no Angular em `America/Sao_Paulo`.
 - Valores monetários em `decimal` com `HasPrecision(12, 2)`.

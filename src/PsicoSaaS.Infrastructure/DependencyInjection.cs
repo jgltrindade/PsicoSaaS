@@ -1,0 +1,102 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Auth;
+using PsicoSaaS.Infrastructure.Auditing;
+using PsicoSaaS.Infrastructure.Auth;
+using PsicoSaaS.Infrastructure.Identity;
+using PsicoSaaS.Infrastructure.Persistence;
+using PsicoSaaS.Infrastructure.Security;
+using PsicoSaaS.Infrastructure.Seeding;
+using PsicoSaaS.Infrastructure.Tenancy;
+
+namespace PsicoSaaS.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "DefaultConnection";
+    public const string DataProtectionApplicationName = "PsicoSaaS";
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddSingleton(TimeProvider.System);
+
+        services.AddScoped<TenantContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+        services.AddScoped<TenantResolver>();
+
+        services.AddDbContext<AppDbContext>(options =>
+        {
+            var connectionString = configuration.GetConnectionString(ConnectionStringName);
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    $"ConnectionStrings:{ConnectionStringName} não configurada. "
+                    + "Configure via 'dotnet user-secrets' no projeto PsicoSaaS.Api ou variável de ambiente (ver README).");
+            }
+
+            options.UseMySQL(connectionString);
+        });
+
+        services
+            .AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 10;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+
+                // MySQL não indexa colunas TEXT sem prefixo: limita as chaves do Identity.
+                options.Stores.MaxLengthForKeys = 128;
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddErrorDescriber<PortugueseIdentityErrorDescriber>();
+
+        AddLocalDataProtection(services);
+        services.AddSingleton<IClinicalDataProtector, ClinicalDataProtector>();
+
+        services.AddScoped<IAuditLogger, AuditLogger>();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => JwtOptions.TryDecodeSigningKey(o.SigningKey, out _),
+                "Jwt:SigningKey ausente ou menor que 256 bits (Base64). Configure via 'dotnet user-secrets' (ver README).")
+            .Validate(o => o.AccessTokenMinutes is > 0 and <= 60, "Jwt:AccessTokenMinutes deve estar entre 1 e 60.")
+            .Validate(o => o.RefreshTokenDays is > 0 and <= 30, "Jwt:RefreshTokenDays deve estar entre 1 e 30.")
+            .ValidateOnStart();
+        services.AddSingleton<TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        services.AddScoped<DevelopmentDataSeeder>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Data Protection com o repositório padrão de chaves do perfil Windows
+    /// (%LOCALAPPDATA%\ASP.NET\DataProtection-Keys) e chaves protegidas em repouso por DPAPI.
+    /// Não se configura caminho customizado para não perder a proteção automática em repouso.
+    /// </summary>
+    private static void AddLocalDataProtection(IServiceCollection services)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException(
+                "O PsicoSaaS protege as chaves do Data Protection com Windows DPAPI e deve ser executado no Windows.");
+        }
+
+        services.AddDataProtection()
+            .SetApplicationName(DataProtectionApplicationName)
+            .ProtectKeysWithDpapi();
+    }
+}

@@ -6,7 +6,8 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fase 0 concluída (estrutura). Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Fase 1 (autenticação, multi-tenancy e proteção local). Acompanhe em
+[docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
 
@@ -14,6 +15,7 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 |---|---|
 | Backend | .NET 10 LTS, ASP.NET Core Web API (controllers) |
 | Persistência | EF Core 10 + `MySql.EntityFrameworkCore` (Oracle) + MySQL 8.4 LTS |
+| Autenticação | ASP.NET Core Identity, JWT de curta duração + refresh token em cookie HttpOnly |
 | Frontend | Angular 22, Angular Material, Reactive Forms, Signals |
 | Criptografia | ASP.NET Core Data Protection com chaves protegidas por Windows DPAPI |
 | Testes | xUnit v3 (backend), Vitest (frontend) |
@@ -26,11 +28,12 @@ Decisões e verificações de compatibilidade: [docs/architecture-decisions.md](
 PsicoSaaS.sln
 src/
   PsicoSaaS.Domain/          entidades, enums e regras de domínio
-  PsicoSaaS.Application/     casos de uso, DTOs, validação, autorização
-  PsicoSaaS.Infrastructure/  EF Core/MySQL, Identity, Data Protection, arquivos, integrações
-  PsicoSaaS.Api/             controllers, middleware, configuração, OpenAPI
+  PsicoSaaS.Application/     contratos, DTOs, abstrações (tenant, proteção de dados, auditoria)
+  PsicoSaaS.Infrastructure/  EF Core/MySQL, Identity, auth, Data Protection, seed
+  PsicoSaaS.Api/             controllers, autenticação HTTP, tratamento de erros, OpenAPI
 tests/PsicoSaaS.Tests/       testes unitários e de integração
 frontend/psicosaas-web/      aplicação Angular
+scripts/                     utilitários de configuração local
 docs/                        especificação, plano e decisões
 ```
 
@@ -40,7 +43,7 @@ docs/                        especificação, plano e decisões
 |---|---|---|
 | .NET SDK | 10.0.404 ou superior na linha 10.0 | `winget install Microsoft.DotNet.SDK.10` |
 | Node.js | 22.22.3+, 24.15+ ou 26+ (testado com 26.13.1 LTS) | https://nodejs.org |
-| MySQL Server | 8.4 LTS (necessário a partir da Fase 1) | `winget install Oracle.MySQL` |
+| MySQL Server | 8.4 LTS (testado com 8.4.9) | `winget install Oracle.MySQL` |
 | Git | qualquer versão recente | https://git-scm.com |
 
 Docker é opcional e não é necessário.
@@ -51,17 +54,44 @@ Certificado HTTPS de desenvolvimento (uma vez por máquina; o Windows pede confi
 dotnet dev-certs https --trust
 ```
 
-## Executando
+## Configuração local (uma vez)
 
-### Backend
+### 1. Segredos locais
+
+Gera a senha do usuário MySQL da aplicação e a chave JWT, grava ambos em **User Secrets**
+(fora do repositório) e cria `.local/mysql-setup.sql` (ignorado pelo Git):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/setup-local-secrets.ps1
+```
+
+> Rodar o script novamente gera **novos** segredos; execute o passo 2 outra vez em seguida.
+
+### 2. Bancos e usuário no MySQL
+
+Cria `psicosaas`, `psicosaas_test` e o usuário `psicosaas_app` com permissões apenas nesses
+bancos. Será pedida a senha do `root` do MySQL. No PowerShell (o `&` é obrigatório antes de um
+caminho entre aspas, e o operador `<` não existe):
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "source .local/mysql-setup.sql"
+```
+
+No Git Bash, o mesmo comando sem o `&`.
+
+### 3. Ferramentas e migrations
 
 ```bash
 dotnet tool restore
 ```
 
 ```bash
-dotnet build PsicoSaaS.sln
+dotnet tool run dotnet-ef database update --project src/PsicoSaaS.Infrastructure --startup-project src/PsicoSaaS.Api
 ```
+
+## Executando
+
+### API
 
 ```bash
 dotnet run --project src/PsicoSaaS.Api --launch-profile https
@@ -70,6 +100,9 @@ dotnet run --project src/PsicoSaaS.Api --launch-profile https
 - API: `https://localhost:7109`
 - Health check: `https://localhost:7109/api/health`
 - Swagger UI (Development): `https://localhost:7109/swagger`
+
+Em Development, a API cria automaticamente os dados de demonstração na primeira execução
+(se as migrations estiverem aplicadas).
 
 ### Frontend
 
@@ -88,7 +121,20 @@ npm start
 Acesse `http://localhost:4200`. Chamadas para `/api` são encaminhadas para a API pelo
 `proxy.conf.json`; mantenha a API rodando em outro terminal.
 
-### Testes
+### Usuários de demonstração (somente Development, dados fictícios)
+
+Senha de todos: `PsicoDemo#2026`
+
+| E-mail | Organização | Papéis |
+|---|---|---|
+| `ana.ribeiro@demo.psicosaas.test` | Consultório Ana Ribeiro (Demo) | Proprietária + Psicóloga |
+| `ana.ribeiro@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Psicóloga (troca de organização pelo menu do usuário) |
+| `carla.mendes@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Proprietária + Administração |
+| `bruno.costa@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Psicólogo |
+| `recepcao@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Recepção |
+| `financeiro@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Financeiro |
+
+## Testes
 
 ```bash
 dotnet test
@@ -98,22 +144,23 @@ dotnet test
 npm --prefix frontend/psicosaas-web run test:ci
 ```
 
-## Configuração e segredos
+Os testes de integração do backend usam o MySQL local no banco `psicosaas_test`, que é
+**apagado e recriado** a cada execução (a fixture recusa bancos cujo nome não termine em
+`_test`). Sem `ConnectionStrings:TestConnection` configurada, esses testes aparecem como
+ignorados, com o motivo.
 
-- Nenhum segredo é versionado. Em desenvolvimento, use User Secrets no projeto da API
-  (a configuração do banco será documentada na Fase 1):
+## Segurança local e limitações
 
-  ```bash
-  dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=psicosaas;User=psicosaas_app;Password=<sua-senha-local>;" --project src/PsicoSaaS.Api
-  ```
-
-- Variáveis de ambiente de exemplo: [.env.example](.env.example).
-- Áudio criptografado (`App_Data/`), key ring do Data Protection e backups ficam fora do Git.
-
-## Limitações conhecidas
-
-- As chaves do Data Protection são protegidas por DPAPI e ficam vinculadas ao usuário Windows que
-  executa a API (`%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`). Trocar de usuário ou de computador,
-  ou apagar essa pasta, pode impedir a leitura dos dados criptografados.
-- Nome, telefone e e-mail de pacientes ficam em texto simples para permitir busca e WhatsApp;
+- Senhas: ASP.NET Core Identity (hash próprio do framework), bloqueio após 5 tentativas.
+- Sessão: access token JWT de 15 minutos mantido só em memória no navegador; refresh token em
+  cookie `HttpOnly`, `Secure`, `SameSite=Strict`, com rotação, detecção de reuso e revogação.
+  No banco fica apenas o hash SHA-256 do refresh token.
+- Multi-tenancy: a organização ativa vem do token e é revalidada no banco a cada requisição;
+  filtros globais do EF Core e validação em `SaveChanges` impedem leitura/escrita fora dela.
+- As chaves do Data Protection ficam em `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`,
+  protegidas por DPAPI e vinculadas ao usuário Windows que executa a API. Trocar de usuário ou
+  de computador, ou apagar essa pasta, impede a leitura dos dados criptografados.
+- Nome, telefone e e-mail de pacientes ficarão em texto simples para permitir busca e WhatsApp;
   são protegidos por autorização, não por criptografia.
+- Abrir o app em várias abas pode, raramente, provocar renovações simultâneas interpretadas
+  como reuso de token; nesse caso basta entrar novamente.

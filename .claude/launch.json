@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "runtimeArgs": ["run", "--project", "src/PsicoSaaS.Api", "--launch-profile", "https"],
+      "port": 7109,
+      "url": "https://localhost:7109"
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/psicosaas-web", "start"],
+      "port": 4200
+    }
+  ]
+}

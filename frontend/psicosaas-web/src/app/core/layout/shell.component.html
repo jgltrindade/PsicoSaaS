@@ -1,0 +1,83 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #drawer
+    class="shell__sidenav"
+    [mode]="isHandset() ? 'over' : 'side'"
+    [opened]="!isHandset()"
+    [attr.role]="isHandset() ? 'dialog' : 'navigation'"
+    aria-label="Menu principal"
+  >
+    <div class="shell__brand">PsicoSaaS</div>
+    <mat-nav-list>
+      @for (item of navItems; track item.link) {
+        <a
+          mat-list-item
+          [routerLink]="item.link"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [activated]="rla.isActive"
+          (click)="isHandset() && drawer.close()"
+        >
+          <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell__content">
+    <mat-toolbar class="shell__toolbar">
+      @if (isHandset()) {
+        <button mat-icon-button type="button" aria-label="Abrir menu" (click)="drawer.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+
+      <span class="shell__organization" data-testid="active-organization">{{ activeOrganization()?.name }}</span>
+      <span class="shell__spacer"></span>
+
+      @if (session(); as current) {
+        <button
+          mat-button
+          type="button"
+          [matMenuTriggerFor]="userMenu"
+          [disabled]="switching()"
+          aria-label="Menu do usuário"
+        >
+          <mat-icon>account_circle</mat-icon>
+          <span class="shell__user-name">{{ current.user.fullName }}</span>
+        </button>
+
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <div class="shell__menu-header" role="presentation">
+            <strong>{{ current.user.fullName }}</strong>
+            <small>{{ current.user.email }}</small>
+            <small>{{ activeRoles() }}</small>
+          </div>
+
+          @if (otherOrganizations().length > 0) {
+            <mat-divider />
+            <div class="shell__menu-section" role="presentation">Trocar organização</div>
+            @for (organization of otherOrganizations(); track organization.id) {
+              <button mat-menu-item type="button" (click)="switchOrganization(organization.id)">
+                <mat-icon>swap_horiz</mat-icon>
+                <span>{{ organization.name }}</span>
+              </button>
+            }
+          }
+
+          <mat-divider />
+          <button mat-menu-item type="button" (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Sair</span>
+          </button>
+        </mat-menu>
+      }
+    </mat-toolbar>
+
+    <main class="shell__main" id="conteudo">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

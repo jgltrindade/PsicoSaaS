@@ -50,3 +50,6 @@ secrets.json
 # Sistema
 Thumbs.db
 .DS_Store
+
+# Arquivos locais gerados (scripts com senha, etc.)
+.local/
