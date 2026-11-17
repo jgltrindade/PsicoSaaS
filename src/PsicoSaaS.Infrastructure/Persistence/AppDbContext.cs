@@ -38,6 +38,10 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<Patient> Patients => Set<Patient>();
+
+    public DbSet<PatientProfessionalAssignment> PatientProfessionalAssignments => Set<PatientProfessionalAssignment>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     /// <summary>
@@ -63,6 +67,7 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
         configurationBuilder.Properties<decimal>().HavePrecision(12, 2);
+        configurationBuilder.Properties<DateOnly>().HaveConversion<DateOnlyConverter>().HaveColumnType("date");
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

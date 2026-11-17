@@ -60,6 +60,25 @@ public class OrganizationMembership : ITenantOwned
 
     public bool HasRole(OrganizationRole role) => _roles.Exists(r => r.Role == role);
 
+    /// <summary>
+    /// Substitui os papéis aplicando apenas a diferença (remove os ausentes e adiciona os novos),
+    /// evitando conflito de chave (MembershipId, Role) no rastreamento do EF.
+    /// </summary>
+    public void SetRoles(IEnumerable<OrganizationRole> roles)
+    {
+        var target = roles.Distinct().ToHashSet();
+        if (target.Count == 0)
+        {
+            throw new ArgumentException("A associação precisa de ao menos um papel.", nameof(roles));
+        }
+
+        _roles.RemoveAll(r => !target.Contains(r.Role));
+        foreach (var role in target.Where(role => !HasRole(role)))
+        {
+            _roles.Add(new OrganizationMembershipRole(OrganizationId, Id, role));
+        }
+    }
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;

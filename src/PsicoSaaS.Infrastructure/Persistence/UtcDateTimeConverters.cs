@@ -19,6 +19,16 @@ internal sealed class UtcDateTimeConverter()
     };
 }
 
+/// <summary>
+/// O MySql.EntityFrameworkCore grava <see cref="DateOnly"/>, mas o leitor do MySql.Data devolve
+/// <see cref="DateTime"/> para colunas <c>date</c> e a leitura falha com InvalidCastException.
+/// O conversor faz a ponte mantendo a coluna como <c>date</c> (ver ADR-001).
+/// </summary>
+internal sealed class DateOnlyConverter()
+    : ValueConverter<DateOnly, DateTime>(
+        value => value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified),
+        value => DateOnly.FromDateTime(value));
+
 internal sealed class NullableUtcDateTimeConverter()
     : ValueConverter<DateTime?, DateTime?>(
         value => value.HasValue ? UtcDateTimeConverter.ToUtc(value.Value) : value,

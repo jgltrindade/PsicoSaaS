@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -25,6 +26,34 @@ export const routes: Routes = [
         path: '',
         title: 'Início | PsicoSaaS',
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'pacientes',
+        title: 'Pacientes | PsicoSaaS',
+        loadComponent: () => import('./features/patients/patient-list/patient-list.page').then((m) => m.PatientListPage),
+      },
+      {
+        path: 'pacientes/novo',
+        title: 'Novo paciente | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin', 'Receptionist', 'Psychologist')],
+        loadComponent: () => import('./features/patients/patient-editor/patient-editor.page').then((m) => m.PatientEditorPage),
+      },
+      {
+        path: 'pacientes/:id',
+        title: 'Paciente | PsicoSaaS',
+        loadComponent: () => import('./features/patients/patient-detail/patient-detail.page').then((m) => m.PatientDetailPage),
+      },
+      {
+        path: 'pacientes/:id/editar',
+        title: 'Editar paciente | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin', 'Receptionist', 'Psychologist')],
+        loadComponent: () => import('./features/patients/patient-editor/patient-editor.page').then((m) => m.PatientEditorPage),
+      },
+      {
+        path: 'equipe',
+        title: 'Equipe | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin')],
+        loadComponent: () => import('./features/team/team.page').then((m) => m.TeamPage),
       },
     ],
   },

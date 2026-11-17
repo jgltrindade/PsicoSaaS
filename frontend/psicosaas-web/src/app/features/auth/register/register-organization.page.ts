@@ -21,9 +21,8 @@ import { OrganizationType } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
 import { ORGANIZATION_TYPE_LABELS } from '../../../shared/labels';
+import { PASSWORD_PATTERN } from '../../../shared/password';
 
-/** Mesma política de senha da API (ASP.NET Core Identity). */
-export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,}$/;
 
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const password = group.get('password')?.value as string | undefined;

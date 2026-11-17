@@ -9,13 +9,13 @@
   >
     <div class="shell__brand">PsicoSaaS</div>
     <mat-nav-list>
-      @for (item of navItems; track item.link) {
+      @for (item of navItems(); track item.link) {
         <a
           mat-list-item
           [routerLink]="item.link"
           routerLinkActive
           #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: true }"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
           [activated]="rla.isActive"
           (click)="isHandset() && drawer.close()"
         >

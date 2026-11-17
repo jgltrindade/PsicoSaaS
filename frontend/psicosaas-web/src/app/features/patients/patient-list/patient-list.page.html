@@ -1,0 +1,88 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-header__title">Pacientes</h1>
+    @if (onlyAssigned()) {
+      <p class="page-header__subtitle">Exibindo apenas pacientes vinculados a você.</p>
+    }
+  </div>
+  @if (canCreate()) {
+    <a mat-flat-button routerLink="/pacientes/novo" data-testid="new-patient">
+      <mat-icon>person_add</mat-icon>
+      Novo paciente
+    </a>
+  }
+</header>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="filters__search" subscriptSizing="dynamic">
+    <mat-label>Buscar por nome ou telefone</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [formControl]="searchControl" autocomplete="off" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Situação</mat-label>
+    <mat-select [formControl]="statusControl">
+      <mat-option [value]="null">Todos</mat-option>
+      <mat-option value="Active">{{ statusLabels.Active }}</mat-option>
+      <mat-option value="Inactive">{{ statusLabels.Inactive }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+}
+
+<div class="table-container">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Carregando pacientes" />
+  }
+
+  <table mat-table [dataSource]="items()" aria-label="Lista de pacientes">
+    <ng-container matColumnDef="fullName">
+      <th mat-header-cell *matHeaderCellDef>Nome</th>
+      <td mat-cell *matCellDef="let patient">
+        <a [routerLink]="['/pacientes', patient.id]" class="table-link">{{ patient.fullName }}</a>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef>Telefone</th>
+      <td mat-cell *matCellDef="let patient">{{ patient.phone | phone }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="professionals">
+      <th mat-header-cell *matHeaderCellDef>Psicólogos</th>
+      <td mat-cell *matCellDef="let patient">{{ professionalNames(patient) }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Situação</th>
+      <td mat-cell *matCellDef="let patient">
+        <span class="status-badge" [class.status-badge--inactive]="patient.status === 'Inactive'">
+          {{ statusLabels[patient.status === 'Inactive' ? 'Inactive' : 'Active'] }}
+        </span>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-mdc-row" *matNoDataRow>
+      <td class="mat-mdc-cell table-empty" [attr.colspan]="columns.length">
+        @if (!loading()) {
+          Nenhum paciente encontrado.
+        }
+      </td>
+    </tr>
+  </table>
+
+  <mat-paginator
+    [length]="totalCount()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    (page)="onPage($event)"
+    aria-label="Paginação de pacientes"
+  />
+</div>

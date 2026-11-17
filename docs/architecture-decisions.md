@@ -20,6 +20,11 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Consequências:** o provedor da Oracle tem particularidades conhecidas (mapeamento de `Guid` como
   `char(36)`, suporte limitado a `DateTimeOffset`, algumas traduções LINQ). Mitigação: usar apenas
   `DateTime` em UTC, testes de integração contra MySQL real e registrar contornos aqui.
+- **Contornos aplicados:**
+  - `DateOnly` (Fase 2): o provedor grava em coluna `date`, mas o leitor do `MySql.Data` devolve
+    `DateTime` e a materialização falha (`InvalidCastException`). Solução: conversor global
+    `DateOnly ↔ DateTime` mantendo `HasColumnType("date")` (`AppDbContext.ConfigureConventions`).
+    Detectado pelo teste de integração de cadastro de paciente.
 
 ## ADR-002 — Versões fixadas e Central Package Management
 
@@ -101,6 +106,41 @@ implementação e como divergências entre a especificação e o prompt foram re
   sempre restrito explicitamente ao usuário autenticado.
 - Chaves alternativas `(OrganizationId, Id)` e `(OrganizationId, UserId)` em `OrganizationMemberships`
   permitem FKs compostas nas próximas entidades (ex.: consulta → profissional da mesma organização).
+
+## ADR-009 — Organização dos serviços e matriz de acesso a pacientes
+
+- **Status:** aceita (Fase 2)
+- Serviços de caso de uso (`PatientService`, `TeamService`, `AuthService`) ficam em
+  `PsicoSaaS.Infrastructure` e usam o `AppDbContext` diretamente, sem repositórios genéricos. Contratos,
+  DTOs, validação e regras de autorização (`AccessRules`) ficam em `PsicoSaaS.Application`. Evita uma
+  camada de abstração sobre o EF sem uso real, mantendo as regras testáveis isoladamente.
+- Duas camadas de autorização: políticas por papel nos controllers (`Policies`) e regras dependentes
+  do recurso nos serviços (fonte final). Membros com vários papéis recebem a união das permissões.
+
+| Papel | Ver pacientes | Cadastrar | Editar | Gerenciar vínculos | Equipe |
+|---|---|---|---|---|---|
+| Owner | todos | ✅ | ✅ | ✅ | ✅ (inclusive papel Owner) |
+| ClinicAdmin | todos | ✅ | ✅ | ✅ | ✅ (exceto papel Owner) |
+| Receptionist | todos | ✅ | ✅ | ✅ | ❌ |
+| Financial | todos (leitura) | ❌ | ❌ | ❌ | ❌ |
+| Psychologist | só vinculados | ✅ (vinculado automaticamente) | só vinculados | ❌ | ❌ |
+
+- Paciente fora do escopo do usuário responde **404** (não revela existência); papel insuficiente
+  sobre recurso visível responde **403**.
+- O vínculo paciente ↔ psicólogo referencia `OrganizationMembership(OrganizationId, UserId)` por FK
+  composta: o banco rejeita vínculo com profissional de outra organização mesmo que o serviço falhe.
+
+## ADR-010 — Convite simulado de membros
+
+- **Status:** aceita (Fase 2)
+- Não há envio de e-mail no protótipo. Ao adicionar um membro: se o e-mail não tem conta, ela é criada
+  com a senha inicial informada pelo gestor (política do Identity aplicada); se já tem, a pessoa é
+  associada à organização sem alterar a senha.
+- **Limitação:** o gestor consegue inferir se um e-mail já possui conta no sistema (a senha inicial é
+  ignorada e o nome exibido é o já cadastrado). Aceitável para o protótipo local; em produção, o fluxo
+  deve ser um convite por e-mail com token, idêntico para contas novas e existentes.
+- Desativar uma associação invalida imediatamente o access token (o tenant é revalidado a cada
+  requisição) e o refresh; o login passa a responder 403 se não houver outra organização ativa.
 
 ## ADR-007 — Identificadores e tipos de dados
 

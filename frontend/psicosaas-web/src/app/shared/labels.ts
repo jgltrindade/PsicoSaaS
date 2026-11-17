@@ -13,6 +13,13 @@ export const ORGANIZATION_TYPE_LABELS: Readonly<Record<OrganizationType, string>
   Clinic: 'Clínica',
 };
 
+export const ALL_ROLES: readonly OrganizationRole[] = ['Owner', 'ClinicAdmin', 'Psychologist', 'Receptionist', 'Financial'];
+
+export const PATIENT_STATUS_LABELS: Readonly<Record<'Active' | 'Inactive', string>> = {
+  Active: 'Ativo',
+  Inactive: 'Inativo',
+};
+
 export function formatRoles(roles: readonly OrganizationRole[]): string {
   return roles.map((role) => ROLE_LABELS[role]).join(', ');
 }

@@ -12,6 +12,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 
+import { OrganizationRole } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { toApiError } from '../http/api-error';
 import { formatRoles } from '../../shared/labels';
@@ -20,7 +21,16 @@ interface NavItem {
   label: string;
   icon: string;
   link: string;
+  exact: boolean;
+  /** Papéis que veem o item; ausente = todos os membros. */
+  roles?: OrganizationRole[];
 }
+
+const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Início', icon: 'home', link: '/', exact: true },
+  { label: 'Pacientes', icon: 'group', link: '/pacientes', exact: false },
+  { label: 'Equipe', icon: 'badge', link: '/equipe', exact: false, roles: ['Owner', 'ClinicAdmin'] },
+];
 
 @Component({
   selector: 'app-shell',
@@ -61,8 +71,10 @@ export class ShellComponent {
   protected readonly activeRoles = computed(() => formatRoles(this.activeOrganization()?.roles ?? []));
   protected readonly switching = signal(false);
 
-  /** Itens de menu são adicionados conforme cada módulo é implementado. */
-  protected readonly navItems: readonly NavItem[] = [{ label: 'Início', icon: 'home', link: '/' }];
+  /** Menu filtrado por papel (apenas UX; a API valida cada acesso). */
+  protected readonly navItems = computed(() =>
+    NAV_ITEMS.filter((item) => !item.roles || this.auth.hasAnyRole(...item.roles)),
+  );
 
   protected switchOrganization(organizationId: string): void {
     this.switching.set(true);

@@ -1,0 +1,121 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando paciente" />
+}
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+  <a mat-button routerLink="/pacientes"><mat-icon>arrow_back</mat-icon> Voltar para pacientes</a>
+}
+
+@if (patient(); as p) {
+  <header class="page-header">
+    <div>
+      <a mat-button routerLink="/pacientes" class="back-link"><mat-icon>arrow_back</mat-icon> Pacientes</a>
+      <h1 class="page-header__title">{{ p.fullName }}</h1>
+      <span class="status-badge" [class.status-badge--inactive]="p.status === 'Inactive'">{{ statusLabels[p.status] }}</span>
+    </div>
+    @if (p.permissions.canEdit) {
+      <div class="page-header__actions">
+        <a mat-stroked-button [routerLink]="['/pacientes', p.id, 'editar']" data-testid="edit-patient">
+          <mat-icon>edit</mat-icon> Editar
+        </a>
+      </div>
+    }
+  </header>
+
+  <div class="detail-grid">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Dados pessoais</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl class="detail-list">
+          <dt>Data de nascimento</dt>
+          <dd>
+            @if (p.birthDate) {
+              {{ p.birthDate | dateOnly }} ({{ age() }} anos)
+            } @else {
+              Não informada
+            }
+          </dd>
+          <dt>CPF</dt>
+          <dd>{{ p.cpf ? (p.cpf | cpf) : 'Não informado' }}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Contato</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl class="detail-list">
+          <dt>Telefone</dt>
+          <dd><a [href]="'tel:+55' + p.phone">{{ p.phone | phone }}</a></dd>
+          <dt>E-mail</dt>
+          <dd>{{ p.email ?? 'Não informado' }}</dd>
+          <dt>Contato de emergência</dt>
+          <dd>
+            @if (p.emergencyContactName || p.emergencyContactPhone) {
+              {{ p.emergencyContactName ?? '' }} {{ p.emergencyContactPhone ? (p.emergencyContactPhone | phone) : '' }}
+            } @else {
+              Não informado
+            }
+          </dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Psicólogos responsáveis</mat-card-title>
+        <mat-card-subtitle>O vínculo define o acesso ao prontuário.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (p.professionals.length === 0) {
+          <p class="muted">Nenhum psicólogo vinculado.</p>
+        } @else {
+          <mat-list>
+            @for (professional of p.professionals; track professional.userId) {
+              <mat-list-item>
+                <mat-icon matListItemIcon aria-hidden="true">psychology</mat-icon>
+                <span matListItemTitle>{{ professional.fullName }}</span>
+                @if (p.permissions.canManageAssignments) {
+                  <button
+                    mat-icon-button
+                    matListItemMeta
+                    type="button"
+                    [disabled]="updatingAssignments()"
+                    [attr.aria-label]="'Encerrar vínculo com ' + professional.fullName"
+                    (click)="unassign(professional)"
+                  >
+                    <mat-icon>link_off</mat-icon>
+                  </button>
+                }
+              </mat-list-item>
+            }
+          </mat-list>
+        }
+
+        @if (p.permissions.canManageAssignments && availableProfessionals().length > 0) {
+          <div class="assign-row">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="assign-row__field">
+              <mat-label>Vincular psicólogo</mat-label>
+              <mat-select [formControl]="professionalControl">
+                @for (professional of availableProfessionals(); track professional.userId) {
+                  <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-flat-button type="button" [disabled]="!professionalControl.value || updatingAssignments()" (click)="assign()">
+              Vincular
+            </button>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Observações administrativas</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <p class="notes">{{ p.administrativeNotes ?? 'Sem observações.' }}</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

@@ -27,3 +27,6 @@ generated_code = true
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA2007.severity = none
+# Corpos de requisição montados inline e datas ISO nos testes.
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1305.severity = none

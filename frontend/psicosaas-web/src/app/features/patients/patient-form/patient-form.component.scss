@@ -1,0 +1,29 @@
+.patient-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 880px;
+}
+
+.patient-form__section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 16px;
+}
+
+.patient-form__title {
+  grid-column: 1 / -1;
+  margin: 8px 0 12px;
+  font: var(--mat-sys-title-medium);
+}
+
+.patient-form__wide {
+  grid-column: 1 / -1;
+}
+
+.patient-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

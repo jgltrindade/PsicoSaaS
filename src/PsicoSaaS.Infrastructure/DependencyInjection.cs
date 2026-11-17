@@ -5,12 +5,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Auth;
+using PsicoSaaS.Application.Patients;
+using PsicoSaaS.Application.Team;
 using PsicoSaaS.Infrastructure.Auditing;
 using PsicoSaaS.Infrastructure.Auth;
 using PsicoSaaS.Infrastructure.Identity;
+using PsicoSaaS.Infrastructure.Patients;
 using PsicoSaaS.Infrastructure.Persistence;
 using PsicoSaaS.Infrastructure.Security;
 using PsicoSaaS.Infrastructure.Seeding;
+using PsicoSaaS.Infrastructure.Team;
 using PsicoSaaS.Infrastructure.Tenancy;
 
 namespace PsicoSaaS.Infrastructure;
@@ -76,6 +80,9 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+
+        services.AddScoped<IPatientService, PatientService>();
+        services.AddScoped<ITeamService, TeamService>();
 
         services.AddScoped<DevelopmentDataSeeder>();
 

@@ -69,14 +69,37 @@ Pré-requisito: MySQL 8.4 instalado e banco/usuário criados (ver README).
 | `npm run build` | OK |
 | `npm run test:ci` | 20/20 aprovados |
 
-**Próxima tarefa:** Fase 2 — CRUD de pacientes (busca/paginação), vínculo paciente ↔ psicólogo,
-gestão de membros/papéis, telas de pacientes e equipe, testes de RBAC e isolamento.
+## Fase 2 — Pacientes e equipe ✅
 
-## Fase 2 — Pacientes e equipe ⏳
+- ✅ Domínio: `Patient` (dados administrativos; CPF e telefone normalizados e validados), 
+  `PatientProfessionalAssignment` (vínculo com histórico/reativação), `OrganizationMembership.SetRoles`.
+- ✅ Migration `AddPatientsAndAssignments`: chave alternativa `(OrganizationId, Id)` em pacientes, FK composta
+  do vínculo para o paciente e para a associação `(OrganizationId, UserId)` do profissional, CPF único por organização.
+- ✅ Matriz de acesso central (`AccessRules`, ver ADR-009) + políticas por papel na API.
+- ✅ `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`, `POST/DELETE /api/patients/{id}/assignments`,
+  com busca (nome/telefone), filtro de situação e paginação (máx. 100).
+- ✅ `GET/POST /api/team/members`, `PUT .../roles`, `POST .../activate|deactivate`, `GET /api/team/professionals`;
+  convite simulado (ADR-010); última pessoa proprietária protegida; só Owner concede/retira Owner.
+- ✅ Respostas 401/403/404 sem corpo agora saem como Problem Details em pt-BR.
+- ✅ Seed de Development com pacientes fictícios (sem CPF) nas duas organizações.
+- ✅ Angular: lista com busca/filtro/paginação, cadastro/edição (formulário reativo reutilizável), detalhe com
+  vínculos, tela de equipe com diálogo de membro/papéis, `roleGuard` e menu filtrado por papel.
+- ✅ Corrigido: leitura de `DateOnly` no provedor Oracle (conversor, ver ADR-001).
+- ✅ Validado no navegador: recepção lista/cadastra (CPF inválido bloqueado), vincula psicólogo; `/equipe` bloqueada
+  para recepção; psicólogo vê só os 3 pacientes vinculados; proprietária vê a equipe e adiciona membro.
 
-- ⏳ CRUD de pacientes com busca e paginação; vínculo paciente ↔ psicólogo.
-- ⏳ Gestão de membros e papéis; telas de pacientes e equipe.
-- ⏳ Testes de RBAC e de isolamento para pacientes.
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddPatientsAndAssignments` aplicada |
+| `dotnet test` | 88/88 aprovados (inclui RBAC, isolamento entre tenants e FK composta no banco) |
+| `npm run build` | OK |
+| `npm run test:ci` | 42/42 aprovados |
+
+**Próxima tarefa:** Fase 3 — consultas (status, cancelar/concluir), bloqueio de sobreposição por profissional,
+FKs compostas para paciente/profissional, visões de dia/semana/mês e formulário de consulta.
 
 ## Fase 3 — Agenda ⏳
 

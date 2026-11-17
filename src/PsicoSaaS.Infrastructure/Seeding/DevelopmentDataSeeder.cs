@@ -42,11 +42,17 @@ public sealed partial class DevelopmentDataSeeder(
             return;
         }
 
-        if (await userManager.FindByEmailAsync(Ana.Email) is not null)
+        if (await userManager.FindByEmailAsync(Ana.Email) is null)
         {
-            return;
+            await SeedOrganizationsAsync(cancellationToken);
         }
 
+        await SeedPatientsAsync(cancellationToken);
+        tenantContext.Clear();
+    }
+
+    private async Task SeedOrganizationsAsync(CancellationToken cancellationToken)
+    {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -73,8 +79,61 @@ public sealed partial class DevelopmentDataSeeder(
             (rafael, [OrganizationRole.Financial]));
 
         await transaction.CommitAsync(cancellationToken);
-        tenantContext.Clear();
         LogSeeded(logger);
+    }
+
+    /// <summary>Pacientes fictícios (sem CPF) para as duas organizações, apenas se ainda não houver nenhum.</summary>
+    private async Task SeedPatientsAsync(CancellationToken cancellationToken)
+    {
+        var organizations = await db.Organizations
+            .Where(o => o.Name == IndividualOrganizationName || o.Name == ClinicOrganizationName)
+            .ToDictionaryAsync(o => o.Name, o => o.Id, cancellationToken);
+        if (organizations.Count != 2)
+        {
+            return;
+        }
+
+        var hasPatients = await db.Patients
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .AnyAsync(p => organizations.Values.Contains(p.OrganizationId), cancellationToken);
+        if (hasPatients)
+        {
+            return;
+        }
+
+        var anaId = (await userManager.FindByEmailAsync(Ana.Email))!.Id;
+        var brunoId = (await userManager.FindByEmailAsync(Bruno.Email))!.Id;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        AddPatients(organizations[IndividualOrganizationName], anaId, now,
+            ("Mariana Alves", "11987650001", new DateOnly(1991, 3, 14), anaId),
+            ("Pedro Henrique Lima", "11987650002", new DateOnly(1985, 9, 2), anaId),
+            ("Sofia Martins", "11987650003", null, anaId));
+        await db.SaveChangesAsync(cancellationToken);
+
+        AddPatients(organizations[ClinicOrganizationName], brunoId, now,
+            ("João Pereira", "21987650004", new DateOnly(1978, 1, 23), brunoId),
+            ("Camila Rocha", "21987650005", new DateOnly(2001, 7, 30), brunoId),
+            ("Rodrigo Nunes", "21987650006", null, anaId),
+            ("Beatriz Gomes", "21987650007", new DateOnly(1995, 11, 5), null));
+        await db.SaveChangesAsync(cancellationToken);
+
+        LogPatientsSeeded(logger);
+    }
+
+    private void AddPatients(Guid organizationId, Guid actingUserId, DateTime now, params (string Name, string Phone, DateOnly? BirthDate, Guid? ProfessionalId)[] patients)
+    {
+        tenantContext.Set(new TenantInfo(organizationId, actingUserId, Guid.Empty, new HashSet<OrganizationRole>()));
+        foreach (var (name, phone, birthDate, professionalId) in patients)
+        {
+            var email = $"{name.Split(' ')[0].ToLowerInvariant()}@exemplo.test";
+            var patient = new Patient(organizationId, new PatientData(name, birthDate, phone, email, null, null, null, "Dados fictícios de demonstração."), now);
+            db.Patients.Add(patient);
+            if (professionalId is { } id)
+            {
+                db.PatientProfessionalAssignments.Add(new PatientProfessionalAssignment(organizationId, patient.Id, id, now));
+            }
+        }
     }
 
     private async Task<ApplicationUser> CreateUserAsync(DemoUser demo, DateTime now)
@@ -126,6 +185,10 @@ public sealed partial class DevelopmentDataSeeder(
     [LoggerMessage(EventId = 9002, Level = LogLevel.Information,
         Message = "Seed de desenvolvimento aplicado (dados fictícios).")]
     private static partial void LogSeeded(ILogger logger);
+
+    [LoggerMessage(EventId = 9003, Level = LogLevel.Information,
+        Message = "Pacientes fictícios de demonstração adicionados.")]
+    private static partial void LogPatientsSeeded(ILogger logger);
 
     private sealed record DemoUser(string Email, string FullName);
 }
