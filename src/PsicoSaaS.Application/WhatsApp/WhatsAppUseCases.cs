@@ -1,4 +1,5 @@
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Appointments;
 using PsicoSaaS.Application.Authorization;
 using PsicoSaaS.Application.Common;
 using PsicoSaaS.Domain.Entities;
@@ -93,10 +94,14 @@ public sealed class WhatsAppUseCases(
     }
 }
 
-/// <summary>Configurações da organização ativa (nome e instruções de pagamento usadas no lembrete).</summary>
+/// <summary>
+/// Configurações da organização ativa (nome e instruções de pagamento usadas no lembrete), com o modo do
+/// WhatsApp e a política de agenda definidos no servidor (somente leitura).
+/// </summary>
 public sealed class OrganizationSettingsUseCases(
     IOrganizationSettingsStore organizations,
     IWhatsAppGateway gateway,
+    ISchedulingPolicy schedulingPolicy,
     IUnitOfWork unitOfWork,
     ITenantContext tenantContext,
     IAuditLogger auditLogger) : IOrganizationSettingsService
@@ -130,5 +135,6 @@ public sealed class OrganizationSettingsUseCases(
         organization.Type,
         organization.PaymentInstructions,
         gateway.Provider,
+        schedulingPolicy.AllowOverlappingAppointments,
         AccessRules.CanManageOrganizationSettings(tenant));
 }

@@ -444,6 +444,22 @@ implementação e como divergências entre a especificação e o prompt foram re
   `UniqueConstraintViolationException` com nomes em `UniqueConstraints`), sem mudar o modelo nem o contrato HTTP.
   Fases 3–7 dependem de nova aprovação.
 
+## ADR-028 — Sobreposição configurável na agenda e `IPaymentGateway`
+
+- **Status:** aceita (17/11/2026) — itens da especificação (§4.3 e §10.2) que estavam ausentes na conferência do MVP.
+- **Sobreposição:** a especificação pede impedir sobreposição "exceto quando explicitamente permitido por
+  configuração". Optou-se por uma opção do servidor, `Scheduling:AllowOverlappingAppointments` (padrão `false`),
+  lida por `ISchedulingPolicy` (Application) e implementada com `IOptions` na Infrastructure. Vale para toda a
+  instalação, como o modo do WhatsApp; uma regra por organização exigiria migration, tela de edição e auditoria
+  sem demanda concreta no protótipo. Ligada, só a checagem de conflito é ignorada: o bloqueio da agenda
+  (`SELECT … FOR UPDATE`), vínculo paciente–psicólogo, paciente ativo e unidade continuam valendo.
+  `GET /api/organizations/current/settings` expõe `allowsOverlappingAppointments` (somente leitura) e a tela
+  Configurações mostra a regra em uso.
+- **`IPaymentGateway`:** interface em Application (`CreatePaymentLinkAsync`) como ponto de extensão, **sem
+  implementação**. Pagamentos continuam manuais; um teste de arquitetura falha se alguma classe implementar a
+  interface, para que nenhuma confirmação bancária simulada entre sem a integração real (webhook assinado e
+  idempotente, referência do provedor na auditoria, lançamento manual mantido).
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

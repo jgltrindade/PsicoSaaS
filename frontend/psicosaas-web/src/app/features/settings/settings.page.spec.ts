@@ -11,6 +11,7 @@ describe('SettingsPage', () => {
     type: 'Clinic',
     paymentInstructions: 'PIX: pix@exemplo.test',
     whatsAppProvider: 'Demo',
+    allowsOverlappingAppointments: false,
     canEdit: true,
   };
 
@@ -35,6 +36,7 @@ describe('SettingsPage', () => {
 
     expect(element.querySelector('[data-testid="whatsapp-mode"]')?.textContent).toContain('Demonstração');
     expect(element.textContent).toContain('simuladas');
+    expect(element.querySelector('[data-testid="overlap-policy"]')?.textContent).toContain('Bloqueadas');
 
     const textarea = element.querySelector<HTMLTextAreaElement>('[data-testid="payment-instructions"]')!;
     textarea.value = '  Link: https://pagamento.exemplo.test  ';
@@ -82,5 +84,12 @@ describe('SettingsPage', () => {
     expect(element.querySelector<HTMLTextAreaElement>('[data-testid="payment-instructions"]')!.disabled).toBe(true);
     expect(element.querySelector('button[type="submit"]')).toBeNull();
     expect(element.textContent).toContain('Somente proprietário(a) ou administração');
+  });
+
+  it('mostra quando o servidor permite consultas sobrepostas', async () => {
+    const { element } = await render({ ...settings, allowsOverlappingAppointments: true });
+
+    expect(element.querySelector('[data-testid="overlap-policy"]')?.textContent).toContain('Permitidas');
+    expect(element.textContent).toContain('Scheduling__AllowOverlappingAppointments');
   });
 });

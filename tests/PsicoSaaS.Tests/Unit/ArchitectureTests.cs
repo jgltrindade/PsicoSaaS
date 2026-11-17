@@ -75,4 +75,21 @@ public sealed class ArchitectureTests
             .ToList();
         Assert.Empty(concreteDependencies);
     }
+
+    [Fact]
+    public void Payment_gateway_is_only_an_extension_point_without_simulated_confirmation()
+    {
+        // Especificação §10.2: interface futura, sem simular confirmação bancária. Uma implementação só deve
+        // surgir junto com a integração real (webhook assinado e idempotente), revisando este teste.
+        var gateway = typeof(PsicoSaaS.Application.Finance.IPaymentGateway);
+        Assembly[] assemblies = [gateway.Assembly, typeof(PsicoSaaS.Infrastructure.DependencyInjection).Assembly, typeof(Program).Assembly];
+
+        var implementations = assemblies.SelectMany(a => a.GetTypes())
+            .Where(t => t is { IsClass: true, IsAbstract: false } && gateway.IsAssignableFrom(t))
+            .Select(t => t.FullName)
+            .ToList();
+
+        Assert.True(gateway.IsInterface);
+        Assert.Empty(implementations);
+    }
 }

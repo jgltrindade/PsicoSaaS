@@ -113,6 +113,7 @@ public sealed record OrganizationSettingsDto(
     Domain.Enums.OrganizationType Type,
     string? PaymentInstructions,
     WhatsAppProvider WhatsAppProvider,
+    bool AllowsOverlappingAppointments,
     bool CanEdit);
 
 public sealed class UpdateOrganizationSettingsRequest

@@ -91,11 +91,12 @@ public sealed class WhatsAppUseCasesTests
         var organization = new Organization("Clínica Antiga", OrganizationType.Clinic, Now.UtcDateTime);
         var store = new FakeOrganizations(organization);
         OrganizationSettingsUseCases Settings(params OrganizationRole[] roles) =>
-            new(store, _gateway, _unitOfWork, new FakeTenant(organization.Id, Guid.NewGuid(), roles), _audit);
+            new(store, _gateway, new FakeSchedulingPolicy(false), _unitOfWork, new FakeTenant(organization.Id, Guid.NewGuid(), roles), _audit);
 
         var asReceptionist = await Settings(OrganizationRole.Receptionist).GetAsync(Ct);
         Assert.False(asReceptionist.CanEdit);
         Assert.Equal(WhatsAppProvider.Demo, asReceptionist.WhatsAppProvider);
+        Assert.False(asReceptionist.AllowsOverlappingAppointments);
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => Settings(OrganizationRole.Receptionist)
             .UpdateAsync(new UpdateOrganizationSettingsRequest { Name = "Invasão" }, Ct));
 
@@ -105,6 +106,23 @@ public sealed class WhatsAppUseCasesTests
         Assert.True(store.LoadedForUpdate);
         Assert.Equal(["organization.settings-updated"], _audit.Actions);
         Assert.Equal(1, _unitOfWork.Saves);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Settings_expose_the_server_scheduling_policy(bool allowOverlap)
+    {
+        var organization = new Organization("Clínica", OrganizationType.Clinic, Now.UtcDateTime);
+        var useCases = new OrganizationSettingsUseCases(new FakeOrganizations(organization), _gateway, new FakeSchedulingPolicy(allowOverlap),
+            _unitOfWork, new FakeTenant(organization.Id, Guid.NewGuid(), OrganizationRole.Psychologist), _audit);
+
+        Assert.Equal(allowOverlap, (await useCases.GetAsync(Ct)).AllowsOverlappingAppointments);
+    }
+
+    private sealed class FakeSchedulingPolicy(bool allowOverlap) : PsicoSaaS.Application.Appointments.ISchedulingPolicy
+    {
+        public bool AllowOverlappingAppointments => allowOverlap;
     }
 
     private static async Task AssertCodeAsync(string code, Func<Task> action) =>

@@ -64,7 +64,7 @@ nas políticas da API quanto dentro dos serviços.
 | Organizações e unidades | `OrganizationSettingsUseCases` e `OrganizationUnitUseCases` (Application) + `EfWhatsAppStore`/`EfOrganizationUnitStore` | `settings/` (dados, instruções de pagamento, unidades) |
 | Equipe e convites | `TeamService`, `InvitationAcceptanceService` | `team/`, `auth/accept-invitation` |
 | Pacientes | `PatientService`, `PatientVisibility` | `patients/` |
-| Agenda | `AppointmentService` (bloqueio de sobreposição com `SELECT … FOR UPDATE`) | `agenda/` (dia, semana, mês) |
+| Agenda | `AppointmentService` (bloqueio de sobreposição com `SELECT … FOR UPDATE`; exceção configurável via `ISchedulingPolicy`) | `agenda/` (dia, semana, mês) |
 | Prontuário e áudio | `ClinicalRecordService`, `LocalEncryptedAudioStorage` | `clinical/` (atendimento) |
 | Financeiro | `FinanceUseCases` (Application) + `EfFinanceStore` | `finance/` |
 | WhatsApp | `WhatsAppUseCases` (Application) + `EfWhatsAppStore`; gateways `DemoWhatsAppGateway`, `MetaWhatsAppCloudGateway` | `finance/` (lembrete e histórico) |

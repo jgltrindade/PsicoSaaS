@@ -122,6 +122,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthService>(sp => sp.GetRequiredService<AuthService>());
 
         services.AddScoped<IPatientService, PatientService>();
+        services.AddOptions<SchedulingOptions>().Bind(configuration.GetSection(SchedulingOptions.SectionName));
+        services.AddSingleton<ISchedulingPolicy, OptionsSchedulingPolicy>();
         services.AddScoped<IAppointmentService, AppointmentService>();
 
         services.AddOptions<AudioStorageOptions>()

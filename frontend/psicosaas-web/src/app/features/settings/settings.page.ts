@@ -20,10 +20,12 @@ export interface OrganizationSettings {
   type: OrganizationType;
   paymentInstructions: string | null;
   whatsAppProvider: WhatsAppProvider;
+  /** Política do servidor (Scheduling__AllowOverlappingAppointments); somente leitura. */
+  allowsOverlappingAppointments: boolean;
   canEdit: boolean;
 }
 
-/** Dados da organização, instruções de pagamento usadas no lembrete e modo do WhatsApp em uso. */
+/** Dados da organização, instruções de pagamento usadas no lembrete, modo do WhatsApp e política de agenda. */
 @Component({
   selector: 'app-settings-page',
   imports: [ReactiveFormsModule, UnitsCardComponent, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatProgressBarModule],
@@ -78,7 +80,7 @@ export interface OrganizationSettings {
         <mat-card appearance="outlined">
           <mat-card-header><mat-card-title>WhatsApp</mat-card-title></mat-card-header>
           <mat-card-content>
-            <p><strong>Modo em uso:</strong> <span data-testid="whatsapp-mode">{{ providerLabels[s.whatsAppProvider] }}</span></p>
+            <p><strong>Modo em uso: </strong><span data-testid="whatsapp-mode">{{ providerLabels[s.whatsAppProvider] }}</span></p>
             @if (s.whatsAppProvider === 'Demo') {
               <p class="muted">
                 As mensagens são registradas como <strong>simuladas</strong> e o sistema gera um link wa.me para abrir o
@@ -93,6 +95,22 @@ export interface OrganizationSettings {
               O modo é definido no servidor (<code>WhatsApp__Provider</code>); credenciais da Meta ficam apenas em variáveis de
               ambiente ou User Secrets.
             </p>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined">
+          <mat-card-header><mat-card-title>Agenda</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <p><strong>Consultas sobrepostas do mesmo profissional: </strong><span data-testid="overlap-policy">{{ s.allowsOverlappingAppointments ? 'Permitidas' : 'Bloqueadas' }}</span></p>
+            @if (s.allowsOverlappingAppointments) {
+              <p class="muted">
+                O servidor aceita mais de uma consulta ativa no mesmo horário para o mesmo profissional (ex.: atendimentos em
+                grupo). As demais regras da agenda continuam valendo.
+              </p>
+            } @else {
+              <p class="muted">Um profissional não pode ter duas consultas ativas no mesmo horário.</p>
+            }
+            <p class="muted">A regra é definida no servidor (<code>Scheduling__AllowOverlappingAppointments</code>).</p>
           </mat-card-content>
         </mat-card>
 

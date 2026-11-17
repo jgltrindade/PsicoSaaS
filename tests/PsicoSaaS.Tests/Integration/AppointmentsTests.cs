@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PsicoSaaS.Application.Abstractions;
@@ -101,6 +103,38 @@ public sealed class AppointmentsTests(PsicoSaaSApiFactory factory)
 
         // Outro profissional no mesmo horário: permitido.
         await CreateOkAsync(setup.Clinic.Receptionist, Body(setup.OtherPatientId, setup.Clinic.OtherPsychologist.Session.User.Id, Monday));
+    }
+
+    [MySqlFact]
+    public async Task Overlap_is_accepted_only_when_explicitly_enabled_on_the_server()
+    {
+        // Mesma API e mesmo banco, com Scheduling:AllowOverlappingAppointments = true (especificação §4.3).
+        await using var allowing = factory.WithWebHostBuilder(b => b.UseSetting("Scheduling:AllowOverlappingAppointments", "true"));
+        using var client = allowing.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = false,
+            AllowAutoRedirect = false,
+        });
+
+        var clinic = await ClinicScenario.CreateAsync(client);
+        var psychologistId = clinic.Psychologist.Session.User.Id;
+        var first = await CreatePatientAsync(client, clinic.Receptionist, "Paciente Grupo 1", [psychologistId]);
+        var second = await CreatePatientAsync(client, clinic.Receptionist, "Paciente Grupo 2", [psychologistId]);
+
+        async Task<HttpResponseMessage> PostAsync(Guid patientId) =>
+            await client.SendAsync(HttpMethod.Post, "/api/appointments", clinic.Receptionist.AccessToken, body: Body(patientId, psychologistId, Monday));
+
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync(first.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync(second.Id)).StatusCode);
+
+        // As outras regras continuam: paciente não vinculado ao psicólogo segue recusado.
+        var unassigned = await CreatePatientAsync(client, clinic.Receptionist, "Paciente Sem Vínculo", [clinic.OtherPsychologist.Session.User.Id]);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await PostAsync(unassigned.Id)).StatusCode);
+
+        // A configuração aparece (somente leitura) nas configurações da organização.
+        var settings = await client.SendAsync(HttpMethod.Get, "/api/organizations/current/settings", clinic.Receptionist.AccessToken);
+        Assert.True((await settings.Content.ReadFromJsonAsync<PsicoSaaS.Application.WhatsApp.OrganizationSettingsDto>(Json, Ct))!.AllowsOverlappingAppointments);
     }
 
     [MySqlFact]

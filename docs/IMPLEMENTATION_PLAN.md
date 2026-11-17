@@ -316,6 +316,10 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   `WhatsAppUseCases`, `OrganizationSettingsUseCases`) com stores EF (`EfFinanceStore`, `EfWhatsAppStore`);
   `EfUnitOfWork` traduz concorrência/índice único; `BusinessCalendar` movido para Application; 15 testes unitários
   novos + regras de arquitetura; `dotnet test` 264/264, frontend 118/118. Próxima fase sugerida: Agenda.
+- ✅ **Conferência do MVP com a especificação (17/11/2026):** dois itens ausentes implementados (ADR-028) —
+  sobreposição de consultas permitida só por configuração do servidor (`Scheduling:AllowOverlappingAppointments`,
+  padrão desligado, exibida em Configurações) e `IPaymentGateway` como ponto de extensão sem implementação (teste de
+  arquitetura impede confirmação bancária simulada). `dotnet test` 268/268, frontend 119/119.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

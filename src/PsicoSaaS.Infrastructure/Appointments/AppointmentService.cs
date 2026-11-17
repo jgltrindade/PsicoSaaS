@@ -15,12 +15,14 @@ namespace PsicoSaaS.Infrastructure.Appointments;
 /// <summary>
 /// Agenda da organização ativa. Regras: paciente ativo e vinculado ao psicólogo da consulta;
 /// psicólogo sem papel administrativo vê e altera só as próprias consultas; sem sobreposição de
-/// consultas que ocupam o horário (agendada, confirmada, concluída) do mesmo profissional.
+/// consultas que ocupam o horário (agendada, confirmada, concluída) do mesmo profissional, salvo se
+/// <see cref="ISchedulingPolicy.AllowOverlappingAppointments"/> estiver habilitado no servidor.
 /// </summary>
 public sealed class AppointmentService(
     AppDbContext db,
     ITenantContext tenantContext,
     IAuditLogger auditLogger,
+    ISchedulingPolicy schedulingPolicy,
     TimeProvider timeProvider) : IAppointmentService
 {
     private const string AppointmentNotFound = "Consulta não encontrada.";
@@ -312,6 +314,12 @@ public sealed class AppointmentService(
 
     private async Task EnsureNoOverlapAsync(AppointmentSchedule schedule, Guid? appointmentId, CancellationToken cancellationToken)
     {
+        if (schedulingPolicy.AllowOverlappingAppointments)
+        {
+            // Exceção explícita da especificação (§4.3); as demais regras e o bloqueio da agenda continuam valendo.
+            return;
+        }
+
         var start = schedule.StartsAtUtc;
         var end = start.AddMinutes(schedule.DurationMinutes);
         var blocking = Appointment.BlockingStatuses.ToList();

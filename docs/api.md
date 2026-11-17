@@ -82,7 +82,7 @@ nunca aparece em respostas HTTP nem em logs, vale 60 minutos e é de uso único 
 | GET | `/organizations` | autenticado | Organizações em que o usuário é membro ativo |
 | GET | `/organizations/current` | autenticado | Organização ativa |
 | POST | `/organizations/switch` | autenticado | Troca a organização ativa (nova sessão) |
-| GET | `/organizations/current/settings` | autenticado | Nome, instruções de pagamento, modo do WhatsApp |
+| GET | `/organizations/current/settings` | autenticado | Nome, instruções de pagamento, modo do WhatsApp e `allowsOverlappingAppointments` (política do servidor, somente leitura) |
 | PUT | `/organizations/current/settings` | `OrganizationSettings` | Atualiza nome e instruções de pagamento |
 | GET | `/units?includeInactive=false` | autenticado | Unidades de atendimento |
 | POST | `/units` | `OrganizationSettings` | Cria unidade (nome único na organização) |
@@ -140,7 +140,7 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | GET | `/appointments?from=&to=&professionalUserId=&patientId=` | autenticado | Período de até 62 dias |
 | GET | `/patients/{patientId}/appointments` | autenticado | Histórico paginado do paciente |
 | GET | `/appointments/{id}` | autenticado | Detalhe com permissões |
-| POST | `/appointments` | `AppointmentsWrite` | Agenda (bloqueia sobreposição; `unitId` opcional, unidade ativa) |
+| POST | `/appointments` | `AppointmentsWrite` | Agenda (bloqueia sobreposição, salvo `Scheduling:AllowOverlappingAppointments`; `unitId` opcional, unidade ativa) |
 | PUT | `/appointments/{id}` | `AppointmentsWrite` | Remarca/edita; cobrança sem pagamento acompanha data/preço padrão. Troca de preço com pagamento: 422 `appointment.price-locked` |
 | POST | `/appointments/{id}/confirm` | `AppointmentsWrite` | Confirma |
 | POST | `/appointments/{id}/cancel` | `AppointmentsWrite` | Cancela com motivo; cancela junto a cobrança pendente sem pagamento. Com pagamento: 422 `appointment.charge-paid` |

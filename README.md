@@ -197,6 +197,13 @@ Regras da agenda: só é possível agendar com psicólogo **vinculado** ao pacie
 são agendados e o mesmo psicólogo não pode ter consultas sobrepostas (agendada, confirmada ou concluída).
 Horários são gravados em UTC e exibidos no fuso America/Sao_Paulo.
 
+A sobreposição só é aceita se for habilitada explicitamente no servidor (ex.: atendimentos em grupo), para toda a
+instalação; as demais regras continuam valendo e **Configurações** mostra a regra em uso:
+
+```bash
+dotnet user-secrets set "Scheduling:AllowOverlappingAppointments" "true" --project src/PsicoSaaS.Api
+```
+
 ### Financeiro
 
 Cobranças são geradas a partir de consultas (tela **Financeiro** → "Nova cobrança"), com valor e vencimento
@@ -236,6 +243,9 @@ No detalhe de uma cobrança em aberto, "Gerar lembrete de cobrança" monta uma m
   Também são necessários `WhatsApp:MetaCloud:ApiVersion` (confirme na documentação da Meta),
   `WhatsApp:MetaCloud:PhoneNumberId`, `WhatsApp:MetaCloud:AccessToken` e `WhatsApp:MetaCloud:TemplateName`
   (modelo com 6 parâmetros de corpo: nome, organização, data da consulta, valor, vencimento e instruções).
+
+Pagamentos são sempre lançados manualmente: não há gateway de pagamento nem confirmação bancária simulada.
+`IPaymentGateway` existe apenas como ponto de extensão para uma integração futura ([ADR-028](docs/architecture-decisions.md)).
 
 O histórico fica em **Financeiro → Mensagens de WhatsApp**. Automação do WhatsApp Web ou APIs não oficiais não são
 usadas. Detalhes em [ADR-014](docs/architecture-decisions.md).
