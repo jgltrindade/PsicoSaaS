@@ -78,6 +78,9 @@ export type AppointmentDetailsResult = { action: 'changed'; appointment: Appoint
         @if (appointment().permissions.canEdit) {
           <button mat-flat-button type="button" [disabled]="busy()" (click)="edit()">Editar</button>
         }
+        @if (appointment().permissions.canAccessClinical) {
+          <a mat-flat-button [routerLink]="['/atendimentos', appointment().id]" mat-dialog-close data-testid="open-encounter">Abrir atendimento</a>
+        }
         <button mat-button type="button" mat-dialog-close>Fechar</button>
       }
     </mat-dialog-actions>

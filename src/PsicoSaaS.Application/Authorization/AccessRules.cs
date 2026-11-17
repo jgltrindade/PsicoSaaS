@@ -45,6 +45,13 @@ public static class AccessRules
         CanManageAnyAppointment(tenant)
         || (Has(tenant).IsInRole(OrganizationRole.Psychologist) && professionalUserId == tenant.UserId);
 
+    /// <summary>
+    /// Acesso clínico (prontuário e áudio): exige papel Psychologist E vínculo ativo com o paciente.
+    /// Nenhum papel administrativo concede acesso clínico, mesmo Owner.
+    /// </summary>
+    public static bool CanAccessClinical(TenantInfo tenant, bool isAssignedToPatient) =>
+        Has(tenant).IsInRole(OrganizationRole.Psychologist) && isAssignedToPatient;
+
     public static bool CanManageTeam(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin);
 

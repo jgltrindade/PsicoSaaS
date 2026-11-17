@@ -82,7 +82,8 @@ public sealed record PatientListItemDto(
     PatientStatus Status,
     IReadOnlyList<ProfessionalDto> Professionals);
 
-public sealed record PatientPermissionsDto(bool CanEdit, bool CanManageAssignments);
+/// <summary>CanAccessClinical: psicólogo com vínculo ativo (prontuário e áudio).</summary>
+public sealed record PatientPermissionsDto(bool CanEdit, bool CanManageAssignments, bool CanAccessClinical);
 
 public sealed record PatientDetailDto(
     Guid Id,

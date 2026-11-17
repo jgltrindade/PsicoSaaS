@@ -31,6 +31,10 @@ export class AppointmentsService {
     });
   }
 
+  get(id: string): Observable<Appointment> {
+    return this.http.get<Appointment>(`${this.baseUrl}/${id}`);
+  }
+
   create(request: CreateAppointmentRequest): Observable<Appointment> {
     return this.http.post<Appointment>(this.baseUrl, request);
   }

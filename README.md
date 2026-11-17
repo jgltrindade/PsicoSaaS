@@ -6,7 +6,8 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fases 1 a 3 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe e agenda).
+**Status:** Fases 1 a 4 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
+prontuário criptografado e áudio protegido).
 Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
@@ -152,8 +153,29 @@ Regras da agenda: só é possível agendar com psicólogo **vinculado** ao pacie
 são agendados e o mesmo psicólogo não pode ter consultas sobrepostas (agendada, confirmada ou concluída).
 Horários são gravados em UTC e exibidos no fuso America/Sao_Paulo.
 
-Papéis administrativos nunca dão acesso a conteúdo clínico (Fase 4). Detalhes em
-[ADR-009 e ADR-011](docs/architecture-decisions.md).
+### Prontuário e áudio
+
+O atendimento é aberto pela agenda ("Abrir atendimento", só para o psicólogo da consulta) e reúne o
+registro clínico e a área de áudio:
+
+- **Registro clínico:** rascunho editável só pelo autor; ao finalizar, o texto fica imutável e correções
+  entram como adendos com justificativa. Texto, adendos e justificativas são criptografados antes de ir
+  para o MySQL.
+- **Áudio:** gravação pelo navegador (MediaRecorder) ou envio de arquivo (WebM, OGG, MP3, M4A/MP4, WAV,
+  até 25 MB), liberados só após confirmar a ciência/autorização do paciente. Os bytes são criptografados
+  e gravados em `src/PsicoSaaS.Api/App_Data/EncryptedAudio/{GUID}.bin` (fora do Git); a reprodução passa
+  sempre pela API autenticada.
+- **Acesso:** apenas psicólogos vinculados ao paciente. Proprietário(a), administração, recepção e
+  financeiro recebem acesso negado, mesmo sendo administradores. Leituras são auditadas.
+- **Transcrição automática:** não implementada; existe apenas o ponto de extensão desativado.
+
+Para conferir a criptografia no banco (o conteúdo aparece como `CfDJ8…`, nunca em texto claro):
+
+```sql
+SELECT Status, LEFT(ContentProtected, 40) FROM psicosaas.ClinicalRecords;
+```
+
+Detalhes em [ADR-009, ADR-011 e ADR-012](docs/architecture-decisions.md).
 
 ## Testes
 
@@ -180,7 +202,9 @@ ignorados, com o motivo.
   filtros globais do EF Core e validação em `SaveChanges` impedem leitura/escrita fora dela.
 - As chaves do Data Protection ficam em `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`,
   protegidas por DPAPI e vinculadas ao usuário Windows que executa a API. Trocar de usuário ou
-  de computador, ou apagar essa pasta, impede a leitura dos dados criptografados.
+  de computador, ou apagar essa pasta, impede a leitura dos dados criptografados (registros
+  clínicos e áudios). Data Protection protege os dados em repouso, mas não contra quem controla o
+  computador ou o processo em execução.
 - Nome, telefone e e-mail de pacientes ficarão em texto simples para permitir busca e WhatsApp;
   são protegidos por autorização, não por criptografia.
 - Abrir o app em várias abas pode, raramente, provocar renovações simultâneas interpretadas

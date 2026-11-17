@@ -255,7 +255,8 @@ public sealed class PatientService(
             professionals,
             new PatientPermissionsDto(
                 AccessRules.CanEditPatient(tenant, isAssigned),
-                AccessRules.CanManagePatientAssignments(tenant)));
+                AccessRules.CanManagePatientAssignments(tenant),
+                AccessRules.CanAccessClinical(tenant, isAssigned)));
     }
 
     private async Task<Dictionary<Guid, IReadOnlyList<ProfessionalDto>>> LoadProfessionalsAsync(List<Guid> patientIds, CancellationToken cancellationToken)

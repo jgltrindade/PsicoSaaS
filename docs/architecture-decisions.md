@@ -161,6 +161,36 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Escopo adiado:** `OrganizationUnit`/`UnitId` (unidades da clínica) entra na Fase 7 com a tela de Configurações;
   sem tela de gestão de unidades, o campo não teria uso.
 
+## ADR-012 — Prontuário e áudio: criptografia, acesso e retenção
+
+- **Status:** aceita (Fase 4)
+- **Criptografia:** `IClinicalDataProtector` (Data Protection; chaves protegidas por DPAPI no perfil do
+  usuário Windows). Purposes `PsicoSaaS.ClinicalText.v1` (texto do registro, conteúdo **e justificativa** dos
+  adendos — a justificativa pode mencionar informação clínica) e `PsicoSaaS.AudioFile.v1` (bytes do áudio).
+  O domínio só recebe conteúdo já protegido. Falha de descriptografia vira `ProtectedContentUnreadableException`
+  → 500 com mensagem genérica, sem conteúdo parcial; o log registra só o purpose.
+- **Áudio em disco:** `LocalEncryptedAudioStorage` grava em `App_Data/EncryptedAudio` (configurável em
+  `AudioStorage:RootPath`, fora do wwwroot e ignorado pelo Git) com nome `{GUID}.bin`; escrita atômica
+  (arquivo temporário + rename). O banco guarda só metadados (tipo, tamanho, duração, consentimento) e a chave
+  lógica; o nome original do arquivo não é guardado. Validação por MIME type + extensão + assinatura
+  (WebM, OGG, MP3, M4A/MP4, WAV) e limite de 25 MB (`AudioStorage:MaxSizeBytes`).
+- **Reprodução:** somente `GET /api/audio/{id}` autenticado e autorizado, com `Cache-Control: no-store` e suporte a
+  Range. Como o elemento `<audio>` não envia o Bearer token, o Angular baixa o Blob e usa URL `blob:` temporária,
+  revogada ao trocar/sair.
+- **Acesso clínico:** política `ClinicalAccess` (papel Psychologist; demais papéis → 403) + verificação no serviço
+  de vínculo ativo com o paciente (sem vínculo ou outro tenant → 404). Rascunho: visível/editável só pelo autor.
+  Finalizado: legível por psicólogos vinculados; imutável; adendos só do autor. Registro e áudio de uma consulta só
+  pelo psicólogo da consulta. No máximo um registro por consulta (índice único).
+- **Auditoria:** criação, edição, finalização, adendo, leitura de registro, upload, reprodução e exclusão de áudio,
+  sempre sem conteúdo.
+- **Retenção (protótipo):** registros clínicos não são excluídos. O autor pode excluir um áudio: o arquivo
+  criptografado é apagado e os metadados ficam marcados como excluídos (trilha preservada). Política formal de
+  retenção (prazos do CFP) fica para evolução futura.
+- **Transcrição:** `ITranscriptionService` registrado como `DisabledTranscriptionService`; nenhum dado sai do
+  ambiente local.
+- **Testes:** usam `EphemeralDataProtectionProvider` e pasta temporária para áudio (o key ring real não é tocado);
+  um teste unitário separado comprova que as chaves ficam cifradas por DPAPI no XML.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

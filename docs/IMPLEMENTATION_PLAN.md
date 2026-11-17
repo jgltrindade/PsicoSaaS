@@ -133,14 +133,41 @@ pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nen
 | `npm run build` | OK |
 | `npm run test:ci` | 65/65 aprovados |
 
-**Próxima tarefa:** Fase 4 — registro clínico criptografado (rascunho/finalização/adendo), gravação/upload de áudio
-com bytes protegidos em `App_Data/EncryptedAudio`, reprodução autorizada e testes de RBAC clínico.
 
-## Fase 4 — Registros clínicos e áudio ⏳
+## Fase 4 — Registros clínicos e áudio ✅
 
-- ⏳ Registro textual criptografado: rascunho, finalização, adendo.
-- ⏳ Upload e gravação (MediaRecorder); bytes protegidos em `App_Data/EncryptedAudio`.
-- ⏳ Reprodução autorizada; `ITranscriptionService` sem implementação externa.
+- ✅ Domínio: `ClinicalRecord` (rascunho → finalizado, imutável depois), `ClinicalRecordAddendum` (conteúdo e
+  justificativa protegidos), `AudioRecording` (metadados + chave lógica; exclusão lógica).
+- ✅ Migration `AddClinicalRecordsAndAudio`: FKs compostas para paciente, consulta (opcional) e associação do autor;
+  no máximo um registro por consulta; conteúdo em `longtext` com payload do Data Protection.
+- ✅ `ClinicalRecordService`: acesso só para Psychologist com vínculo ativo (403 para outros papéis, 404 sem vínculo ou
+  de outro tenant); rascunho só do autor; registro/áudio só pelo psicólogo da consulta; auditoria sem conteúdo.
+- ✅ `LocalEncryptedAudioStorage` (`App_Data/EncryptedAudio/{GUID}.bin`, escrita atômica) e `AudioFileValidator`
+  (MIME + extensão + assinatura; 25 MB). `DisabledTranscriptionService` como ponto de extensão.
+- ✅ Endpoints `/api/patients/{id}/clinical-records`, `/api/clinical-records/{id}` (+ `finalize`, `addenda`),
+  `/api/appointments/{id}/clinical-record`, `/api/appointments/{id}/audio`, `/api/audio/{id}` (GET com Range, DELETE);
+  `Cache-Control: no-store`.
+- ✅ Angular: tela `/atendimentos/:appointmentId` (editor com confirmação de finalização e adendos; painel de áudio com
+  consentimento obrigatório, MediaRecorder, envio de arquivo e reprodução via Blob autenticado), card "Prontuário" no
+  paciente (só psicólogo vinculado) e "Abrir atendimento" na agenda.
+- ✅ Validado no navegador: proprietária sem card de prontuário e sem acesso a `/atendimentos`; psicólogo salvou
+  rascunho (no MySQL: `CfDJ8…`, sem texto claro), finalizou, registrou adendo, enviou áudio após consentimento
+  (botões desabilitados antes), ouviu o áudio (1 s decodificado de URL `blob:`); arquivo em disco começa com o
+  cabeçalho do Data Protection, sem `RIFF/WAVE`, e é ignorado pelo Git. API sem erros no log.
+
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddClinicalRecordsAndAudio` aplicada; sem mudanças de modelo pendentes |
+| `dotnet test` | 128/128 aprovados (criptografia, DPAPI, RBAC clínico, isolamento, adulteração, auditoria) |
+| `npm run build` | OK |
+| `npm run test:ci` | 79/79 aprovados |
+
+**Próxima tarefa:** Fase 5 — cobranças vinculadas a consultas (sem duplicidade; consulta cancelada não gera cobrança),
+pagamentos manuais parciais/integrais, status derivados (Pending, PartiallyPaid, Paid, Overdue, Cancelled, Refunded) e
+resumo financeiro.
 
 ## Fase 5 — Financeiro ⏳
 

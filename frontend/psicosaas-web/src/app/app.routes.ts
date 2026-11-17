@@ -33,6 +33,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
       },
       {
+        path: 'atendimentos/:appointmentId',
+        title: 'Atendimento | PsicoSaaS',
+        canActivate: [roleGuard('Psychologist')],
+        loadComponent: () => import('./features/clinical/encounter.page').then((m) => m.EncounterPage),
+      },
+      {
         path: 'pacientes',
         title: 'Pacientes | PsicoSaaS',
         loadComponent: () => import('./features/patients/patient-list/patient-list.page').then((m) => m.PatientListPage),

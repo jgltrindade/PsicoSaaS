@@ -291,7 +291,10 @@ public sealed class AppointmentService(
                 a.Price,
                 a.AdministrativeNotes,
                 a.CancellationReason,
-                new AppointmentPermissionsDto(canManage && a.IsOpen, canManage && a.IsOpen));
+                new AppointmentPermissionsDto(
+                    canManage && a.IsOpen,
+                    canManage && a.IsOpen,
+                    tenant.IsInRole(OrganizationRole.Psychologist) && a.ProfessionalUserId == tenant.UserId));
         }).ToList();
     }
 

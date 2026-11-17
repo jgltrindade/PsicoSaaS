@@ -82,7 +82,7 @@ describe('PatientFormComponent', () => {
       createdAtUtc: '',
       updatedAtUtc: '',
       professionals: [],
-      permissions: { canEdit: true, canManageAssignments: true },
+      permissions: { canEdit: true, canManageAssignments: true, canAccessClinical: false },
     };
     ref.setInput('patient', patient);
     fixture.detectChanges();

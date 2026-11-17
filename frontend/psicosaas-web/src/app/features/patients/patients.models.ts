@@ -28,7 +28,8 @@ export interface PatientDetail {
   createdAtUtc: string;
   updatedAtUtc: string;
   professionals: Professional[];
-  permissions: { canEdit: boolean; canManageAssignments: boolean };
+  /** canAccessClinical: psicólogo com vínculo ativo (prontuário e áudio). */
+  permissions: { canEdit: boolean; canManageAssignments: boolean; canAccessClinical: boolean };
 }
 
 export interface PagedResult<T> {

@@ -60,7 +60,8 @@ public sealed class CancelAppointmentRequest
     public string Reason { get; init; } = string.Empty;
 }
 
-public sealed record AppointmentPermissionsDto(bool CanEdit, bool CanChangeStatus);
+/// <summary>CanAccessClinical: o próprio psicólogo da consulta pode abrir o atendimento (prontuário e áudio).</summary>
+public sealed record AppointmentPermissionsDto(bool CanEdit, bool CanChangeStatus, bool CanAccessClinical);
 
 public sealed record AppointmentDto(
     Guid Id,

@@ -18,7 +18,7 @@ function appointment(overrides: Partial<Appointment>): Appointment {
     price: 200,
     administrativeNotes: null,
     cancellationReason: null,
-    permissions: { canEdit: true, canChangeStatus: true },
+    permissions: { canEdit: true, canChangeStatus: true, canAccessClinical: false },
     ...overrides,
   };
 }

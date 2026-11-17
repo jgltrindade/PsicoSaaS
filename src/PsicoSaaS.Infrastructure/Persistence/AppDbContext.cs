@@ -44,6 +44,12 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
+    public DbSet<ClinicalRecord> ClinicalRecords => Set<ClinicalRecord>();
+
+    public DbSet<ClinicalRecordAddendum> ClinicalRecordAddenda => Set<ClinicalRecordAddendum>();
+
+    public DbSet<AudioRecording> AudioRecordings => Set<AudioRecording>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     /// <summary>

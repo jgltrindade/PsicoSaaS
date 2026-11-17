@@ -1,0 +1,87 @@
+<section class="audio" aria-labelledby="audio-titulo">
+  <h2 id="audio-titulo" class="audio__title">Áudio do atendimento</h2>
+
+  @if (errorMessage(); as message) {
+    <p class="page-error" role="alert">{{ message }}</p>
+  }
+
+  @if (canRecord()) {
+    <div class="audio__notice">
+      <mat-icon aria-hidden="true">privacy_tip</mat-icon>
+      <p>
+        Grave somente com ciência e autorização do paciente. O áudio é criptografado antes de ser armazenado e só pode
+        ser ouvido por psicólogos vinculados. Limite de {{ maxSizeLabel }} por arquivo.
+      </p>
+    </div>
+
+    <mat-checkbox [ngModel]="consent()" (ngModelChange)="consent.set($event)" [disabled]="isRecording()" data-testid="audio-consent">
+      Confirmo que o paciente está ciente e autorizou a gravação.
+    </mat-checkbox>
+
+    <div class="audio__controls">
+      @if (recordingSupported) {
+        @if (isRecording()) {
+          <button mat-flat-button type="button" class="audio__stop" (click)="stopRecording()" data-testid="audio-stop">
+            <mat-icon>stop</mat-icon> Parar e salvar
+          </button>
+          <span class="audio__recording" role="status" aria-live="polite">
+            <span class="audio__dot" aria-hidden="true"></span> Gravando {{ elapsedLabel() }}
+          </span>
+        } @else {
+          <button mat-flat-button type="button" [disabled]="!consent() || uploading()" (click)="startRecording()" data-testid="audio-record">
+            <mat-icon>mic</mat-icon> Iniciar gravação
+          </button>
+        }
+      } @else {
+        <p class="muted">Este navegador não suporta gravação. Envie um arquivo de áudio.</p>
+      }
+
+      <label class="audio__upload" [class.audio__upload--disabled]="!consent() || isRecording() || uploading()">
+        <input
+          type="file"
+          accept="audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.webm,.ogg,.mp3,.m4a,.wav"
+          [disabled]="!consent() || isRecording() || uploading()"
+          (change)="onFileSelected($event)"
+          data-testid="audio-file"
+        />
+        <mat-icon aria-hidden="true">upload_file</mat-icon> Enviar arquivo
+      </label>
+    </div>
+
+    @if (uploading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Enviando áudio" />
+    }
+  }
+
+  @if (recordings().length === 0) {
+    <p class="muted">Nenhuma gravação para esta consulta.</p>
+  } @else {
+    <ul class="audio__list">
+      @for (recording of recordings(); track recording.id) {
+        <li class="audio__item">
+          <div class="audio__info">
+            <strong>{{ formatInstant(recording.createdAtUtc) }}</strong>
+            <span>{{ formatDuration(recording.durationSeconds) }} · {{ formatBytes(recording.sizeBytes) }} · {{ recording.authorName }}</span>
+          </div>
+          <div class="audio__item-actions">
+            <button mat-stroked-button type="button" (click)="play(recording)" [attr.aria-label]="'Ouvir gravação de ' + formatInstant(recording.createdAtUtc)">
+              <mat-icon>play_arrow</mat-icon> Ouvir
+            </button>
+            @if (recording.canDelete) {
+              <button mat-icon-button type="button" (click)="remove(recording)" [attr.aria-label]="'Excluir gravação de ' + formatInstant(recording.createdAtUtc)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </div>
+          @if (playingId() === recording.id) {
+            @if (playbackUrl(); as url) {
+              <audio class="audio__player" controls autoplay [src]="url">Seu navegador não reproduz este áudio.</audio>
+            } @else {
+              <mat-progress-bar mode="indeterminate" aria-label="Carregando áudio" />
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -5,7 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Appointments;
+using PsicoSaaS.Application.Clinical;
 using PsicoSaaS.Infrastructure.Appointments;
+using PsicoSaaS.Infrastructure.Clinical;
+using PsicoSaaS.Infrastructure.FileStorage;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Patients;
 using PsicoSaaS.Application.Team;
@@ -85,6 +88,15 @@ public static class DependencyInjection
 
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+
+        services.AddOptions<AudioStorageOptions>()
+            .Bind(configuration.GetSection(AudioStorageOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.RootPath), "AudioStorage:RootPath é obrigatório.")
+            .Validate(o => o.MaxSizeBytes is > 0 and <= AudioStorageOptions.DefaultMaxSizeBytes, "AudioStorage:MaxSizeBytes deve ficar entre 1 byte e 25 MB.")
+            .ValidateOnStart();
+        services.AddSingleton<IAudioStorage, LocalEncryptedAudioStorage>();
+        services.AddSingleton<ITranscriptionService, DisabledTranscriptionService>();
+        services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
         services.AddScoped<ITeamService, TeamService>();
 
         services.AddScoped<DevelopmentDataSeeder>();

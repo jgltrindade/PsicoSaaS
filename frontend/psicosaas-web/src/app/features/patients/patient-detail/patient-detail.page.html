@@ -143,6 +143,35 @@
       </mat-card-content>
     </mat-card>
 
+    @if (p.permissions.canAccessClinical) {
+      <mat-card appearance="outlined" class="clinical-card" data-testid="clinical-card">
+        <mat-card-header>
+          <mat-card-title>Prontuário</mat-card-title>
+          <mat-card-subtitle>Visível apenas a psicólogos vinculados. Rascunhos, apenas ao autor.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          @if (clinicalRecords().length === 0) {
+            <p class="muted">Nenhum registro clínico. Abra o atendimento a partir da agenda para registrar.</p>
+          } @else {
+            <ul class="appointment-list">
+              @for (record of clinicalRecords(); track record.id) {
+                <li>
+                  @if (record.appointmentId) {
+                    <a [routerLink]="['/atendimentos', record.appointmentId]">{{ formatRecordDate(record) }} · {{ record.authorName }}</a>
+                  } @else {
+                    <span>{{ formatRecordDate(record) }} · {{ record.authorName }}</span>
+                  }
+                  <span class="status-badge" [class.status-badge--inactive]="record.status === 'Draft'">
+                    {{ clinicalStatusLabels[record.status] }}{{ record.addendaCount > 0 ? ' · ' + record.addendaCount + ' adendo(s)' : '' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
     <mat-card appearance="outlined">
       <mat-card-header><mat-card-title>Observações administrativas</mat-card-title></mat-card-header>
       <mat-card-content>

@@ -1,0 +1,102 @@
+<section class="record" aria-labelledby="registro-titulo">
+  <header class="record__header">
+    <h2 id="registro-titulo" class="record__title">Registro do atendimento</h2>
+    @if (record(); as r) {
+      <span class="status-badge" [class.status-badge--inactive]="r.status === 'Draft'" data-testid="record-status">
+        {{ statusLabels[r.status] }}
+      </span>
+    }
+  </header>
+
+  @if (errorMessage(); as message) {
+    <p class="page-error" role="alert">{{ message }}</p>
+  }
+
+  @if (isEditable()) {
+    <mat-form-field appearance="outline" class="record__field">
+      <mat-label>Evolução clínica</mat-label>
+      <textarea
+        matInput
+        [formControl]="content"
+        rows="12"
+        [maxlength]="maxLength"
+        autocomplete="off"
+        spellcheck="true"
+        data-testid="record-content"
+      ></textarea>
+      <mat-hint>Criptografado antes de ser gravado. {{ record() ? 'Rascunho visível apenas para você.' : '' }}</mat-hint>
+      <mat-hint align="end">{{ content.value.length }}/{{ maxLength }}</mat-hint>
+      @if (content.hasError('required') && content.touched) {
+        <mat-error>Escreva o registro do atendimento.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (confirmingFinalize()) {
+      <div class="record__confirm" role="alertdialog" aria-labelledby="confirmar-finalizacao">
+        <p id="confirmar-finalizacao">
+          <strong>Finalizar o registro?</strong> Depois de finalizado, o texto não poderá ser alterado; correções serão
+          registradas como adendos com justificativa.
+        </p>
+        <div class="record__actions">
+          <button mat-button type="button" (click)="confirmingFinalize.set(false)">Voltar</button>
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="finalize()" data-testid="confirm-finalize">Confirmar finalização</button>
+        </div>
+      </div>
+    } @else {
+      <div class="record__actions">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="saveDraft()" data-testid="save-draft">
+          <mat-icon>save</mat-icon> Salvar rascunho
+        </button>
+        @if (record()?.permissions?.canFinalize) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="confirmingFinalize.set(true)" data-testid="finalize">
+            <mat-icon>task_alt</mat-icon> Finalizar
+          </button>
+        }
+      </div>
+    }
+  } @else if (record(); as r) {
+    <p class="record__meta">
+      Por {{ r.authorName }}
+      @if (r.finalizedAtUtc) {
+        · finalizado em {{ formatInstant(r.finalizedAtUtc) }}
+      }
+    </p>
+    <div class="record__content" data-testid="record-readonly">{{ r.content }}</div>
+
+    @if (r.addenda.length > 0) {
+      <h3 class="record__subtitle">Adendos</h3>
+      <ol class="record__addenda">
+        @for (addendum of r.addenda; track addendum.id) {
+          <li>
+            <p class="record__meta">{{ addendum.authorName }} · {{ formatInstant(addendum.createdAtUtc) }}</p>
+            <p class="record__reason"><strong>Justificativa:</strong> {{ addendum.reason }}</p>
+            <div class="record__content">{{ addendum.content }}</div>
+          </li>
+        }
+      </ol>
+    }
+
+    @if (r.permissions.canAddAddendum) {
+      <h3 class="record__subtitle">Novo adendo</h3>
+      <mat-form-field appearance="outline" class="record__field">
+        <mat-label>Justificativa</mat-label>
+        <input matInput [formControl]="addendumReason" maxlength="500" />
+        @if (addendumReason.invalid && addendumReason.touched) {
+          <mat-error>Informe a justificativa (mínimo de 3 caracteres).</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="record__field">
+        <mat-label>Correção ou complemento</mat-label>
+        <textarea matInput [formControl]="addendumContent" rows="4" maxlength="20000"></textarea>
+        @if (addendumContent.invalid && addendumContent.touched) {
+          <mat-error>Escreva o adendo.</mat-error>
+        }
+      </mat-form-field>
+      <div class="record__actions">
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="addAddendum()">Registrar adendo</button>
+      </div>
+    }
+  } @else {
+    <p class="muted">Nenhum registro para esta consulta.</p>
+  }
+</section>

@@ -18,6 +18,8 @@ import { dateKeyOf, formatDateKey, timeOf } from '../../../core/time/sao-paulo-t
 import { APPOINTMENT_STATUS_LABELS, Appointment } from '../../agenda/agenda.models';
 import { AppointmentFormDialogComponent, AppointmentFormDialogData } from '../../agenda/appointment-form-dialog.component';
 import { AppointmentsService } from '../../agenda/appointments.service';
+import { CLINICAL_STATUS_LABELS, ClinicalRecordSummary } from '../../clinical/clinical.models';
+import { ClinicalService } from '../../clinical/clinical.service';
 import { ageFromDateOnly } from '../../../shared/brazilian-formats';
 import { CpfPipe, DateOnlyPipe, PhonePipe } from '../../../shared/format.pipes';
 import { PATIENT_STATUS_LABELS } from '../../../shared/labels';
@@ -50,6 +52,7 @@ export class PatientDetailPage implements OnInit {
   private readonly appointmentsService = inject(AppointmentsService);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly clinical = inject(ClinicalService);
 
   /** Parâmetro de rota (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -64,6 +67,9 @@ export class PatientDetailPage implements OnInit {
   protected readonly appointmentStatusLabels = APPOINTMENT_STATUS_LABELS;
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly appointmentsTotal = signal(0);
+  protected readonly clinicalStatusLabels = CLINICAL_STATUS_LABELS;
+  /** Prontuário: carregado apenas para psicólogo vinculado (a API valida novamente). */
+  protected readonly clinicalRecords = signal<ClinicalRecordSummary[]>([]);
 
   protected readonly canSchedule = computed(() => {
     const patient = this.patient();
@@ -87,6 +93,9 @@ export class PatientDetailPage implements OnInit {
         this.patient.set(patient);
         this.loading.set(false);
         this.loadAppointments();
+        if (patient.permissions.canAccessClinical) {
+          this.clinical.listForPatient(patient.id).subscribe({ next: (records) => this.clinicalRecords.set(records) });
+        }
         if (patient.permissions.canManageAssignments) {
           this.patients.professionals().subscribe({ next: (list) => this.allProfessionals.set(list) });
         }
@@ -112,6 +121,11 @@ export class PatientDetailPage implements OnInit {
   protected formatAppointment(appointment: Appointment): string {
     const date = formatDateKey(dateKeyOf(appointment.startsAtUtc), { day: '2-digit', month: '2-digit', year: 'numeric' });
     return `${date} às ${timeOf(appointment.startsAtUtc)}`;
+  }
+
+  protected formatRecordDate(record: ClinicalRecordSummary): string {
+    const instant = record.appointmentStartsAtUtc ?? record.createdAtUtc;
+    return formatDateKey(dateKeyOf(instant), { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
   protected scheduleAppointment(): void {
