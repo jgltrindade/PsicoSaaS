@@ -6,9 +6,16 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fases 1 a 6 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
-prontuário criptografado, áudio protegido, financeiro e WhatsApp em modo Demo).
-Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Status:** MVP concluído (Fases 0 a 7): autenticação, multi-tenancy, proteção local, pacientes, equipe,
+agenda com unidades, prontuário criptografado, áudio protegido, financeiro, WhatsApp em modo Demo, painel
+por papel e recuperação de senha simulada. Histórico em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/arquitetura.md](docs/arquitetura.md) | Camadas, fluxo de requisição, módulos e modelo de dados |
+| [docs/api.md](docs/api.md) | Endpoints, papéis e convenções de erro |
+| [docs/seguranca-local.md](docs/seguranca-local.md) | Segredos, sessão, isolamento, criptografia e como verificar |
+| [docs/architecture-decisions.md](docs/architecture-decisions.md) | Decisões técnicas (ADRs) |
 
 ## Stack
 
@@ -137,17 +144,36 @@ Senha de todos: `PsicoDemo#2026`
 
 O seed também cria pacientes fictícios (sem CPF) — três no consultório da Ana e quatro na clínica,
 com vínculos a Bruno e Ana — e consultas fictícias em torno da data da primeira execução (ontem,
-amanhã e nos próximos dias, horário de Brasília). Experimente entrar como `bruno.costa@...` (vê apenas
-os pacientes e consultas dele), `financeiro@...` (somente leitura) e `carla.mendes@...` (gestão da equipe).
+amanhã e nos próximos dias, horário de Brasília) e duas unidades de atendimento na clínica. Experimente
+entrar como `bruno.costa@...` (vê apenas os pacientes e consultas dele), `financeiro@...` (somente leitura)
+e `carla.mendes@...` (gestão da equipe e configurações).
+
+### Painel inicial
+
+A página **Início** muda conforme o papel: consultas de hoje e dos próximos 7 dias (o psicólogo vê só as
+próprias, com atalho "Abrir atendimento"), pacientes ativos, quantidade de prontuários em rascunho do
+próprio psicólogo (sem conteúdo) e, para proprietário(a), administração e financeiro, o resumo financeiro do mês.
+
+### Unidades de atendimento
+
+Em **Configurações**, proprietário(a) e administração cadastram unidades (nome e endereço). Ao agendar, a
+unidade é opcional; unidades desativadas não aparecem para novas consultas, mas continuam nas antigas.
+
+### Recuperação de senha (simulada)
+
+Na tela de login, "Esqueci minha senha" pede o e-mail. **Nenhum e-mail é enviado**: em Development, a
+mensagem com o link fica em `src/PsicoSaaS.Api/App_Data/DevOutbox/` (um `.txt` por pedido, fora do Git).
+Abra o link no navegador, defina a nova senha (todas as sessões abertas são encerradas) e entre de novo.
+O link vale 60 minutos e só pode ser usado uma vez. Detalhes em [ADR-017](docs/architecture-decisions.md).
 
 ### Quem pode o quê
 
-| Papel | Pacientes | Agenda | Financeiro | Equipe |
-|---|---|---|---|---|
-| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | cobranças, pagamentos e resumo | gerenciar membros e papéis (papel de proprietário só por proprietário) |
-| Recepção | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — | — |
-| Financeiro | ver todos (somente leitura) | ver toda a agenda (somente leitura) | cobranças, pagamentos e resumo | — |
-| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | ver e gerenciar só as próprias consultas | — | — |
+| Papel | Pacientes | Agenda | Prontuário e áudio | Financeiro | Equipe e configurações |
+|---|---|---|---|---|---|
+| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — | cobranças, pagamentos e resumo | gerenciar membros, papéis (proprietário só por proprietário) e unidades |
+| Recepção | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — | — | — |
+| Financeiro | ver todos (somente leitura) | ver toda a agenda (somente leitura) | — | cobranças, pagamentos e resumo | — |
+| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | ver e gerenciar só as próprias consultas | dos pacientes vinculados | — | — |
 
 Regras da agenda: só é possível agendar com psicólogo **vinculado** ao paciente, pacientes inativos não
 são agendados e o mesmo psicólogo não pode ter consultas sobrepostas (agendada, confirmada ou concluída).
@@ -218,6 +244,10 @@ dotnet test
 npm --prefix frontend/psicosaas-web run test:ci
 ```
 
+Inclui o roteiro de aceite do MVP de ponta a ponta (`AcceptanceFlowTests`: organização, pacientes, agenda,
+prontuário cifrado, áudio cifrado, cobrança com pagamento parcial e quitação, WhatsApp Demo, isolamento e
+bloqueio clínico de perfis administrativos).
+
 Os testes de integração do backend usam o MySQL local no banco `psicosaas_test`, que é
 **apagado e recriado** a cada execução (a fixture recusa bancos cujo nome não termine em
 `_test`). Sem `ConnectionStrings:TestConnection` configurada, esses testes aparecem como
@@ -225,7 +255,11 @@ ignorados, com o motivo.
 
 ## Segurança local e limitações
 
+Resumo abaixo; detalhes e como verificar cada item em [docs/seguranca-local.md](docs/seguranca-local.md).
+
 - Senhas: ASP.NET Core Identity (hash próprio do framework), bloqueio após 5 tentativas.
+- Recuperação de senha sem e-mail real: link só na caixa de saída local em Development; resposta igual para
+  e-mails cadastrados ou não; token fora de respostas e logs.
 - Sessão: access token JWT de 15 minutos mantido só em memória no navegador; refresh token em
   cookie `HttpOnly`, `Secure`, `SameSite=Strict`, com rotação, detecção de reuso e revogação.
   No banco fica apenas o hash SHA-256 do refresh token.
@@ -240,3 +274,8 @@ ignorados, com o motivo.
   são protegidos por autorização, não por criptografia.
 - Abrir o app em várias abas pode, raramente, provocar renovações simultâneas interpretadas
   como reuso de token; nesse caso basta entrar novamente.
+- Acessibilidade básica: link "Pular para o conteúdo" (primeiro Tab), item de menu ativo anunciado
+  (`aria-current`), rótulos em formulários e mensagens de erro com `role="alert"`. Não houve auditoria
+  formal de WCAG.
+- Fora do escopo: e-mail real, MFA, retenção formal de prontuários (CFP), backup automatizado,
+  implantação em nuvem e transcrição de áudio.

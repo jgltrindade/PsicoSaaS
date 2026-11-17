@@ -13,6 +13,9 @@
       @if (expired()) {
         <p class="auth-card__notice" role="status">Sua sessão expirou. Entre novamente.</p>
       }
+      @if (reset()) {
+        <p class="auth-card__notice" role="status" data-testid="login-reset-notice">Senha redefinida. Entre com a nova senha.</p>
+      }
 
       @if (errorMessage(); as message) {
         <p class="auth-card__error" role="alert" data-testid="login-error">{{ message }}</p>
@@ -54,6 +57,7 @@
         </mat-form-field>
 
         <button mat-flat-button type="submit" [disabled]="submitting()">Entrar</button>
+        <a mat-button routerLink="/esqueci-senha" class="auth-form__secondary">Esqueci minha senha</a>
       </form>
     </mat-card-content>
 

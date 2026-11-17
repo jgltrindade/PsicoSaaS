@@ -7,10 +7,12 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/http/api-error';
 import { PatientsService } from '../patients/patients.service';
 import { AppointmentFormDialogComponent, AppointmentFormDialogData } from './appointment-form-dialog.component';
+import { UnitsService } from '../settings/units.service';
 import { AppointmentsService } from './appointments.service';
 
 describe('AppointmentFormDialogComponent', () => {
   const create = vi.fn();
+  const listUnits = vi.fn();
   const close = vi.fn();
 
   const patient = {
@@ -24,6 +26,8 @@ describe('AppointmentFormDialogComponent', () => {
 
   beforeEach(() => {
     create.mockReset();
+    listUnits.mockReset();
+    listUnits.mockReturnValue(of([]));
     close.mockReset();
   });
 
@@ -34,6 +38,7 @@ describe('AppointmentFormDialogComponent', () => {
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close } },
         { provide: AppointmentsService, useValue: { create, update: vi.fn() } },
+        { provide: UnitsService, useValue: { list: listUnits } },
         { provide: PatientsService, useValue: { list: vi.fn(() => of({ items: [] })), get: vi.fn() } },
         {
           provide: AuthService,
@@ -103,6 +108,56 @@ describe('AppointmentFormDialogComponent', () => {
 
     expect(component.professionalOptions().map((p) => p.userId)).toEqual(['u-ana']);
     expect(component.form.controls.professionalUserId.value).toBe('u-ana');
+  });
+
+  it('sem unidades cadastradas, o campo de unidade não aparece e envia unitId nulo', async () => {
+    create.mockReturnValue(of({ id: 'a-1' }));
+    const { fixture, element } = await render(['Receptionist'], { patient, date: '2030-01-07', time: '09:00' });
+    expect(element.querySelector('[data-testid="appointment-unit"]')).toBeNull();
+
+    const component = fixture.componentInstance as unknown as { form: { patchValue(v: object): void } };
+    component.form.patchValue({ professionalUserId: 'u-bruno' });
+    await submit(fixture, element);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ unitId: null }));
+  });
+
+  it('envia a unidade escolhida e mantém a unidade inativa da consulta em edição', async () => {
+    listUnits.mockReturnValue(of([{ id: 'unit-1', name: 'Unidade Centro', address: null, isActive: true }]));
+    const update = vi.fn(() => of({ id: 'a-9' }));
+    const appointment = {
+      id: 'a-9',
+      patientId: 'p-1',
+      patientName: 'Mariana Alves',
+      professionalUserId: 'u-ana',
+      professionalName: 'Ana Ribeiro',
+      startsAtUtc: '2030-01-07T12:00:00Z',
+      endsAtUtc: '2030-01-07T12:50:00Z',
+      durationMinutes: 50,
+      modality: 'InPerson' as const,
+      status: 'Scheduled' as const,
+      price: 200,
+      administrativeNotes: null,
+      cancellationReason: null,
+      unitId: 'unit-old',
+      unitName: 'Unidade Antiga',
+      permissions: { canEdit: true, canChangeStatus: true, canAccessClinical: false },
+    };
+
+    TestBed.overrideProvider(AppointmentsService, { useValue: { create, update } });
+    TestBed.overrideProvider(PatientsService, { useValue: { list: vi.fn(() => of({ items: [] })), get: vi.fn(() => of({ ...patient })) } });
+    const { fixture, element } = await render(['Receptionist'], { appointment });
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as unknown as { unitOptions(): { id: string; label: string }[] };
+    expect(component.unitOptions()).toEqual([
+      { id: 'unit-1', label: 'Unidade Centro' },
+      { id: 'unit-old', label: 'Unidade Antiga (inativa)' },
+    ]);
+    expect(element.querySelector('[data-testid="appointment-unit"]')).not.toBeNull();
+
+    await submit(fixture, element);
+    expect(update).toHaveBeenCalledWith('a-9', expect.objectContaining({ unitId: 'unit-old' }));
   });
 
   it('exibe o erro de conflito de horário retornado pela API', async () => {

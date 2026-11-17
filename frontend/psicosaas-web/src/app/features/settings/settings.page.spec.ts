@@ -14,7 +14,7 @@ describe('SettingsPage', () => {
     canEdit: true,
   };
 
-  async function render(initial: OrganizationSettings) {
+  async function render(initial: OrganizationSettings, units: object[] = []) {
     await TestBed.configureTestingModule({
       imports: [SettingsPage],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -23,6 +23,8 @@ describe('SettingsPage', () => {
     const httpTesting = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     httpTesting.expectOne('/api/organizations/current/settings').flush(initial);
+    fixture.detectChanges();
+    httpTesting.match((r) => r.url === '/api/units').forEach((r) => r.flush(units));
     fixture.detectChanges();
     await fixture.whenStable();
     return { fixture, httpTesting, element: fixture.nativeElement as HTMLElement };
@@ -43,6 +45,34 @@ describe('SettingsPage', () => {
     expect(put.request.body).toEqual({ name: 'Clínica Teste', paymentInstructions: 'Link: https://pagamento.exemplo.test' });
     put.flush({ ...settings, paymentInstructions: 'Link: https://pagamento.exemplo.test' });
     fixture.detectChanges();
+    httpTesting.verify();
+  });
+
+  it('lista unidades, adiciona uma nova e desativa outra', async () => {
+    const centro = { id: 'u-1', name: 'Unidade Centro', address: 'Rua Fictícia, 1', isActive: true };
+    const { fixture, httpTesting, element } = await render(settings, [centro]);
+
+    expect(element.querySelectorAll('[data-testid="unit-item"]').length).toBe(1);
+    expect(element.textContent).toContain('Rua Fictícia, 1');
+
+    const name = element.querySelector<HTMLInputElement>('[data-testid="unit-name"]')!;
+    name.value = '  Unidade Norte ';
+    name.dispatchEvent(new Event('input'));
+    const unitsForm = name.closest('form')!;
+    unitsForm.dispatchEvent(new Event('submit'));
+
+    const post = httpTesting.expectOne({ method: 'POST', url: '/api/units' });
+    expect(post.request.body).toEqual({ name: 'Unidade Norte', address: null, isActive: true });
+    post.flush({ id: 'u-2', name: 'Unidade Norte', address: null, isActive: true });
+    fixture.detectChanges();
+    expect(element.querySelectorAll('[data-testid="unit-item"]').length).toBe(2);
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Desativar Unidade Centro"]')!.click();
+    const put = httpTesting.expectOne({ method: 'PUT', url: '/api/units/u-1' });
+    expect(put.request.body).toEqual({ name: 'Unidade Centro', address: 'Rua Fictícia, 1', isActive: false });
+    put.flush({ ...centro, isActive: false });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Inativa');
     httpTesting.verify();
   });
 

@@ -35,6 +35,8 @@ export class LoginPage {
   /** Parâmetros de rota (withComponentInputBinding). */
   readonly returnUrl = input<string>();
   readonly expired = input<string>();
+  /** Presente após redefinir a senha (?reset=1). */
+  readonly reset = input<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],

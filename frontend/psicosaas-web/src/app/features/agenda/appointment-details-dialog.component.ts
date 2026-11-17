@@ -36,6 +36,10 @@ export type AppointmentDetailsResult = { action: 'changed'; appointment: Appoint
         <dd>{{ appointment().professionalName }}</dd>
         <dt>Modalidade</dt>
         <dd>{{ modalityLabels[appointment().modality] }}</dd>
+        @if (appointment().unitName) {
+          <dt>Unidade</dt>
+          <dd>{{ appointment().unitName }}</dd>
+        }
         <dt>Valor</dt>
         <dd>{{ appointment().price | currency }}</dd>
         @if (appointment().administrativeNotes) {

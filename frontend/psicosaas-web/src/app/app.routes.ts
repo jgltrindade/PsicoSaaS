@@ -18,6 +18,18 @@ export const routes: Routes = [
       import('./features/auth/register/register-organization.page').then((m) => m.RegisterOrganizationPage),
   },
   {
+    path: 'esqueci-senha',
+    canActivate: [guestGuard],
+    title: 'Recuperar senha | PsicoSaaS',
+    loadComponent: () => import('./features/auth/forgot-password/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'redefinir-senha',
+    canActivate: [guestGuard],
+    title: 'Definir nova senha | PsicoSaaS',
+    loadComponent: () => import('./features/auth/reset-password/reset-password.page').then((m) => m.ResetPasswordPage),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./core/layout/shell.component').then((m) => m.ShellComponent),

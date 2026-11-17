@@ -89,6 +89,18 @@
       </mat-radio-group>
     </fieldset>
 
+    @if (unitOptions().length > 0) {
+      <mat-form-field appearance="outline" class="appointment-form__wide">
+        <mat-label>Unidade (opcional)</mat-label>
+        <mat-select formControlName="unitId" data-testid="appointment-unit">
+          <mat-option value="">Sem unidade definida</mat-option>
+          @for (unit of unitOptions(); track unit.id) {
+            <mat-option [value]="unit.id">{{ unit.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field appearance="outline" class="appointment-form__wide">
       <mat-label>Observações administrativas (opcional)</mat-label>
       <textarea matInput formControlName="administrativeNotes" rows="2" maxlength="1000"></textarea>

@@ -219,10 +219,37 @@ pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nen
 | `npm run build` | OK, sem avisos |
 | `npm run test:ci` | 92/92 aprovados |
 
-**Próxima tarefa:** Fase 7 — dashboard por papel, unidades da clínica (`OrganizationUnit`), recuperação de senha
-simulada, acessibilidade, testes de regressão e documentação final (`arquitetura.md`, `api.md`, `seguranca-local.md`).
+## Fase 7 — Finalização ✅
 
-## Fase 7 — Finalização ⏳
+- ✅ Unidades de atendimento: `OrganizationUnit` + migration `AddOrganizationUnits` (nome único por organização,
+  FK composta opcional em `Appointments`), `GET/POST/PUT /api/units` (gestão por Owner/ClinicAdmin), validação de
+  unidade ativa ao agendar (remarcação pode manter unidade desativada), `unitId`/`unitName` na consulta, seed com
+  duas unidades fictícias (ADR-016).
+- ✅ Painel por papel: `GET /api/dashboard/summary` reaproveitando as regras da agenda e do financeiro; contagem de
+  rascunhos só para o psicólogo, sem conteúdo clínico (ADR-015).
+- ✅ Recuperação de senha simulada: `forgot-password` (sempre 202) e `reset-password` (token do Identity, 60 min,
+  uso único, revoga todas as sessões, desbloqueia a conta), caixa de saída local só em Development, rate limit e
+  token fora de respostas/logs (ADR-017).
+- ✅ Roteiro de aceite automatizado (`AcceptanceFlowTests`: CA-02 a CA-05 e CA-07 a CA-10; CA-06 coberto pelos
+  testes de DPAPI; CA-01 pelo README).
+- ✅ Angular: painel por papel, unidades em Configurações, seleção de unidade no agendamento e no detalhe, telas
+  "Esqueci minha senha" e "Definir nova senha", aviso no login após redefinição.
+- ✅ Acessibilidade básica: link "Pular para o conteúdo", `aria-current="page"` no menu, rótulos e `role="alert"`.
+- ✅ Documentação: `docs/arquitetura.md`, `docs/api.md`, `docs/seguranca-local.md`, README completo, ADR-015 a 017.
+- ✅ Validado no navegador: painel da proprietária com financeiro do mês; unidades listadas, criada e desativada;
+  agendamento com unidade (só ativas no seletor) exibida no detalhe; fluxo completo de redefinição de senha com
+  conta descartável (link lido da caixa de saída, reuso do link → 422, senha antiga → 401, nova senha entra);
+  log da API sem token. Link "pular para o conteúdo" move o foco para `<main>` sem alterar a URL.
 
-- ⏳ Dashboard por papel, recuperação de senha simulada, acessibilidade, testes de regressão.
-- ⏳ README completo; `arquitetura.md`, `api.md`, `seguranca-local.md`.
+**Resultados verificados em 17/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddOrganizationUnits` aplicada |
+| `dotnet test` | 168/168 aprovados |
+| `npm run build` | OK, sem avisos — bundle inicial 328 kB |
+| `npm run test:ci` | 102/102 aprovados |
+
+**Pendências conhecidas (fora do MVP):** e-mail real, MFA, retenção formal de prontuários, backup automatizado,
+equalização de tempo em `forgot-password`, auditoria formal de acessibilidade (WCAG) e transcrição de áudio.

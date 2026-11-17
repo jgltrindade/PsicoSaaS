@@ -1,0 +1,148 @@
+# API do PsicoSaaS
+
+Referência resumida dos endpoints REST. O contrato completo (schemas, códigos de resposta) é gerado pela
+própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
+`https://localhost:7109/swagger`.
+
+## Convenções
+
+- **Base:** `https://localhost:7109/api` (o Angular usa `/api` via `proxy.conf.json`).
+- **Autenticação:** `Authorization: Bearer <access token>` (JWT de 15 min). Todos os endpoints exigem
+  autenticação, exceto os marcados como *anônimo*. O refresh token trafega só no cookie
+  `psicosaas_rt` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`).
+- **Organização ativa:** vem do token e é revalidada no banco a cada requisição. Recursos de outra
+  organização respondem **404** (não se confirma a existência).
+- **Datas:** instantes em UTC (`...Z`); ao agendar, envie o horário local com deslocamento explícito
+  (`2030-01-07T09:00:00-03:00`). Datas sem hora (`yyyy-MM-dd`) seguem o calendário de São Paulo.
+- **Erros:** `application/problem+json` (RFC 9457).
+  - `400` validação (`errors` por campo);
+  - `401` sem sessão; `403` papel sem permissão; `404` inexistente ou de outra organização;
+  - `409` conflito de concorrência (recarregue e tente de novo);
+  - `422` regra de negócio, com `code` estável (ex.: `appointment.overlap`, `auth.reset-invalid`);
+  - `429` limite de tentativas (endpoints de autenticação).
+- **Paginação:** `?page=1&pageSize=20` → `{ items, page, pageSize, totalCount }`.
+
+## Papéis e políticas
+
+| Política | Papéis |
+|---|---|
+| `PatientsWrite` | Owner, ClinicAdmin, Receptionist, Psychologist (este só nos próprios pacientes) |
+| `PatientAssignmentsManage` | Owner, ClinicAdmin, Receptionist |
+| `TeamManage` | Owner, ClinicAdmin |
+| `AppointmentsWrite` | Owner, ClinicAdmin, Receptionist, Psychologist (este só nas próprias consultas) |
+| `ClinicalAccess` | Psychologist **com vínculo ativo** ao paciente (nenhum papel administrativo concede) |
+| `FinanceAccess` | Owner, ClinicAdmin, Financial |
+| `OrganizationSettings` | Owner, ClinicAdmin |
+
+## Saúde
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/health` | anônimo | Health check do ASP.NET Core |
+
+## Autenticação (`/auth`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| POST | `/auth/register-organization` | anônimo, rate limit | Cria usuário, organização (Individual/Clinic) e sessão |
+| POST | `/auth/login` | anônimo, rate limit | Inicia sessão (bloqueio após 5 falhas) |
+| POST | `/auth/refresh` | anônimo (cookie), rate limit | Renova o access token com rotação do refresh token |
+| POST | `/auth/logout` | anônimo (cookie) | Revoga a família do refresh token e apaga o cookie |
+| GET | `/auth/me` | autenticado | Sessão atual (usuário, organização ativa, papéis) |
+| POST | `/auth/forgot-password` | anônimo, rate limit | Sempre **202**; gera link de redefinição (ver abaixo) |
+| POST | `/auth/reset-password` | anônimo, rate limit | `{ userId, token, newPassword }` → **204**; encerra todas as sessões |
+
+Redefinição de senha: não há provedor de e-mail no MVP. Em Development o link é gravado como arquivo
+em `src/PsicoSaaS.Api/App_Data/DevOutbox/` (fora do Git); nos demais ambientes nada é entregue. O token
+nunca aparece em respostas HTTP nem em logs, vale 60 minutos e é de uso único (o security stamp muda).
+
+## Organizações (`/organizations`) e unidades (`/units`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/organizations` | autenticado | Organizações em que o usuário é membro ativo |
+| GET | `/organizations/current` | autenticado | Organização ativa |
+| POST | `/organizations/switch` | autenticado | Troca a organização ativa (nova sessão) |
+| GET | `/organizations/current/settings` | autenticado | Nome, instruções de pagamento, modo do WhatsApp |
+| PUT | `/organizations/current/settings` | `OrganizationSettings` | Atualiza nome e instruções de pagamento |
+| GET | `/units?includeInactive=false` | autenticado | Unidades de atendimento |
+| POST | `/units` | `OrganizationSettings` | Cria unidade (nome único na organização) |
+| PUT | `/units/{id}` | `OrganizationSettings` | Edita ou desativa (unidades não são excluídas) |
+
+## Painel (`/dashboard`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/dashboard/summary` | autenticado | Resumo recortado pelo papel |
+
+Resposta: `today`, `todayAppointments` (mesma visibilidade da agenda), `upcomingAppointments` (próximos
+7 dias, agendadas/confirmadas), `activePatients` (`null` para quem não vê pacientes),
+`pendingClinicalDrafts` (só psicólogo; apenas contagem, sem conteúdo) e `finance` (resumo do mês; `null`
+sem papel financeiro).
+
+## Equipe (`/team`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/team/members` | `TeamManage` | Membros e papéis |
+| POST | `/team/members` | `TeamManage` | Adiciona membro `{ fullName, email, roles, initialPassword? }` |
+| PUT | `/team/members/{membershipId}/roles` | `TeamManage` | Altera papéis (Owner só por Owner) |
+| POST | `/team/members/{membershipId}/deactivate` | `TeamManage` | Desativa (sessões deixam de valer) |
+| POST | `/team/members/{membershipId}/activate` | `TeamManage` | Reativa |
+| GET | `/team/professionals` | autenticado | Psicólogos ativos (para vínculos e agenda) |
+
+## Pacientes (`/patients`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/patients?search=&status=&professionalUserId=&page=&pageSize=` | autenticado | Lista (psicólogo vê só os vinculados) |
+| GET | `/patients/{id}` | autenticado | Detalhe com vínculos e permissões |
+| POST | `/patients` | `PatientsWrite` | Cadastra (psicólogo fica vinculado automaticamente) |
+| PUT | `/patients/{id}` | `PatientsWrite` | Edita dados e situação |
+| POST | `/patients/{id}/assignments` | `PatientAssignmentsManage` | Vincula psicólogo |
+| DELETE | `/patients/{id}/assignments/{professionalUserId}` | `PatientAssignmentsManage` | Encerra vínculo |
+
+## Agenda (`/appointments`)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/appointments?from=&to=&professionalUserId=&patientId=` | autenticado | Período de até 62 dias |
+| GET | `/patients/{patientId}/appointments` | autenticado | Histórico paginado do paciente |
+| GET | `/appointments/{id}` | autenticado | Detalhe com permissões |
+| POST | `/appointments` | `AppointmentsWrite` | Agenda (bloqueia sobreposição; `unitId` opcional, unidade ativa) |
+| PUT | `/appointments/{id}` | `AppointmentsWrite` | Remarca/edita |
+| POST | `/appointments/{id}/confirm` | `AppointmentsWrite` | Confirma |
+| POST | `/appointments/{id}/cancel` | `AppointmentsWrite` | Cancela com motivo |
+| POST | `/appointments/{id}/complete` | `AppointmentsWrite` | Conclui (após o início) |
+| POST | `/appointments/{id}/no-show` | `AppointmentsWrite` | Registra falta (após o início) |
+
+## Prontuário e áudio (`ClinicalAccess`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/patients/{patientId}/clinical-records` | Registros (resumo, sem conteúdo) |
+| POST | `/patients/{patientId}/clinical-records` | Cria rascunho `{ appointmentId?, content }` |
+| GET | `/clinical-records/{id}` | Conteúdo descriptografado (leitura auditada) |
+| GET | `/appointments/{appointmentId}/clinical-record` | Registro da consulta (204 se não houver) |
+| PUT | `/clinical-records/{id}` | Atualiza rascunho (só o autor) |
+| POST | `/clinical-records/{id}/finalize` | Finaliza (imutável) |
+| POST | `/clinical-records/{id}/addenda` | Adendo com justificativa |
+| GET | `/appointments/{appointmentId}/audio` | Áudios da consulta |
+| POST | `/appointments/{appointmentId}/audio` | `multipart/form-data`: `file`, `consentConfirmed=true`, `durationSeconds` (até 25 MB) |
+| GET | `/audio/{id}` | Reprodução (bytes descriptografados, `no-store`) |
+| DELETE | `/audio/{id}` | Exclusão pelo autor (apaga o arquivo; metadados marcados como excluídos) |
+
+## Financeiro (`FinanceAccess`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/charges?status=&patientId=&appointmentId=&dueFrom=&dueTo=&page=&pageSize=` | Cobranças |
+| GET | `/charges/{id}` | Detalhe com pagamentos |
+| POST | `/charges` | Gera a partir de consulta `{ appointmentId, amount?, dueDate?, description? }` |
+| POST | `/charges/{id}/payments` | Pagamento manual `{ amount, method, paidOn? }` (não excede o saldo) |
+| POST | `/charges/{id}/cancel` | Cancela (sem pagamentos) |
+| POST | `/charges/{id}/refund` | Estorno simulado (com pagamentos) |
+| GET | `/finance/summary?startDate=&endDate=` | Recebido, faturado, em aberto e vencido |
+| GET | `/finance/billable-appointments?startDate=&endDate=` | Consultas sem cobrança ativa |
+| POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`) |
+| GET | `/whatsapp/messages` | Histórico de mensagens (paginado) |

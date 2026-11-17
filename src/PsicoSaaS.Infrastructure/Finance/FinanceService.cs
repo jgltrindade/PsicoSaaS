@@ -228,8 +228,8 @@ public sealed class FinanceService(
             var windowEnd = DateOnly.FromDayNumber(Math.Min(windowStart.AddDays(AppointmentRangeQuery.MaxRangeDays - 1).DayNumber, endDate.DayNumber));
             appointments.AddRange(await appointmentService.ListAsync(new AppointmentRangeQuery
             {
-                From = StartOfDay(windowStart),
-                To = StartOfDay(windowEnd.AddDays(1)),
+                From = BusinessCalendar.StartOfDay(windowStart),
+                To = BusinessCalendar.StartOfDay(windowEnd.AddDays(1)),
             }, cancellationToken));
         }
 
@@ -257,12 +257,6 @@ public sealed class FinanceService(
     private async Task<Charge> LoadChargeAsync(Guid id, CancellationToken cancellationToken) =>
         await db.Charges.SingleOrDefaultAsync(c => c.Id == id, cancellationToken)
         ?? throw new NotFoundException(ChargeNotFound);
-
-    private static DateTimeOffset StartOfDay(DateOnly date)
-    {
-        var local = date.ToDateTime(TimeOnly.MinValue);
-        return new DateTimeOffset(local, BusinessCalendar.SaoPaulo.GetUtcOffset(local));
-    }
 
     private async Task<List<ChargeDto>> ProjectAsync(List<Guid> ids, CancellationToken cancellationToken)
     {

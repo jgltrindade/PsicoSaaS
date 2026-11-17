@@ -44,6 +44,9 @@ public class Appointment : ITenantOwned
 
     public Guid ProfessionalUserId { get; private set; }
 
+    /// <summary>Unidade de atendimento (opcional; clínicas com mais de um endereço).</summary>
+    public Guid? UnitId { get; private set; }
+
     public DateTime StartsAtUtc { get; private set; }
 
     /// <summary>Persistido para consultas de sobreposição e de intervalo.</summary>
@@ -153,6 +156,7 @@ public class Appointment : ITenantOwned
         Modality = schedule.Modality;
         Price = decimal.Round(schedule.Price, 2);
         AdministrativeNotes = string.IsNullOrWhiteSpace(schedule.AdministrativeNotes) ? null : schedule.AdministrativeNotes.Trim();
+        UnitId = schedule.UnitId;
         UpdatedAtUtc = nowUtc;
     }
 
@@ -180,4 +184,5 @@ public sealed record AppointmentSchedule(
     int DurationMinutes,
     AppointmentModality Modality,
     decimal Price,
-    string? AdministrativeNotes);
+    string? AdministrativeNotes,
+    Guid? UnitId = null);

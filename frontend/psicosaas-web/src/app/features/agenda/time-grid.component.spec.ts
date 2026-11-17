@@ -18,6 +18,8 @@ function appointment(overrides: Partial<Appointment>): Appointment {
     price: 200,
     administrativeNotes: null,
     cancellationReason: null,
+    unitId: null,
+    unitName: null,
     permissions: { canEdit: true, canChangeStatus: true, canAccessClinical: false },
     ...overrides,
   };

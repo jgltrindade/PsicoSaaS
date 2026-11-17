@@ -97,4 +97,10 @@ export class ShellComponent {
   protected logout(): void {
     void this.auth.logout();
   }
+
+  /** Link "pular para o conteúdo": move o foco sem alterar a URL (o roteador não vê o fragmento). */
+  protected skipToContent(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
+  }
 }

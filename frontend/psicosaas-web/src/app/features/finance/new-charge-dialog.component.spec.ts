@@ -22,6 +22,8 @@ describe('NewChargeDialogComponent', () => {
     price: 200,
     administrativeNotes: null,
     cancellationReason: null,
+    unitId: null,
+    unitName: null,
     permissions: { canEdit: false, canChangeStatus: false, canAccessClinical: false },
   };
   const service = { billableAppointments: vi.fn(() => of([appointment])), createCharge: vi.fn() };

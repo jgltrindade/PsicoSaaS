@@ -56,6 +56,30 @@
 
 .shell__main {
   padding: 24px;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+// Visível apenas ao receber foco pelo teclado (primeiro Tab da página).
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-large);
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+    outline: 2px solid var(--mat-sys-on-primary);
+    outline-offset: 2px;
+  }
 }
 
 @media (max-width: 599.98px) {

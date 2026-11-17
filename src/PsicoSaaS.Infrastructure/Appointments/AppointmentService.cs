@@ -85,6 +85,7 @@ public sealed class AppointmentService(
         await LockProfessionalScheduleAsync(schedule.ProfessionalUserId, cancellationToken);
 
         await EnsurePatientCanBeScheduledAsync(patientId, schedule.ProfessionalUserId, cancellationToken);
+        await EnsureUnitAsync(schedule.UnitId, currentUnitId: null, cancellationToken);
         await EnsureNoOverlapAsync(schedule, appointmentId: null, cancellationToken);
 
         var appointment = new Appointment(tenant.OrganizationId, patientId, tenant.UserId, schedule, UtcNow);
@@ -122,6 +123,7 @@ public sealed class AppointmentService(
             await EnsurePatientCanBeScheduledAsync(appointment.PatientId, schedule.ProfessionalUserId, cancellationToken);
         }
 
+        await EnsureUnitAsync(schedule.UnitId, appointment.UnitId, cancellationToken);
         await EnsureNoOverlapAsync(schedule, appointment.Id, cancellationToken);
 
         appointment.Reschedule(schedule, UtcNow);
@@ -241,6 +243,20 @@ public sealed class AppointmentService(
         }
     }
 
+    /// <summary>Unidade nova precisa existir e estar ativa; manter a unidade atual (mesmo inativa) é permitido.</summary>
+    private async Task EnsureUnitAsync(Guid? unitId, Guid? currentUnitId, CancellationToken cancellationToken)
+    {
+        if (unitId is null || unitId == currentUnitId)
+        {
+            return;
+        }
+
+        if (!await db.OrganizationUnits.AnyAsync(u => u.Id == unitId && u.IsActive, cancellationToken))
+        {
+            throw new BusinessRuleException("appointment.unit-invalid", "Unidade não encontrada ou inativa.");
+        }
+    }
+
     private async Task EnsureNoOverlapAsync(AppointmentSchedule schedule, Guid? appointmentId, CancellationToken cancellationToken)
     {
         var start = schedule.StartsAtUtc;
@@ -268,7 +284,15 @@ public sealed class AppointmentService(
                 from appointment in appointments
                 join patient in db.Patients on appointment.PatientId equals patient.Id
                 join professional in db.Users on appointment.ProfessionalUserId equals professional.Id
-                select new { Appointment = appointment, PatientName = patient.FullName, ProfessionalName = professional.FullName })
+                join unit in db.OrganizationUnits on appointment.UnitId equals (Guid?)unit.Id into units
+                from unit in units.DefaultIfEmpty()
+                select new
+                {
+                    Appointment = appointment,
+                    PatientName = patient.FullName,
+                    ProfessionalName = professional.FullName,
+                    UnitName = unit != null ? unit.Name : null,
+                })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -291,6 +315,8 @@ public sealed class AppointmentService(
                 a.Price,
                 a.AdministrativeNotes,
                 a.CancellationReason,
+                a.UnitId,
+                r.UnitName,
                 new AppointmentPermissionsDto(
                     canManage && a.IsOpen,
                     canManage && a.IsOpen,
@@ -304,5 +330,6 @@ public sealed class AppointmentService(
         request.DurationMinutes,
         request.Modality!.Value,
         request.Price,
-        request.AdministrativeNotes);
+        request.AdministrativeNotes,
+        request.UnitId);
 }

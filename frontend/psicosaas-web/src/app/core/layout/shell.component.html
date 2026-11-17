@@ -1,3 +1,5 @@
+<a class="skip-link" href="#conteudo" (click)="skipToContent($event, main)">Pular para o conteúdo</a>
+
 <mat-sidenav-container class="shell">
   <mat-sidenav
     #drawer
@@ -16,6 +18,7 @@
           routerLinkActive
           #rla="routerLinkActive"
           [routerLinkActiveOptions]="{ exact: item.exact }"
+          ariaCurrentWhenActive="page"
           [activated]="rla.isActive"
           (click)="isHandset() && drawer.close()"
         >
@@ -76,7 +79,7 @@
       }
     </mat-toolbar>
 
-    <main class="shell__main" id="conteudo">
+    <main class="shell__main" id="conteudo" tabindex="-1" #main>
       <router-outlet />
     </main>
   </mat-sidenav-content>

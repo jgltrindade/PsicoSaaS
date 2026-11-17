@@ -12,6 +12,7 @@ import { OrganizationType } from '../../core/auth/auth.models';
 import { toApiError } from '../../core/http/api-error';
 import { WHATSAPP_PROVIDER_LABELS, WhatsAppProvider } from '../finance/whatsapp.models';
 import { ORGANIZATION_TYPE_LABELS } from '../../shared/labels';
+import { UnitsCardComponent } from './units-card.component';
 
 export interface OrganizationSettings {
   id: string;
@@ -25,12 +26,12 @@ export interface OrganizationSettings {
 /** Dados da organização, instruções de pagamento usadas no lembrete e modo do WhatsApp em uso. */
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatProgressBarModule],
+  imports: [ReactiveFormsModule, UnitsCardComponent, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatProgressBarModule],
   template: `
     <header class="page-header">
       <div>
         <h1 class="page-header__title">Configurações</h1>
-        <p class="page-header__subtitle">Organização ativa e mensagens de cobrança.</p>
+        <p class="page-header__subtitle">Organização ativa, unidades de atendimento e mensagens de cobrança.</p>
       </div>
     </header>
 
@@ -94,6 +95,10 @@ export interface OrganizationSettings {
             </p>
           </mat-card-content>
         </mat-card>
+
+        @if (s.canEdit) {
+          <app-units-card />
+        }
       </div>
     }
   `,

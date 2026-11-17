@@ -16,4 +16,11 @@ public static class BusinessCalendar
 
     public static DateOnly ToLocalDate(DateTime utc) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), SaoPaulo));
+
+    /// <summary>Meia-noite (horário de São Paulo) da data informada.</summary>
+    public static DateTimeOffset StartOfDay(DateOnly date)
+    {
+        var local = date.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(local, SaoPaulo.GetUtcOffset(local));
+    }
 }

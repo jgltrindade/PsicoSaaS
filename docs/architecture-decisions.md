@@ -236,6 +236,45 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Testes:** o adaptador Meta é testado com `HttpMessageHandler` falso (URL, cabeçalho Bearer, corpo do template,
   sucesso, recusa e indisponibilidade), sem rede; a integração roda em Demo.
 
+## ADR-015 — Painel inicial por papel
+
+- **Status:** aceita (17/11/2026)
+- **Decisão:** um único endpoint `GET /api/dashboard/summary` agrega dados **reutilizando os serviços** de cada módulo
+  (`IAppointmentService.ListAsync` para a agenda do dia e dos próximos 7 dias, `IFinanceService.GetSummaryAsync` para
+  o mês). Assim o painel herda as mesmas regras de visibilidade, sem consultas paralelas que poderiam divergir.
+- **Recorte por papel:** blocos não permitidos voltam `null` e não são calculados — financeiro só para
+  Owner/ClinicAdmin/Financial; pacientes ativos para quem vê pacientes (psicólogo: só os vinculados); rascunhos de
+  prontuário só para o psicólogo, **apenas a contagem** dos próprios rascunhos (nenhum conteúdo clínico).
+- **Consequência:** algumas consultas extras por carregamento do painel, aceitáveis no volume de um consultório.
+
+## ADR-016 — Unidades de atendimento
+
+- **Status:** aceita (17/11/2026)
+- **Decisão:** `OrganizationUnit` (nome único por organização, endereço opcional, ativa/inativa) e
+  `Appointment.UnitId` opcional com FK composta `(OrganizationId, UnitId)`, como as demais referências.
+- **Regras:** leitura por todos os membros (para agendar); gestão por Owner/ClinicAdmin. Unidades **não são
+  excluídas**, só desativadas: consultas antigas mantêm a referência. Uma consulta nova não pode usar unidade
+  inativa ou de outra organização (`appointment.unit-invalid`), mas uma remarcação pode manter a unidade atual
+  mesmo que tenha sido desativada.
+
+## ADR-017 — Recuperação de senha simulada
+
+- **Status:** aceita (17/11/2026)
+- **Contexto:** o MVP não tem provedor de e-mail, mas o fluxo de "esqueci minha senha" precisa ser demonstrável
+  sem expor o token.
+- **Decisão:** token do próprio Identity (`DataProtectorTokenProvider`, protegido pelas chaves DPAPI da aplicação),
+  validade configurável (`PasswordReset:TokenLifespanMinutes`, padrão 60) e uso único — a redefinição troca o
+  security stamp. A entrega passa por `IPasswordResetDelivery`:
+  - `DevOutbox` (somente em Development, mesmo se configurado em outro ambiente): grava a mensagem como `.txt`
+    em `App_Data/DevOutbox` (ignorado pelo Git);
+  - `None` (padrão): nada é entregue e um aviso é registrado.
+- **Segurança:** `forgot-password` responde sempre 202, exista ou não a conta; o token nunca aparece na resposta
+  nem em logs (só o nome do arquivo e o id do usuário); ambos os endpoints usam o rate limit de autenticação; a
+  redefinição revoga **todos** os refresh tokens do usuário e libera um eventual bloqueio por tentativas.
+- **Limitação conhecida:** o tempo de resposta para e-mails existentes e inexistentes não é equalizado (a geração do
+  token e a gravação do arquivo só ocorrem no primeiro caso). Aceitável para execução local; em produção, a entrega
+  deveria ser assíncrona (fila).
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

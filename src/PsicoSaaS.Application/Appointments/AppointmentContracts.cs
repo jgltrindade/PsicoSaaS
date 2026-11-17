@@ -41,6 +41,9 @@ public class ScheduleAppointmentRequest
 
     [StringLength(Appointment.AdministrativeNotesMaxLength, ErrorMessage = "As observações devem ter no máximo {1} caracteres.")]
     public string? AdministrativeNotes { get; init; }
+
+    /// <summary>Unidade de atendimento (opcional; deve estar ativa na organização).</summary>
+    public Guid? UnitId { get; init; }
 }
 
 public sealed class CreateAppointmentRequest : ScheduleAppointmentRequest
@@ -77,6 +80,8 @@ public sealed record AppointmentDto(
     decimal Price,
     string? AdministrativeNotes,
     string? CancellationReason,
+    Guid? UnitId,
+    string? UnitName,
     AppointmentPermissionsDto Permissions);
 
 public interface IAppointmentService

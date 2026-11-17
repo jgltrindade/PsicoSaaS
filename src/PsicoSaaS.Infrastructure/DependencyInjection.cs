@@ -3,9 +3,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Appointments;
 using PsicoSaaS.Application.Clinical;
+using PsicoSaaS.Application.Dashboard;
+using PsicoSaaS.Infrastructure.Dashboard;
 using PsicoSaaS.Infrastructure.Appointments;
 using PsicoSaaS.Application.Finance;
 using PsicoSaaS.Infrastructure.Clinical;
@@ -15,10 +19,12 @@ using PsicoSaaS.Infrastructure.WhatsApp;
 using PsicoSaaS.Infrastructure.FileStorage;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Patients;
+using PsicoSaaS.Application.Organizations;
 using PsicoSaaS.Application.Team;
 using PsicoSaaS.Infrastructure.Auditing;
 using PsicoSaaS.Infrastructure.Auth;
 using PsicoSaaS.Infrastructure.Identity;
+using PsicoSaaS.Infrastructure.Organizations;
 using PsicoSaaS.Infrastructure.Patients;
 using PsicoSaaS.Infrastructure.Persistence;
 using PsicoSaaS.Infrastructure.Security;
@@ -73,7 +79,10 @@ public static class DependencyInjection
                 options.Stores.MaxLengthForKeys = 128;
             })
             .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders()
             .AddErrorDescriber<PortugueseIdentityErrorDescriber>();
+
+        AddPasswordReset(services, configuration);
 
         AddLocalDataProtection(services);
         services.AddSingleton<IClinicalDataProtector, ClinicalDataProtector>();
@@ -131,6 +140,8 @@ public static class DependencyInjection
 
         services.AddScoped<IWhatsAppService, WhatsAppService>();
         services.AddScoped<IOrganizationSettingsService, OrganizationSettingsService>();
+        services.AddScoped<IOrganizationUnitService, OrganizationUnitService>();
+        services.AddScoped<IDashboardService, DashboardService>();
     }
 
     /// <summary>
@@ -138,6 +149,33 @@ public static class DependencyInjection
     /// (%LOCALAPPDATA%\ASP.NET\DataProtection-Keys) e chaves protegidas em repouso por DPAPI.
     /// Não se configura caminho customizado para não perder a proteção automática em repouso.
     /// </summary>
+    /// <summary>
+    /// Redefinição de senha simulada: a caixa de saída local só é usada em Development, mesmo que
+    /// configurada em outro ambiente (falha segura: nada é entregue).
+    /// </summary>
+    private static void AddPasswordReset(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PasswordResetOptions>()
+            .Bind(configuration.GetSection(PasswordResetOptions.SectionName))
+            .Validate(o => o.TokenLifespanMinutes is > 0 and <= 24 * 60, "PasswordReset:TokenLifespanMinutes deve estar entre 1 e 1440.")
+            .ValidateOnStart();
+
+        services.AddOptions<DataProtectionTokenProviderOptions>()
+            .Configure<IOptions<PasswordResetOptions>>((tokenOptions, resetOptions) =>
+                tokenOptions.TokenLifespan = TimeSpan.FromMinutes(resetOptions.Value.TokenLifespanMinutes));
+
+        services.AddSingleton<DevOutboxPasswordResetDelivery>();
+        services.AddSingleton<DisabledPasswordResetDelivery>();
+        services.AddSingleton<IPasswordResetDelivery>(sp =>
+        {
+            var mode = sp.GetRequiredService<IOptions<PasswordResetOptions>>().Value.Delivery;
+            return mode == PasswordResetDeliveryMode.DevOutbox && sp.GetRequiredService<IHostEnvironment>().IsDevelopment()
+                ? sp.GetRequiredService<DevOutboxPasswordResetDelivery>()
+                : sp.GetRequiredService<DisabledPasswordResetDelivery>();
+        });
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
+    }
+
     private static void AddLocalDataProtection(IServiceCollection services)
     {
         if (!OperatingSystem.IsWindows())

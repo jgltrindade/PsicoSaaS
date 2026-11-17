@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Infrastructure.Persistence;
 
 namespace PsicoSaaS.Tests.Integration.Infrastructure;
@@ -18,6 +19,8 @@ namespace PsicoSaaS.Tests.Integration.Infrastructure;
 public sealed class PsicoSaaSApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+    public CapturingPasswordResetDelivery PasswordResets { get; } = new();
 
     public string AudioRootPath { get; } = Path.Combine(Path.GetTempPath(), "psicosaas-tests", Guid.NewGuid().ToString("N"));
 
@@ -52,7 +55,10 @@ public sealed class PsicoSaaSApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("AudioStorage:RootPath", AudioRootPath);
 
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider()));
+        {
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IPasswordResetDelivery>(PasswordResets);
+        });
     }
 
     public override async ValueTask DisposeAsync()

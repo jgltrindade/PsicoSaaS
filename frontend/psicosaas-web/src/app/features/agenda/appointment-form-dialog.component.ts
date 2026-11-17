@@ -15,8 +15,14 @@ import { toApiError } from '../../core/http/api-error';
 import { dateKeyOf, timeOf, toOffsetIso } from '../../core/time/sao-paulo-time';
 import { Professional } from '../patients/patients.models';
 import { PatientsService } from '../patients/patients.service';
+import { UnitsService } from '../settings/units.service';
 import { Appointment, AppointmentModality, MODALITY_LABELS } from './agenda.models';
 import { AppointmentsService } from './appointments.service';
+
+interface UnitOption {
+  id: string;
+  label: string;
+}
 
 export interface PatientOption {
   id: string;
@@ -56,6 +62,7 @@ export class AppointmentFormDialogComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<AppointmentFormDialogComponent, Appointment>);
   private readonly appointments = inject(AppointmentsService);
   private readonly patients = inject(PatientsService);
+  private readonly units = inject(UnitsService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -71,6 +78,8 @@ export class AppointmentFormDialogComponent implements OnInit {
   protected readonly selectedPatient = signal<PatientOption | null>(this.data.patient ?? null);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  /** Unidades ativas (e a atual da consulta, mesmo se inativa). Vazio: o campo não aparece. */
+  protected readonly unitOptions = signal<UnitOption[]>([]);
 
   /** Psicólogo sem papel administrativo só agenda para si mesmo. */
   private readonly canManageAny = this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist');
@@ -89,10 +98,20 @@ export class AppointmentFormDialogComponent implements OnInit {
     modality: ['InPerson' as AppointmentModality, Validators.required],
     price: [0, [Validators.required, Validators.min(0), Validators.max(100000)]],
     administrativeNotes: ['', Validators.maxLength(1000)],
+    unitId: [''],
   });
 
   ngOnInit(): void {
     const appointment = this.data.appointment;
+    this.units.list().subscribe({
+      next: (units) => {
+        const options = units.map((u) => ({ id: u.id, label: u.name }));
+        if (appointment?.unitId && !options.some((o) => o.id === appointment.unitId)) {
+          options.push({ id: appointment.unitId, label: `${appointment.unitName ?? 'Unidade'} (inativa)` });
+        }
+        this.unitOptions.set(options);
+      },
+    });
     if (appointment) {
       this.form.patchValue({
         professionalUserId: appointment.professionalUserId,
@@ -102,6 +121,7 @@ export class AppointmentFormDialogComponent implements OnInit {
         modality: appointment.modality,
         price: appointment.price,
         administrativeNotes: appointment.administrativeNotes ?? '',
+        unitId: appointment.unitId ?? '',
       });
       this.patients.get(appointment.patientId).subscribe({
         next: (patient) =>
@@ -152,6 +172,7 @@ export class AppointmentFormDialogComponent implements OnInit {
       modality: value.modality,
       price: Number(value.price),
       administrativeNotes: value.administrativeNotes.trim() || null,
+      unitId: value.unitId || null,
     };
 
     const request = this.data.appointment

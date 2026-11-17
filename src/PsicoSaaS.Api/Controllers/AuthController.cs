@@ -9,7 +9,7 @@ namespace PsicoSaaS.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
-public sealed class AuthController(IAuthService authService) : ControllerBase
+public sealed class AuthController(IAuthService authService, IPasswordResetService passwordResetService) : ControllerBase
 {
     /// <summary>Cria usuário, organização (Individual ou Clinic) e associação do criador; inicia a sessão.</summary>
     [HttpPost("register-organization")]
@@ -86,4 +86,31 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
 
     private ObjectResult SessionExpired() =>
         Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Não autenticado", detail: "Sessão expirada. Entre novamente.");
+
+    /// <summary>
+    /// Solicita a redefinição de senha. Responde sempre 202, exista ou não a conta (evita enumeração).
+    /// Sem provedor de e-mail no MVP: em Development o link vai para a caixa de saída local (App_Data/DevOutbox).
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordResetService.RequestResetAsync(request, cancellationToken);
+        return Accepted();
+    }
+
+    /// <summary>Define nova senha com o token do link; encerra todas as sessões abertas do usuário.</summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordResetService.ResetPasswordAsync(request, cancellationToken);
+        return NoContent();
+    }
 }

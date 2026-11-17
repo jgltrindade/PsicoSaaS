@@ -31,6 +31,13 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
             .HasPrincipalKey(p => new { p.OrganizationId, p.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<OrganizationUnit>()
+            .WithMany()
+            .HasForeignKey(a => new { a.OrganizationId, a.UnitId })
+            .HasPrincipalKey(u => new { u.OrganizationId, u.Id })
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne<OrganizationMembership>()
             .WithMany()
             .HasForeignKey(a => new { a.OrganizationId, a.ProfessionalUserId })

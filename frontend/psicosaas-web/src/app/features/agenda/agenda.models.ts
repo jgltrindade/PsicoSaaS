@@ -16,6 +16,8 @@ export interface Appointment {
   price: number;
   administrativeNotes: string | null;
   cancellationReason: string | null;
+  unitId: string | null;
+  unitName: string | null;
   /** canAccessClinical: o próprio psicólogo da consulta pode abrir o atendimento. */
   permissions: { canEdit: boolean; canChangeStatus: boolean; canAccessClinical: boolean };
 }
@@ -28,6 +30,8 @@ export interface AppointmentScheduleRequest {
   modality: AppointmentModality;
   price: number;
   administrativeNotes: string | null;
+  /** Unidade de atendimento (opcional). */
+  unitId: string | null;
 }
 
 export interface CreateAppointmentRequest extends AppointmentScheduleRequest {

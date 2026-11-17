@@ -51,6 +51,7 @@ public sealed partial class DevelopmentDataSeeder(
         await SeedAppointmentsAsync(cancellationToken);
         await SeedChargesAsync(cancellationToken);
         await SeedPaymentInstructionsAsync(cancellationToken);
+        await SeedUnitsAsync(cancellationToken);
         tenantContext.Clear();
     }
 
@@ -326,6 +327,32 @@ public sealed partial class DevelopmentDataSeeder(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>Unidades fictícias da clínica de demonstração, só se ela ainda não tiver nenhuma.</summary>
+    private async Task SeedUnitsAsync(CancellationToken cancellationToken)
+    {
+        var clinicId = await db.Organizations
+            .Where(o => o.Name == ClinicOrganizationName)
+            .Select(o => (Guid?)o.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (clinicId is null)
+        {
+            return;
+        }
+
+        var hasUnits = await db.OrganizationUnits
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .AnyAsync(u => u.OrganizationId == clinicId, cancellationToken);
+        if (hasUnits)
+        {
+            return;
+        }
+
+        tenantContext.Set(new TenantInfo(clinicId.Value, Guid.Empty, Guid.Empty, new HashSet<OrganizationRole>()));
+        db.OrganizationUnits.Add(new OrganizationUnit(clinicId.Value, "Unidade Centro", "Rua Fictícia das Flores, 100 - Centro, São Paulo/SP"));
+        db.OrganizationUnits.Add(new OrganizationUnit(clinicId.Value, "Unidade Jardins", "Avenida Exemplo, 2000 - Jardins, São Paulo/SP"));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     [LoggerMessage(EventId = 9005, Level = LogLevel.Information,
