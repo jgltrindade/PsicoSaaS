@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Domain.Exceptions;
@@ -25,6 +26,7 @@ internal sealed partial class ApiExceptionHandler(
             // Violação de isolamento responde como 404 para não revelar recursos de outro tenant.
             TenantIsolationException => (StatusCodes.Status404NotFound, "Não encontrado", "Recurso não encontrado."),
             BusinessRuleException e => (StatusCodes.Status422UnprocessableEntity, "Regra de negócio violada", e.Message),
+            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflito", "Os dados foram alterados por outra operação. Recarregue e tente novamente."),
             ProtectedContentUnreadableException e => (StatusCodes.Status500InternalServerError, "Conteúdo indisponível", e.Message),
             _ => (StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Tente novamente."),
         };

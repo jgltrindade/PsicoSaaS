@@ -252,6 +252,67 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("PsicoSaaS.Domain.Entities.Charge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("PaidAmount")
+                        .IsConcurrencyToken()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "AppointmentId");
+
+                    b.HasIndex("OrganizationId", "PatientId");
+
+                    b.HasIndex("OrganizationId", "Status", "DueDate");
+
+                    b.ToTable("Charges", (string)null);
+                });
+
             modelBuilder.Entity("PsicoSaaS.Domain.Entities.ClinicalRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -500,6 +561,50 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                     b.ToTable("PatientProfessionalAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("PsicoSaaS.Domain.Entities.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<Guid>("ChargeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "ChargeId");
+
+                    b.HasIndex("OrganizationId", "PaidOn");
+
+                    b.HasIndex("OrganizationId", "RecordedByUserId");
+
+                    b.ToTable("Payments", (string)null);
+                });
+
             modelBuilder.Entity("PsicoSaaS.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -700,6 +805,23 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PsicoSaaS.Domain.Entities.Charge", b =>
+                {
+                    b.HasOne("PsicoSaaS.Domain.Entities.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "AppointmentId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PsicoSaaS.Domain.Entities.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PatientId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PsicoSaaS.Domain.Entities.ClinicalRecord", b =>
                 {
                     b.HasOne("PsicoSaaS.Domain.Entities.Appointment", null)
@@ -793,6 +915,23 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PsicoSaaS.Domain.Entities.Payment", b =>
+                {
+                    b.HasOne("PsicoSaaS.Domain.Entities.Charge", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("OrganizationId", "ChargeId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PsicoSaaS.Domain.Entities.OrganizationMembership", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "RecordedByUserId")
+                        .HasPrincipalKey("OrganizationId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PsicoSaaS.Infrastructure.Identity.RefreshToken", b =>
                 {
                     b.HasOne("PsicoSaaS.Domain.Entities.Organization", null)
@@ -806,6 +945,11 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PsicoSaaS.Domain.Entities.Charge", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("PsicoSaaS.Domain.Entities.ClinicalRecord", b =>

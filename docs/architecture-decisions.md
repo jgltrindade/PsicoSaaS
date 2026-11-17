@@ -191,6 +191,28 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Testes:** usam `EphemeralDataProtectionProvider` e pasta temporária para áudio (o key ring real não é tocado);
   um teste unitário separado comprova que as chaves ficam cifradas por DPAPI no XML.
 
+## ADR-013 — Financeiro: cobranças, pagamentos manuais e status derivados
+
+- **Status:** aceita (Fase 5)
+- **Modelo:** `Charge` (vinculada a uma consulta e ao paciente por FKs compostas) com vários `Payment`.
+  Valores em `DECIMAL(12,2)`. Pagamento é **lançamento manual** por usuário autorizado; não há integração
+  bancária nem confirmação automática.
+- **Status:** gravados `Pending`, `PartiallyPaid`, `Paid`, `Cancelled`, `Refunded`. `Overdue` é **derivado** na
+  leitura (em aberto e vencimento anterior a hoje no fuso de Brasília), inclusive no filtro da listagem — não
+  depende de job agendado e nunca fica desatualizado.
+- **Regras:** consulta cancelada não gera cobrança (RN-07); uma cobrança ativa por consulta — para gerar outra é
+  preciso cancelar a existente (ação explícita, RN-11); pagamento > 0 e ≤ saldo (RN-08); data do pagamento não
+  futura; cancelamento só sem pagamentos; com pagamentos, estorno (registro manual, sai dos valores recebidos).
+- **Concorrência:** `PaidAmount` e `Status` são *concurrency tokens* (concorrência otimista). Lançamentos
+  simultâneos na mesma cobrança: o segundo recebe 409 e não ultrapassa o saldo (teste com 5 requisições paralelas).
+- **Acesso:** política `FinanceAccess` (Owner, ClinicAdmin, Financial). Recepção e psicólogos sem papel
+  administrativo não acessam o financeiro; o financeiro não acessa conteúdo clínico.
+- **Resumo:** recebido no período (por forma de pagamento, excluindo estornos), faturado no período (vencimento),
+  saldo em aberto e vencido (totais atuais).
+- **Correções durante a fase:** `[Range(typeof(decimal), "0.01", …)]` interpretava os limites com a cultura da
+  máquina (pt-BR) e lançava exceção — os atributos agora usam `ParseLimitsInInvariantCulture`; o endpoint de
+  consultas faturáveis divide períodos maiores em janelas de até 62 dias (limite da agenda), com teto de 180 dias.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

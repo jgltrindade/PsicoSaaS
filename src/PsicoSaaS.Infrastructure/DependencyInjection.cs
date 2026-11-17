@@ -7,7 +7,9 @@ using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Appointments;
 using PsicoSaaS.Application.Clinical;
 using PsicoSaaS.Infrastructure.Appointments;
+using PsicoSaaS.Application.Finance;
 using PsicoSaaS.Infrastructure.Clinical;
+using PsicoSaaS.Infrastructure.Finance;
 using PsicoSaaS.Infrastructure.FileStorage;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Patients;
@@ -97,6 +99,7 @@ public static class DependencyInjection
         services.AddSingleton<IAudioStorage, LocalEncryptedAudioStorage>();
         services.AddSingleton<ITranscriptionService, DisabledTranscriptionService>();
         services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
+        services.AddScoped<IFinanceService, FinanceService>();
         services.AddScoped<ITeamService, TeamService>();
 
         services.AddScoped<DevelopmentDataSeeder>();

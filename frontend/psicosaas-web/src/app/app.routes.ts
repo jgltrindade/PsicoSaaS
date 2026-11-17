@@ -61,6 +61,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/patients/patient-editor/patient-editor.page').then((m) => m.PatientEditorPage),
       },
       {
+        path: 'financeiro',
+        title: 'Financeiro | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin', 'Financial')],
+        loadComponent: () => import('./features/finance/finance.page').then((m) => m.FinancePage),
+      },
+      {
+        path: 'financeiro/cobrancas/:id',
+        title: 'Cobrança | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin', 'Financial')],
+        loadComponent: () => import('./features/finance/charge-detail.page').then((m) => m.ChargeDetailPage),
+      },
+      {
         path: 'equipe',
         title: 'Equipe | PsicoSaaS',
         canActivate: [roleGuard('Owner', 'ClinicAdmin')],

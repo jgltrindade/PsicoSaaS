@@ -17,6 +17,8 @@ internal static class Policies
     /// <summary>Somente psicólogos; o vínculo com o paciente é verificado no serviço.</summary>
     public const string ClinicalAccess = "clinical:access";
 
+    public const string FinanceAccess = "finance:access";
+
     public static AuthorizationBuilder AddApiPolicies(this AuthorizationBuilder builder) => builder
         .AddPolicy(PatientsWrite, p => p.RequireRole(
             Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Receptionist), Role(OrganizationRole.Psychologist)))
@@ -26,7 +28,9 @@ internal static class Policies
             Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin)))
         .AddPolicy(AppointmentsWrite, p => p.RequireRole(
             Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Receptionist), Role(OrganizationRole.Psychologist)))
-        .AddPolicy(ClinicalAccess, p => p.RequireRole(Role(OrganizationRole.Psychologist)));
+        .AddPolicy(ClinicalAccess, p => p.RequireRole(Role(OrganizationRole.Psychologist)))
+        .AddPolicy(FinanceAccess, p => p.RequireRole(
+            Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Financial)));
 
     private static string Role(OrganizationRole role) => role.ToString();
 }

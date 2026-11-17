@@ -6,8 +6,8 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fases 1 a 4 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
-prontuário criptografado e áudio protegido).
+**Status:** Fases 1 a 5 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
+prontuário criptografado, áudio protegido e financeiro).
 Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
@@ -140,18 +140,28 @@ com vínculos a Bruno e Ana — e consultas fictícias em torno da data da prime
 amanhã e nos próximos dias, horário de Brasília). Experimente entrar como `bruno.costa@...` (vê apenas
 os pacientes e consultas dele), `financeiro@...` (somente leitura) e `carla.mendes@...` (gestão da equipe).
 
-### Quem pode o quê (pacientes, agenda e equipe)
+### Quem pode o quê
 
-| Papel | Pacientes | Agenda | Equipe |
-|---|---|---|---|
-| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | gerenciar membros e papéis (papel de proprietário só por proprietário) |
-| Recepção | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — |
-| Financeiro | ver todos (somente leitura) | ver toda a agenda (somente leitura) | — |
-| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | ver e gerenciar só as próprias consultas | — |
+| Papel | Pacientes | Agenda | Financeiro | Equipe |
+|---|---|---|---|---|
+| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | cobranças, pagamentos e resumo | gerenciar membros e papéis (papel de proprietário só por proprietário) |
+| Recepção | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — | — |
+| Financeiro | ver todos (somente leitura) | ver toda a agenda (somente leitura) | cobranças, pagamentos e resumo | — |
+| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | ver e gerenciar só as próprias consultas | — | — |
 
 Regras da agenda: só é possível agendar com psicólogo **vinculado** ao paciente, pacientes inativos não
 são agendados e o mesmo psicólogo não pode ter consultas sobrepostas (agendada, confirmada ou concluída).
 Horários são gravados em UTC e exibidos no fuso America/Sao_Paulo.
+
+### Financeiro
+
+Cobranças são geradas a partir de consultas (tela **Financeiro** → "Nova cobrança"), com valor e vencimento
+sugeridos pela consulta. Regras: consulta cancelada não gera cobrança; uma cobrança ativa por consulta;
+pagamentos parciais ou integrais **lançados manualmente** (PIX, dinheiro, cartões, transferência, outro) sem
+ultrapassar o saldo; cobrança sem pagamento pode ser cancelada e, com pagamento, estornada (registro simulado).
+A situação "Vencida" é calculada pela data de vencimento (horário de Brasília). O resumo mostra recebido e
+faturado no mês, saldo em aberto e vencido. O seed cria uma cobrança paga (consultório) e uma parcialmente
+paga e vencida (clínica). Detalhes em [ADR-013](docs/architecture-decisions.md).
 
 ### Prontuário e áudio
 

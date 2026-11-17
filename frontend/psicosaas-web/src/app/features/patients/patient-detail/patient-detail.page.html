@@ -143,6 +143,33 @@
       </mat-card-content>
     </mat-card>
 
+    @if (canSeeFinance()) {
+      <mat-card appearance="outlined" data-testid="finance-card">
+        <mat-card-header>
+          <mat-card-title>Financeiro</mat-card-title>
+          @if (chargesTotal() > charges().length) {
+            <mat-card-subtitle>Exibindo as {{ charges().length }} cobranças mais recentes de {{ chargesTotal() }}.</mat-card-subtitle>
+          }
+        </mat-card-header>
+        <mat-card-content>
+          @if (charges().length === 0) {
+            <p class="muted">Nenhuma cobrança para este paciente.</p>
+          } @else {
+            <ul class="appointment-list">
+              @for (charge of charges(); track charge.id) {
+                <li>
+                  <a [routerLink]="['/financeiro/cobrancas', charge.id]">{{ charge.dueDate | dateOnly }} · {{ charge.amount | currency }}</a>
+                  <span [class]="'charge-status charge-status--' + charge.status.toLowerCase()">
+                    {{ chargeStatusLabels[charge.status] }}{{ charge.balance > 0 ? ' · saldo ' + (charge.balance | currency) : '' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+
     @if (p.permissions.canAccessClinical) {
       <mat-card appearance="outlined" class="clinical-card" data-testid="clinical-card">
         <mat-card-header>

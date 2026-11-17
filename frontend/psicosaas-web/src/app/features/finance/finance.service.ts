@@ -1,0 +1,67 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { Appointment } from '../agenda/agenda.models';
+import { PagedResult } from '../patients/patients.models';
+import { Charge, ChargeListQuery, FinanceSummary, PaymentMethod } from './finance.models';
+
+export interface CreateChargeRequest {
+  appointmentId: string;
+  amount: number | null;
+  dueDate: string | null;
+  description: string | null;
+}
+
+export interface RegisterPaymentRequest {
+  amount: number;
+  method: PaymentMethod;
+  paidOn: string;
+  notes: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class FinanceService {
+  private readonly http = inject(HttpClient);
+
+  listCharges(query: ChargeListQuery): Observable<PagedResult<Charge>> {
+    let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
+    for (const key of ['status', 'patientId', 'dueFrom', 'dueTo'] as const) {
+      const value = query[key];
+      if (value) {
+        params = params.set(key, value);
+      }
+    }
+    return this.http.get<PagedResult<Charge>>('/api/charges', { params });
+  }
+
+  getCharge(id: string): Observable<Charge> {
+    return this.http.get<Charge>(`/api/charges/${id}`);
+  }
+
+  createCharge(request: CreateChargeRequest): Observable<Charge> {
+    return this.http.post<Charge>('/api/charges', request);
+  }
+
+  registerPayment(chargeId: string, request: RegisterPaymentRequest): Observable<Charge> {
+    return this.http.post<Charge>(`/api/charges/${chargeId}/payments`, request);
+  }
+
+  cancelCharge(chargeId: string, reason: string): Observable<Charge> {
+    return this.http.post<Charge>(`/api/charges/${chargeId}/cancel`, { reason });
+  }
+
+  refundCharge(chargeId: string, reason: string): Observable<Charge> {
+    return this.http.post<Charge>(`/api/charges/${chargeId}/refund`, { reason });
+  }
+
+  summary(from: string, to: string): Observable<FinanceSummary> {
+    return this.http.get<FinanceSummary>('/api/finance/summary', { params: new HttpParams().set('from', from).set('to', to) });
+  }
+
+  billableAppointments(from: string, to: string): Observable<Appointment[]> {
+    return this.http.get<Appointment[]>('/api/finance/billable-appointments', {
+      params: new HttpParams().set('from', from).set('to', to),
+    });
+  }
+}

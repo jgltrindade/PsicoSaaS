@@ -165,13 +165,35 @@ pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nen
 | `npm run build` | OK |
 | `npm run test:ci` | 79/79 aprovados |
 
-**Próxima tarefa:** Fase 5 — cobranças vinculadas a consultas (sem duplicidade; consulta cancelada não gera cobrança),
-pagamentos manuais parciais/integrais, status derivados (Pending, PartiallyPaid, Paid, Overdue, Cancelled, Refunded) e
-resumo financeiro.
 
-## Fase 5 — Financeiro ⏳
+## Fase 5 — Financeiro ✅
 
-- ⏳ Cobranças (sem duplicidade por consulta), pagamentos parciais, status derivados, resumo financeiro.
+- ✅ Domínio `Charge`/`Payment`: valores `DECIMAL(12,2)`, pagamentos parciais/integrais sem ultrapassar o saldo,
+  cancelamento só sem pagamentos, estorno simulado; `Overdue` derivado do vencimento (Brasília).
+- ✅ Migration `AddChargesAndPayments` com FKs compostas para consulta, paciente e associação de quem lançou.
+- ✅ `FinanceService` + endpoints `/api/charges` (lista com filtros, detalhe, criação, `payments`, `cancel`, `refund`),
+  `/api/finance/summary` e `/api/finance/billable-appointments`; política `FinanceAccess` (Owner, ClinicAdmin, Financial).
+- ✅ Concorrência otimista (`PaidAmount`/`Status`) → 409 em conflito; seed com cobranças fictícias.
+- ✅ Angular: tela Financeiro (resumo mensal, filtros, tabela paginada, "Nova cobrança"), detalhe da cobrança
+  (lançamento de pagamento com saldo sugerido, cancelamento/estorno com motivo) e card Financeiro no paciente.
+- ✅ Corrigido: `[Range]` de decimais dependente da cultura pt-BR (500 ao criar cobrança); consultas faturáveis com
+  período maior que a janela de 62 dias da agenda (422 no diálogo, encontrado no navegador).
+- ✅ Validado no navegador: psicólogo sem menu/rota financeira; financeiro vê resumo e cobrança vencida do seed,
+  pagamento acima do saldo bloqueado, quitação (Paga), nova cobrança pela lista de consultas faturáveis (exclui
+  cancelada e já cobrada), pagamento parcial (Parcialmente paga) e card no paciente sem acesso clínico.
+
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddChargesAndPayments` aplicada; sem mudanças de modelo pendentes |
+| `dotnet test` | 146/146 aprovados (inclui 5 pagamentos simultâneos → 1 lançamento) |
+| `npm run build` | OK, sem avisos |
+| `npm run test:ci` | 87/87 aprovados |
+
+**Próxima tarefa:** Fase 6 — `IWhatsAppGateway` com modo Demo (mensagem `Simulated` + link `wa.me`, sem dados
+clínicos), histórico de mensagens e adaptador Meta Cloud opcional desativado por padrão.
 
 ## Fase 6 — WhatsApp ⏳
 

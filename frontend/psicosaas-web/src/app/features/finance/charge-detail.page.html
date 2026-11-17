@@ -1,0 +1,130 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando cobrança" />
+}
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert" data-testid="charge-detail-error">{{ message }}</p>
+}
+
+@if (charge(); as c) {
+  <header class="page-header">
+    <div>
+      <a mat-button routerLink="/financeiro" class="back-link"><mat-icon>arrow_back</mat-icon> Financeiro</a>
+      <h1 class="page-header__title">Cobrança — {{ c.patientName }}</h1>
+      <span [class]="'charge-status charge-status--' + c.status.toLowerCase()" data-testid="charge-status">{{ statusLabels[c.status] }}</span>
+    </div>
+  </header>
+
+  <div class="detail-grid">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Resumo</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl class="detail-list">
+          <dt>Valor</dt>
+          <dd>{{ c.amount | currency }}</dd>
+          <dt>Pago</dt>
+          <dd>{{ c.paidAmount | currency }}</dd>
+          <dt>Saldo</dt>
+          <dd><strong data-testid="charge-balance">{{ c.balance | currency }}</strong></dd>
+          <dt>Vencimento</dt>
+          <dd>{{ c.dueDate | dateOnly }}</dd>
+          <dt>Descrição</dt>
+          <dd>{{ c.description }}</dd>
+          <dt>Consulta</dt>
+          <dd>{{ appointmentLabel() }} · {{ c.professionalName }}</dd>
+          <dt>Paciente</dt>
+          <dd><a [routerLink]="['/pacientes', c.patientId]">{{ c.patientName }}</a> · {{ c.patientPhone | phone }}</dd>
+          @if (c.statusReason) {
+            <dt>Motivo</dt>
+            <dd>{{ c.statusReason }}</dd>
+          }
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Pagamentos</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (c.payments.length === 0) {
+          <p class="muted">Nenhum pagamento lançado.</p>
+        } @else {
+          <ul class="payments">
+            @for (payment of c.payments; track payment.id) {
+              <li>
+                <span>
+                  <strong>{{ payment.amount | currency }}</strong> · {{ methodLabels[payment.method] }} · {{ payment.paidOn | dateOnly }}
+                </span>
+                <small class="muted">Lançado por {{ payment.recordedByName }}{{ payment.notes ? ' — ' + payment.notes : '' }}</small>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (isOpen()) {
+          <form [formGroup]="paymentForm" (ngSubmit)="registerPayment()" novalidate class="payment-form" aria-label="Registrar pagamento">
+            <h2 class="payment-form__title">Registrar pagamento</h2>
+            <mat-form-field appearance="outline">
+              <mat-label>Valor (R$)</mat-label>
+              <input matInput type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal" data-testid="payment-amount" />
+              @if (paymentForm.controls.amount.hasError('max')) {
+                <mat-error>O valor não pode ultrapassar o saldo.</mat-error>
+              } @else if (paymentForm.controls.amount.invalid) {
+                <mat-error>Informe um valor maior que zero.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Forma de pagamento</mat-label>
+              <mat-select formControlName="method">
+                @for (method of methods; track method[0]) {
+                  <mat-option [value]="method[0]">{{ method[1] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Data do pagamento</mat-label>
+              <input matInput type="date" formControlName="paidOn" [max]="today" required />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Observações (opcional)</mat-label>
+              <input matInput formControlName="notes" maxlength="300" />
+            </mat-form-field>
+            <div class="actions">
+              <button mat-flat-button type="submit" [disabled]="busy()" data-testid="register-payment">Registrar pagamento</button>
+            </div>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  @if (canCancel() || canRefund()) {
+    <section class="danger-zone" aria-labelledby="acoes-titulo">
+      <h2 id="acoes-titulo" class="payment-form__title">Outras ações</h2>
+      @if (reasonAction(); as action) {
+        <mat-form-field appearance="outline" class="danger-zone__reason">
+          <mat-label>{{ action === 'cancel' ? 'Motivo do cancelamento' : 'Motivo do estorno' }}</mat-label>
+          <input matInput [formControl]="reason" maxlength="500" />
+          @if (reason.invalid && reason.touched) {
+            <mat-error>Informe o motivo (mínimo de 3 caracteres).</mat-error>
+          }
+        </mat-form-field>
+        <div class="actions">
+          <button mat-button type="button" (click)="reasonAction.set(null)">Voltar</button>
+          <button mat-flat-button type="button" class="danger" [disabled]="busy()" (click)="confirmReason()">
+            {{ action === 'cancel' ? 'Confirmar cancelamento' : 'Confirmar estorno' }}
+          </button>
+        </div>
+      } @else {
+        <div class="actions actions--start">
+          @if (canCancel()) {
+            <button mat-stroked-button type="button" (click)="reasonAction.set('cancel')">Cancelar cobrança</button>
+          }
+          @if (canRefund()) {
+            <button mat-stroked-button type="button" (click)="reasonAction.set('refund')">Registrar estorno</button>
+          }
+        </div>
+        <p class="muted">Cancelamento é permitido apenas sem pagamentos. O estorno é um registro manual (simulado).</p>
+      }
+    </section>
+  }
+}

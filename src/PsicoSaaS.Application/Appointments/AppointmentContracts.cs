@@ -36,7 +36,7 @@ public class ScheduleAppointmentRequest
     [Required(ErrorMessage = "Informe a modalidade.")]
     public AppointmentModality? Modality { get; init; }
 
-    [Range(typeof(decimal), "0", "100000", ErrorMessage = "Informe um valor entre R$ 0,00 e R$ 100.000,00.")]
+    [Range(typeof(decimal), "0", "100000", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Informe um valor entre R$ 0,00 e R$ 100.000,00.")]
     public decimal Price { get; init; }
 
     [StringLength(Appointment.AdministrativeNotesMaxLength, ErrorMessage = "As observações devem ter no máximo {1} caracteres.")]

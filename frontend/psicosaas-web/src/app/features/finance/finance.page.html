@@ -1,0 +1,120 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-header__title">Financeiro</h1>
+    <p class="page-header__subtitle">Pagamentos são lançamentos manuais: não há confirmação bancária automática.</p>
+  </div>
+  <button mat-flat-button type="button" (click)="openNewCharge()" data-testid="new-charge"><mat-icon>add</mat-icon> Nova cobrança</button>
+</header>
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+}
+
+<section class="summary" aria-labelledby="resumo-titulo">
+  <div class="summary__header">
+    <h2 id="resumo-titulo" class="summary__title">Resumo de {{ monthLabel() }}</h2>
+    <div>
+      <button mat-icon-button type="button" aria-label="Mês anterior" (click)="moveMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
+      <button mat-icon-button type="button" aria-label="Próximo mês" (click)="moveMonth(1)"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+  </div>
+
+  @if (summary(); as s) {
+    <div class="summary__cards">
+      <mat-card appearance="outlined" class="kpi">
+        <span class="kpi__label">Recebido no mês</span>
+        <strong class="kpi__value" data-testid="kpi-received">{{ s.receivedInPeriod | currency }}</strong>
+        <span class="kpi__hint">
+          @for (entry of s.receivedByMethod; track entry.method; let last = $last) {
+            {{ methodLabels[entry.method] }} {{ entry.amount | currency }}{{ last ? '' : ' · ' }}
+          } @empty {
+            Nenhum pagamento lançado.
+          }
+        </span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <span class="kpi__label">Faturado no mês</span>
+        <strong class="kpi__value">{{ s.billedInPeriod | currency }}</strong>
+        <span class="kpi__hint">Cobranças com vencimento no mês (exceto canceladas).</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi">
+        <span class="kpi__label">Em aberto (total)</span>
+        <strong class="kpi__value">{{ s.openBalance | currency }}</strong>
+        <span class="kpi__hint">{{ s.openCharges }} cobrança(s) com saldo.</span>
+      </mat-card>
+      <mat-card appearance="outlined" class="kpi kpi--alert">
+        <span class="kpi__label">Vencido</span>
+        <strong class="kpi__value">{{ s.overdueBalance | currency }}</strong>
+        <span class="kpi__hint">{{ s.overdueCharges }} cobrança(s) vencida(s).</span>
+      </mat-card>
+    </div>
+  }
+</section>
+
+<section aria-labelledby="cobrancas-titulo">
+  <div class="charges__header">
+    <h2 id="cobrancas-titulo" class="summary__title">Cobranças</h2>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Situação</mat-label>
+      <mat-select [ngModel]="statusFilter()" (ngModelChange)="setStatus($event)">
+        <mat-option [value]="null">Todas</mat-option>
+        @for (option of statusOptions; track option[0]) {
+          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="table-container">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando cobranças" />
+    }
+    <table mat-table [dataSource]="charges()" aria-label="Cobranças">
+      <ng-container matColumnDef="dueDate">
+        <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+        <td mat-cell *matCellDef="let charge">{{ charge.dueDate | dateOnly }}</td>
+      </ng-container>
+      <ng-container matColumnDef="patient">
+        <th mat-header-cell *matHeaderCellDef>Paciente</th>
+        <td mat-cell *matCellDef="let charge">
+          <a [routerLink]="['/financeiro/cobrancas', charge.id]" class="table-link">{{ charge.patientName }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="description">
+        <th mat-header-cell *matHeaderCellDef>Descrição</th>
+        <td mat-cell *matCellDef="let charge">{{ charge.description }}</td>
+      </ng-container>
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef class="numeric">Valor</th>
+        <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.amount | currency }}</td>
+      </ng-container>
+      <ng-container matColumnDef="balance">
+        <th mat-header-cell *matHeaderCellDef class="numeric">Saldo</th>
+        <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.balance | currency }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Situação</th>
+        <td mat-cell *matCellDef="let charge">
+          <span [class]="'charge-status charge-status--' + charge.status.toLowerCase()">{{ statusLabel(charge) }}</span>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td class="mat-mdc-cell table-empty" [attr.colspan]="columns.length">
+          @if (!loading()) {
+            Nenhuma cobrança encontrada.
+          }
+        </td>
+      </tr>
+    </table>
+    <mat-paginator
+      [length]="totalCount()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 20, 50]"
+      (page)="onPage($event)"
+      aria-label="Paginação de cobranças"
+    />
+  </div>
+</section>

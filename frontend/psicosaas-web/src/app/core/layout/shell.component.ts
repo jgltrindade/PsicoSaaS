@@ -30,6 +30,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Início', icon: 'home', link: '/', exact: true },
   { label: 'Agenda', icon: 'calendar_month', link: '/agenda', exact: false },
   { label: 'Pacientes', icon: 'group', link: '/pacientes', exact: false },
+  { label: 'Financeiro', icon: 'payments', link: '/financeiro', exact: false, roles: ['Owner', 'ClinicAdmin', 'Financial'] },
   { label: 'Equipe', icon: 'badge', link: '/equipe', exact: false, roles: ['Owner', 'ClinicAdmin'] },
 ];
 

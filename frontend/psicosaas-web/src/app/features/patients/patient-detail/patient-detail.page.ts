@@ -9,6 +9,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
@@ -20,6 +21,8 @@ import { AppointmentFormDialogComponent, AppointmentFormDialogData } from '../..
 import { AppointmentsService } from '../../agenda/appointments.service';
 import { CLINICAL_STATUS_LABELS, ClinicalRecordSummary } from '../../clinical/clinical.models';
 import { ClinicalService } from '../../clinical/clinical.service';
+import { CHARGE_STATUS_LABELS, Charge } from '../../finance/finance.models';
+import { FinanceService } from '../../finance/finance.service';
 import { ageFromDateOnly } from '../../../shared/brazilian-formats';
 import { CpfPipe, DateOnlyPipe, PhonePipe } from '../../../shared/format.pipes';
 import { PATIENT_STATUS_LABELS } from '../../../shared/labels';
@@ -41,6 +44,7 @@ import { PatientsService } from '../patients.service';
     PhonePipe,
     CpfPipe,
     DateOnlyPipe,
+    CurrencyPipe,
   ],
   templateUrl: './patient-detail.page.html',
   styleUrl: './patient-detail.page.scss',
@@ -53,6 +57,7 @@ export class PatientDetailPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly clinical = inject(ClinicalService);
+  private readonly finance = inject(FinanceService);
 
   /** Parâmetro de rota (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -70,6 +75,11 @@ export class PatientDetailPage implements OnInit {
   protected readonly clinicalStatusLabels = CLINICAL_STATUS_LABELS;
   /** Prontuário: carregado apenas para psicólogo vinculado (a API valida novamente). */
   protected readonly clinicalRecords = signal<ClinicalRecordSummary[]>([]);
+  /** Resumo financeiro: somente papéis do financeiro (a API valida novamente). */
+  protected readonly canSeeFinance = computed(() => this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Financial'));
+  protected readonly chargeStatusLabels = CHARGE_STATUS_LABELS;
+  protected readonly charges = signal<Charge[]>([]);
+  protected readonly chargesTotal = signal(0);
 
   protected readonly canSchedule = computed(() => {
     const patient = this.patient();
@@ -93,6 +103,14 @@ export class PatientDetailPage implements OnInit {
         this.patient.set(patient);
         this.loading.set(false);
         this.loadAppointments();
+        if (this.canSeeFinance()) {
+          this.finance.listCharges({ patientId: patient.id, page: 1, pageSize: 5 }).subscribe({
+            next: (result) => {
+              this.charges.set(result.items);
+              this.chargesTotal.set(result.totalCount);
+            },
+          });
+        }
         if (patient.permissions.canAccessClinical) {
           this.clinical.listForPatient(patient.id).subscribe({ next: (records) => this.clinicalRecords.set(records) });
         }

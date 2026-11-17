@@ -49,6 +49,7 @@ public sealed partial class DevelopmentDataSeeder(
 
         await SeedPatientsAsync(cancellationToken);
         await SeedAppointmentsAsync(cancellationToken);
+        await SeedChargesAsync(cancellationToken);
         tenantContext.Clear();
     }
 
@@ -262,6 +263,55 @@ public sealed partial class DevelopmentDataSeeder(
     [LoggerMessage(EventId = 9003, Level = LogLevel.Information,
         Message = "Pacientes fictícios de demonstração adicionados.")]
     private static partial void LogPatientsSeeded(ILogger logger);
+
+    /// <summary>
+    /// Cobranças fictícias para as consultas concluídas do seed: uma paga integralmente (consultório)
+    /// e uma parcialmente paga (clínica). Só roda se as organizações de demonstração não tiverem cobranças.
+    /// </summary>
+    private async Task SeedChargesAsync(CancellationToken cancellationToken)
+    {
+        var organizations = await db.Organizations
+            .Where(o => o.Name == IndividualOrganizationName || o.Name == ClinicOrganizationName)
+            .ToDictionaryAsync(o => o.Name, o => o.Id, cancellationToken);
+        if (organizations.Count != 2
+            || await db.Charges.IgnoreQueryFilters([AppDbContext.TenantFilter]).AnyAsync(c => organizations.Values.Contains(c.OrganizationId), cancellationToken))
+        {
+            return;
+        }
+
+        var completed = await db.Appointments
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .Where(a => organizations.Values.Contains(a.OrganizationId) && a.Status == AppointmentStatus.Completed)
+            .ToListAsync(cancellationToken);
+        var ownerByOrganization = new Dictionary<Guid, Guid>
+        {
+            [organizations[IndividualOrganizationName]] = (await userManager.FindByEmailAsync(Ana.Email))!.Id,
+            [organizations[ClinicOrganizationName]] = (await userManager.FindByEmailAsync(Carla.Email))!.Id,
+        };
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var appointment in completed)
+        {
+            var actor = ownerByOrganization[appointment.OrganizationId];
+            tenantContext.Set(new TenantInfo(appointment.OrganizationId, actor, Guid.Empty, new HashSet<OrganizationRole>()));
+
+            var dueDate = Common.BusinessCalendar.ToLocalDate(appointment.StartsAtUtc);
+            var charge = new Charge(appointment.OrganizationId, appointment.Id, appointment.PatientId, appointment.Price, dueDate,
+                $"Consulta de {dueDate:dd/MM/yyyy}", actor, now);
+            var isIndividual = appointment.OrganizationId == organizations[IndividualOrganizationName];
+            var payment = charge.RegisterPayment(isIndividual ? charge.Amount : 100m, PaymentMethod.Pix, dueDate, null, actor, now);
+
+            db.Charges.Add(charge);
+            db.Payments.Add(payment);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        LogChargesSeeded(logger);
+    }
+
+    [LoggerMessage(EventId = 9005, Level = LogLevel.Information,
+        Message = "Cobranças fictícias de demonstração adicionadas.")]
+    private static partial void LogChargesSeeded(ILogger logger);
 
     [LoggerMessage(EventId = 9004, Level = LogLevel.Information,
         Message = "Consultas fictícias de demonstração adicionadas.")]

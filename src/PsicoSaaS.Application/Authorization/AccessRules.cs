@@ -52,6 +52,10 @@ public static class AccessRules
     public static bool CanAccessClinical(TenantInfo tenant, bool isAssignedToPatient) =>
         Has(tenant).IsInRole(OrganizationRole.Psychologist) && isAssignedToPatient;
 
+    /// <summary>Cobranças, pagamentos e relatórios financeiros (sem acesso clínico).</summary>
+    public static bool CanManageFinance(TenantInfo tenant) =>
+        Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin, OrganizationRole.Financial);
+
     public static bool CanManageTeam(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin);
 
