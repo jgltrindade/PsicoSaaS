@@ -9,6 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 
@@ -36,6 +37,25 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Auditoria', icon: 'policy', link: '/auditoria', exact: false, roles: ['Owner', 'ClinicAdmin'] },
 ];
 
+/** Preferência local de cada navegador (não é dado do usuário nem vai para a API). */
+export const SIDENAV_COLLAPSED_KEY = 'psicosaas.sidenav.collapsed';
+
+function readCollapsedPreference(): boolean {
+  try {
+    return localStorage.getItem(SIDENAV_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false; // armazenamento bloqueado (modo privado, política do navegador)
+  }
+}
+
+function storeCollapsedPreference(collapsed: boolean): void {
+  try {
+    localStorage.setItem(SIDENAV_COLLAPSED_KEY, String(collapsed));
+  } catch {
+    // Sem armazenamento: a preferência vale só nesta sessão da página.
+  }
+}
+
 @Component({
   selector: 'app-shell',
   imports: [
@@ -49,6 +69,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     MatButtonModule,
     MatMenuModule,
     MatDividerModule,
+    MatTooltipModule,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -65,6 +86,10 @@ export class ShellComponent {
       .pipe(map((result) => result.matches)),
     { initialValue: false },
   );
+
+  /** Barra lateral recolhida (preferência do desktop; no celular o menu continua sobreposto). */
+  protected readonly collapsed = signal(readCollapsedPreference());
+  protected readonly railMode = computed(() => !this.isHandset() && this.collapsed());
 
   protected readonly session = this.auth.session;
   protected readonly activeOrganization = this.auth.activeOrganization;
@@ -93,6 +118,11 @@ export class ShellComponent {
         this.snackBar.open(toApiError(error).userMessage, 'Fechar', { duration: 6000 });
       },
     });
+  }
+
+  protected toggleCollapsed(): void {
+    this.collapsed.update((value) => !value);
+    storeCollapsedPreference(this.collapsed());
   }
 
   protected logout(): void {

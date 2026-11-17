@@ -61,7 +61,7 @@ import { WHATSAPP_STATUS_LABELS, WhatsAppMessage } from './whatsapp.models';
       margin-top: 12px;
       padding: 12px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 8px;
+      border-radius: var(--app-radius);
     }
     .reminder__message--latest {
       border-color: var(--mat-sys-primary);
@@ -81,7 +81,7 @@ import { WHATSAPP_STATUS_LABELS, WhatsAppMessage } from './whatsapp.models';
     }
     .wa-status {
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--app-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);

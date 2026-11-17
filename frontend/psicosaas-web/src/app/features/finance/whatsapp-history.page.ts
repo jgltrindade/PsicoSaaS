@@ -85,7 +85,7 @@ import { WHATSAPP_PROVIDER_LABELS, WHATSAPP_STATUS_LABELS, WhatsAppMessage } fro
     .table-container {
       overflow-x: auto;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--app-radius);
     }
     table {
       width: 100%;

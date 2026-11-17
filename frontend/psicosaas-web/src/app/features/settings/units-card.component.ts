@@ -99,7 +99,7 @@ import { OrganizationUnit, UnitsService } from './units.service';
     .units__badge {
       margin-left: 8px;
       padding: 2px 8px;
-      border-radius: 12px;
+      border-radius: var(--app-radius);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-surface-container-highest);
     }

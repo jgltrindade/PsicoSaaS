@@ -115,7 +115,7 @@ import { Invitation, TeamMember, TeamService } from './team.service';
     .table-container {
       overflow-x: auto;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--app-radius);
     }
     table {
       width: 100%;

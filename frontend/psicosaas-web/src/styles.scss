@@ -17,6 +17,26 @@ html {
       density: 0,
     )
   );
+
+  // Cantos discretos: os tokens de forma do Material 3 (cards 12px, diálogos 28px...) ficam entre 2px e 6px.
+  // corner-full continua valendo para o que é naturalmente redondo (botões de ícone, toggles, avatares).
+  --app-radius: 4px;
+  --app-radius-sm: 2px;
+  --mat-sys-corner-extra-small: var(--app-radius-sm);
+  --mat-sys-corner-small: var(--app-radius);
+  --mat-sys-corner-medium: var(--app-radius);
+  --mat-sys-corner-large: var(--app-radius);
+  --mat-sys-corner-extra-large: 6px;
+
+  // Só os botões de ação principal (preenchidos) mantêm o formato de pílula; os demais ficam retos.
+  @include mat.button-overrides(
+    (
+      outlined-container-shape: var(--app-radius),
+      protected-container-shape: var(--app-radius),
+      text-container-shape: var(--app-radius),
+      tonal-container-shape: var(--app-radius),
+    )
+  );
 }
 
 body {
@@ -65,7 +85,7 @@ body {
 .page-error {
   margin: 0 0 16px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--app-radius);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 }
@@ -73,7 +93,7 @@ body {
 .status-badge {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--app-radius);
   font: var(--mat-sys-label-medium);
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
@@ -88,7 +108,7 @@ body {
 .charge-status {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--app-radius);
   font: var(--mat-sys-label-medium);
   white-space: nowrap;
   background: var(--mat-sys-surface-container-highest);

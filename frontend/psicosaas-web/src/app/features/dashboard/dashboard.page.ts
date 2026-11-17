@@ -193,7 +193,7 @@ import { DashboardService, DashboardSummary } from './dashboard.service';
     .appointment__status {
       font: var(--mat-sys-label-medium);
       padding: 2px 10px;
-      border-radius: 12px;
+      border-radius: var(--app-radius);
       background: var(--mat-sys-surface-container-high);
     }
     .muted {

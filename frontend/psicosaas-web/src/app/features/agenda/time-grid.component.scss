@@ -4,7 +4,7 @@
   max-height: calc(100vh - 220px);
   min-height: 400px;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--app-radius);
 }
 
 .grid {
@@ -98,7 +98,7 @@
   padding: 2px 6px;
   border: 0;
   border-left: 4px solid var(--event-accent);
-  border-radius: 6px;
+  border-radius: var(--app-radius-sm);
   background: var(--event-bg);
   color: var(--event-fg);
   font: var(--mat-sys-label-medium);

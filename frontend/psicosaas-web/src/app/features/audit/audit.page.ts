@@ -166,7 +166,7 @@ import { AuditCategory, AuditEvent, AuditFilters, AuditService, SECURITY_EVENT_L
     .table-container {
       overflow-x: auto;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--app-radius);
     }
     table {
       width: 100%;
@@ -186,7 +186,7 @@ import { AuditCategory, AuditEvent, AuditFilters, AuditService, SECURITY_EVENT_L
       display: inline-block;
       margin-right: 6px;
       padding: 1px 8px;
-      border-radius: 10px;
+      border-radius: var(--app-radius);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-surface-container-high);
     }

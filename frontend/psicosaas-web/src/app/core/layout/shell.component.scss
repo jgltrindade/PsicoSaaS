@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 :host {
   display: block;
   height: 100%;
@@ -5,16 +7,55 @@
 
 .shell {
   height: 100%;
+
+  // Barra lateral reta, com fundo levemente diferente e borda separando-a do conteúdo.
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+      container-divider-color: var(--mat-sys-outline-variant),
+      container-background-color: var(--mat-sys-surface-container-low),
+    )
+  );
 }
 
 .shell__sidenav {
+  box-sizing: border-box;
   width: 240px;
+  padding: 0 12px;
+
+  // Itens do menu sem cantos arredondados (o indicador do item ativo também).
+  @include mat.list-overrides((active-indicator-shape: 0));
 }
 
 .shell__brand {
-  padding: 20px 16px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 4px 12px;
   font: var(--mat-sys-title-large);
   color: var(--mat-sys-primary);
+  white-space: nowrap;
+}
+
+// Recolhida (só desktop): trilho de ícones; os rótulos continuam disponíveis para leitores de tela.
+.shell__sidenav--collapsed {
+  width: 72px;
+  padding: 0 8px;
+
+  .shell__brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .shell__brand-text,
+  .shell__nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 .shell__toolbar {
@@ -69,7 +110,7 @@
   left: 8px;
   z-index: 1000;
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--app-radius);
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
   font: var(--mat-sys-label-large);

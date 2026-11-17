@@ -129,7 +129,7 @@ export type AppointmentDetailsResult = { action: 'changed'; appointment: Appoint
     }
     .status {
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--app-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);

@@ -1,15 +1,21 @@
 <a class="skip-link" href="#conteudo" (click)="skipToContent($event, main)">Pular para o conteúdo</a>
 
-<mat-sidenav-container class="shell">
+<!-- autosize: a margem do conteúdo acompanha a largura da barra quando ela é recolhida ou expandida. -->
+<mat-sidenav-container class="shell" autosize>
   <mat-sidenav
     #drawer
+    id="menu-principal"
     class="shell__sidenav"
+    [class.shell__sidenav--collapsed]="railMode()"
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isHandset()"
     [attr.role]="isHandset() ? 'dialog' : 'navigation'"
     aria-label="Menu principal"
   >
-    <div class="shell__brand">PsicoSaaS</div>
+    <div class="shell__brand">
+      <mat-icon aria-hidden="true">psychology</mat-icon>
+      <span class="shell__brand-text">PsicoSaaS</span>
+    </div>
     <mat-nav-list>
       @for (item of navItems(); track item.link) {
         <a
@@ -20,10 +26,13 @@
           [routerLinkActiveOptions]="{ exact: item.exact }"
           ariaCurrentWhenActive="page"
           [activated]="rla.isActive"
+          [matTooltip]="item.label"
+          [matTooltipDisabled]="!railMode()"
+          matTooltipPosition="right"
           (click)="isHandset() && drawer.close()"
         >
           <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
-          <span matListItemTitle>{{ item.label }}</span>
+          <span matListItemTitle class="shell__nav-label">{{ item.label }}</span>
         </a>
       }
     </mat-nav-list>
@@ -34,6 +43,19 @@
       @if (isHandset()) {
         <button mat-icon-button type="button" aria-label="Abrir menu" (click)="drawer.toggle()">
           <mat-icon>menu</mat-icon>
+        </button>
+      } @else {
+        <button
+          mat-icon-button
+          type="button"
+          data-testid="toggle-sidenav"
+          aria-controls="menu-principal"
+          [attr.aria-expanded]="!collapsed()"
+          [attr.aria-label]="collapsed() ? 'Expandir menu' : 'Recolher menu'"
+          [matTooltip]="collapsed() ? 'Expandir menu' : 'Recolher menu'"
+          (click)="toggleCollapsed()"
+        >
+          <mat-icon>{{ collapsed() ? 'menu' : 'menu_open' }}</mat-icon>
         </button>
       }
 
