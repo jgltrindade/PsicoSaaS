@@ -3,7 +3,10 @@
     <h1 class="page-header__title">Financeiro</h1>
     <p class="page-header__subtitle">Pagamentos são lançamentos manuais: não há confirmação bancária automática.</p>
   </div>
-  <button mat-flat-button type="button" (click)="openNewCharge()" data-testid="new-charge"><mat-icon>add</mat-icon> Nova cobrança</button>
+  <div class="page-header__actions">
+    <a mat-stroked-button routerLink="/financeiro/mensagens"><mat-icon>chat</mat-icon> Mensagens de WhatsApp</a>
+    <button mat-flat-button type="button" (click)="openNewCharge()" data-testid="new-charge"><mat-icon>add</mat-icon> Nova cobrança</button>
+  </div>
 </header>
 
 @if (errorMessage(); as message) {

@@ -54,6 +54,8 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     /// <summary>

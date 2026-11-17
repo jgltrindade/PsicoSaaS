@@ -6,6 +6,7 @@ namespace PsicoSaaS.Domain.Entities;
 public class Organization
 {
     public const int NameMaxLength = 200;
+    public const int PaymentInstructionsMaxLength = 300;
 
     private Organization()
     {
@@ -33,10 +34,22 @@ public class Organization
 
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// Instruções de pagamento incluídas nas mensagens de cobrança (ex.: chave PIX ou link de pagamento).
+    /// Texto administrativo definido pela organização.
+    /// </summary>
+    public string? PaymentInstructions { get; private set; }
+
     public void Rename(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         Name = name.Trim();
+    }
+
+    public void UpdateSettings(string name, string? paymentInstructions)
+    {
+        Rename(name);
+        PaymentInstructions = string.IsNullOrWhiteSpace(paymentInstructions) ? null : paymentInstructions.Trim();
     }
 
     public void Deactivate() => IsActive = false;

@@ -192,12 +192,35 @@ pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nen
 | `npm run build` | OK, sem avisos |
 | `npm run test:ci` | 87/87 aprovados |
 
-**Próxima tarefa:** Fase 6 — `IWhatsAppGateway` com modo Demo (mensagem `Simulated` + link `wa.me`, sem dados
-clínicos), histórico de mensagens e adaptador Meta Cloud opcional desativado por padrão.
 
-## Fase 6 — WhatsApp ⏳
+## Fase 6 — WhatsApp ✅
 
-- ⏳ `IWhatsAppGateway` Demo (`Simulated` + link `wa.me`); adaptador Meta Cloud opcional e desativado.
+- ✅ `IWhatsAppGateway`: `DemoWhatsAppGateway` (padrão, sem rede, `Simulated` + link `wa.me`) e
+  `MetaWhatsAppCloudGateway` (API oficial, template aprovado), ativado só com `WhatsApp__Provider=MetaCloud` e
+  credenciais completas em variáveis de ambiente/User Secrets.
+- ✅ `ChargeMessageComposer`: mensagem só com campos administrativos (sem descrição livre nem dados clínicos).
+- ✅ `WhatsAppMessage` + migration `AddWhatsAppMessagesAndPaymentInstructions` (histórico com destinatário, data,
+  tipo, modo, situação, id do provedor) e `Organization.PaymentInstructions`.
+- ✅ Endpoints `POST /api/charges/{id}/send-whatsapp`, `GET /api/whatsapp/messages`,
+  `GET/PUT /api/organizations/current/settings`.
+- ✅ Angular: lembrete no detalhe da cobrança (situação explícita e link para envio manual), histórico de mensagens e
+  tela de Configurações (nome, instruções de pagamento, modo do WhatsApp em uso).
+- ✅ Validado no navegador: financeiro gerou lembrete `Simulada` com saldo atual e instruções fictícias, link `wa.me`
+  codificado (nova aba, `noopener`), histórico listado; financeiro sem acesso a Configurações; proprietária vê o modo
+  Demo e edita as instruções. API sem erros.
+
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddWhatsAppMessagesAndPaymentInstructions` aplicada |
+| `dotnet test` | 158/158 aprovados (gateway Meta testado com handler HTTP falso, sem rede) |
+| `npm run build` | OK, sem avisos |
+| `npm run test:ci` | 92/92 aprovados |
+
+**Próxima tarefa:** Fase 7 — dashboard por papel, unidades da clínica (`OrganizationUnit`), recuperação de senha
+simulada, acessibilidade, testes de regressão e documentação final (`arquitetura.md`, `api.md`, `seguranca-local.md`).
 
 ## Fase 7 — Finalização ⏳
 

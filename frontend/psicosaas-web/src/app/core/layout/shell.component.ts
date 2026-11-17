@@ -32,6 +32,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Pacientes', icon: 'group', link: '/pacientes', exact: false },
   { label: 'Financeiro', icon: 'payments', link: '/financeiro', exact: false, roles: ['Owner', 'ClinicAdmin', 'Financial'] },
   { label: 'Equipe', icon: 'badge', link: '/equipe', exact: false, roles: ['Owner', 'ClinicAdmin'] },
+  { label: 'Configurações', icon: 'settings', link: '/configuracoes', exact: false, roles: ['Owner', 'ClinicAdmin'] },
 ];
 
 @Component({

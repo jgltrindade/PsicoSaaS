@@ -56,6 +56,10 @@ public static class AccessRules
     public static bool CanManageFinance(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin, OrganizationRole.Financial);
 
+    /// <summary>Dados da organização e instruções de pagamento.</summary>
+    public static bool CanManageOrganizationSettings(TenantInfo tenant) =>
+        Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin);
+
     public static bool CanManageTeam(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin);
 

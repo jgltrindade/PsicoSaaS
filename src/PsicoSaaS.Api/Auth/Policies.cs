@@ -19,6 +19,8 @@ internal static class Policies
 
     public const string FinanceAccess = "finance:access";
 
+    public const string OrganizationSettings = "organization:settings";
+
     public static AuthorizationBuilder AddApiPolicies(this AuthorizationBuilder builder) => builder
         .AddPolicy(PatientsWrite, p => p.RequireRole(
             Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Receptionist), Role(OrganizationRole.Psychologist)))
@@ -30,7 +32,8 @@ internal static class Policies
             Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Receptionist), Role(OrganizationRole.Psychologist)))
         .AddPolicy(ClinicalAccess, p => p.RequireRole(Role(OrganizationRole.Psychologist)))
         .AddPolicy(FinanceAccess, p => p.RequireRole(
-            Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Financial)));
+            Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin), Role(OrganizationRole.Financial)))
+        .AddPolicy(OrganizationSettings, p => p.RequireRole(Role(OrganizationRole.Owner), Role(OrganizationRole.ClinicAdmin)));
 
     private static string Role(OrganizationRole role) => role.ToString();
 }

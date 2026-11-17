@@ -73,6 +73,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/finance/charge-detail.page').then((m) => m.ChargeDetailPage),
       },
       {
+        path: 'financeiro/mensagens',
+        title: 'Mensagens de WhatsApp | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin', 'Financial')],
+        loadComponent: () => import('./features/finance/whatsapp-history.page').then((m) => m.WhatsAppHistoryPage),
+      },
+      {
+        path: 'configuracoes',
+        title: 'Configurações | PsicoSaaS',
+        canActivate: [roleGuard('Owner', 'ClinicAdmin')],
+        loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+      },
+      {
         path: 'equipe',
         title: 'Equipe | PsicoSaaS',
         canActivate: [roleGuard('Owner', 'ClinicAdmin')],

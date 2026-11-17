@@ -50,6 +50,7 @@ public sealed partial class DevelopmentDataSeeder(
         await SeedPatientsAsync(cancellationToken);
         await SeedAppointmentsAsync(cancellationToken);
         await SeedChargesAsync(cancellationToken);
+        await SeedPaymentInstructionsAsync(cancellationToken);
         tenantContext.Clear();
     }
 
@@ -307,6 +308,24 @@ public sealed partial class DevelopmentDataSeeder(
         }
 
         LogChargesSeeded(logger);
+    }
+
+    /// <summary>Instruções de pagamento fictícias (usadas no lembrete por WhatsApp), só se ainda vazias.</summary>
+    private async Task SeedPaymentInstructionsAsync(CancellationToken cancellationToken)
+    {
+        var organizations = await db.Organizations
+            .Where(o => (o.Name == IndividualOrganizationName || o.Name == ClinicOrganizationName) && o.PaymentInstructions == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var organization in organizations)
+        {
+            organization.UpdateSettings(organization.Name, "Pagamento via PIX (chave fictícia de demonstração): pix@exemplo.test.");
+        }
+
+        if (organizations.Count > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     [LoggerMessage(EventId = 9005, Level = LogLevel.Information,

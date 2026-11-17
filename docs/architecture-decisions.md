@@ -213,6 +213,29 @@ implementação e como divergências entre a especificação e o prompt foram re
   máquina (pt-BR) e lançava exceção — os atributos agora usam `ParseLimitsInInvariantCulture`; o endpoint de
   consultas faturáveis divide períodos maiores em janelas de até 62 dias (limite da agenda), com teto de 180 dias.
 
+## ADR-014 — WhatsApp: modo Demo, adaptador Meta Cloud e conteúdo restrito
+
+- **Status:** aceita (Fase 6)
+- **Gateway substituível:** `IWhatsAppGateway`. Padrão `DemoWhatsAppGateway` — nenhuma chamada de rede; a mensagem
+  é registrada como `Simulated` e a interface oferece o link `https://wa.me/{55DDDnúmero}?text={mensagem codificada}`
+  para o usuário abrir e enviar manualmente. `MetaWhatsAppCloudGateway` (WhatsApp Cloud API oficial, mensagem de
+  modelo aprovado) só é registrado com `WhatsApp__Provider=MetaCloud` **e** todas as credenciais
+  (`BaseUrl`, `ApiVersion`, `PhoneNumberId`, `AccessToken`, `TemplateName`); com configuração incompleta, permanece
+  Demo. A versão da Graph API não é fixada no código. Token apenas em variável de ambiente/User Secrets.
+- **Status visível (RN-12):** `Simulated` (Demo), `Submitted` (aceita pela API — não significa entregue/lida) ou
+  `Failed`. A tela de Configurações mostra o modo em uso.
+- **Conteúdo:** montado pelo `ChargeMessageComposer` a partir de campos estruturados — primeiro nome, nome da
+  organização, data da consulta, saldo atual, vencimento e instruções de pagamento da organização. A descrição livre
+  da cobrança **não** entra (poderia conter informação clínica digitada por engano). Nenhum dado clínico é acessado.
+- **Registro:** `WhatsAppMessage` gravado antes da chamada ao provedor (trilha mesmo em falha) e atualizado com o
+  resultado; histórico com destinatário, data, tipo, modo, situação e identificador do provedor. Auditoria sem texto.
+- **Regras:** só cobranças em aberto com saldo; acesso pela política `FinanceAccess`.
+- **Instruções de pagamento:** novo campo `Organization.PaymentInstructions` (até 300 caracteres), editável por Owner
+  e ClinicAdmin em Configurações (`GET/PUT /api/organizations/current/settings`).
+- **Não utilizados:** automação do WhatsApp Web, Selenium, scraping ou APIs não oficiais.
+- **Testes:** o adaptador Meta é testado com `HttpMessageHandler` falso (URL, cabeçalho Bearer, corpo do template,
+  sucesso, recusa e indisponibilidade), sem rede; a integração roda em Demo.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

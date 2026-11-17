@@ -9,7 +9,14 @@ import { FinanceService } from './finance.service';
 import { ChargeDetailPage } from './charge-detail.page';
 
 describe('ChargeDetailPage', () => {
-  const service = { getCharge: vi.fn(), registerPayment: vi.fn(), cancelCharge: vi.fn(), refundCharge: vi.fn() };
+  const service = {
+    getCharge: vi.fn(),
+    registerPayment: vi.fn(),
+    cancelCharge: vi.fn(),
+    refundCharge: vi.fn(),
+    whatsAppMessages: vi.fn(),
+    sendWhatsAppReminder: vi.fn(),
+  };
   let fixture: ComponentFixture<ChargeDetailPage>;
   let element: HTMLElement;
 
@@ -17,6 +24,7 @@ describe('ChargeDetailPage', () => {
 
   async function render(charge: Charge): Promise<void> {
     service.getCharge.mockReturnValue(of(charge));
+    service.whatsAppMessages.mockReturnValue(of({ items: [], page: 1, pageSize: 10, totalCount: 0 }));
     await TestBed.configureTestingModule({
       imports: [ChargeDetailPage],
       providers: [provideRouter([]), { provide: FinanceService, useValue: service }, ...PT_BR_TEST_PROVIDERS],

@@ -6,8 +6,8 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fases 1 a 5 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
-prontuário criptografado, áudio protegido e financeiro).
+**Status:** Fases 1 a 6 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe, agenda,
+prontuário criptografado, áudio protegido, financeiro e WhatsApp em modo Demo).
 Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
@@ -162,6 +162,27 @@ ultrapassar o saldo; cobrança sem pagamento pode ser cancelada e, com pagamento
 A situação "Vencida" é calculada pela data de vencimento (horário de Brasília). O resumo mostra recebido e
 faturado no mês, saldo em aberto e vencido. O seed cria uma cobrança paga (consultório) e uma parcialmente
 paga e vencida (clínica). Detalhes em [ADR-013](docs/architecture-decisions.md).
+
+### Lembrete de cobrança por WhatsApp
+
+No detalhe de uma cobrança em aberto, "Gerar lembrete de cobrança" monta uma mensagem **apenas administrativa**
+(primeiro nome, data da consulta, saldo, vencimento e as instruções de pagamento definidas em **Configurações**).
+
+- **Modo Demo (padrão):** nada é enviado automaticamente. A mensagem fica registrada como *Simulada* e o sistema
+  oferece o link `wa.me` para abrir o WhatsApp e enviar manualmente.
+- **Modo Meta Cloud (opcional):** usa a WhatsApp Cloud API oficial com um modelo aprovado. Configure somente por
+  variáveis de ambiente ou User Secrets; com qualquer valor faltando, o sistema permanece em Demo:
+
+  ```bash
+  dotnet user-secrets set "WhatsApp:Provider" "MetaCloud" --project src/PsicoSaaS.Api
+  ```
+
+  Também são necessários `WhatsApp:MetaCloud:ApiVersion` (confirme na documentação da Meta),
+  `WhatsApp:MetaCloud:PhoneNumberId`, `WhatsApp:MetaCloud:AccessToken` e `WhatsApp:MetaCloud:TemplateName`
+  (modelo com 6 parâmetros de corpo: nome, organização, data da consulta, valor, vencimento e instruções).
+
+O histórico fica em **Financeiro → Mensagens de WhatsApp**. Automação do WhatsApp Web ou APIs não oficiais não são
+usadas. Detalhes em [ADR-014](docs/architecture-decisions.md).
 
 ### Prontuário e áudio
 

@@ -17,6 +17,7 @@ import { dateKeyOf, formatDateKey, timeOf, todayKey } from '../../core/time/sao-
 import { DateOnlyPipe, PhonePipe } from '../../shared/format.pipes';
 import { CHARGE_STATUS_LABELS, Charge, PAYMENT_METHOD_LABELS, PaymentMethod, isOpenCharge } from './finance.models';
 import { FinanceService } from './finance.service';
+import { WhatsAppReminderComponent } from './whatsapp-reminder.component';
 
 type ReasonAction = 'cancel' | 'refund';
 
@@ -35,6 +36,7 @@ type ReasonAction = 'cancel' | 'refund';
     MatInputModule,
     MatSelectModule,
     MatProgressBarModule,
+    WhatsAppReminderComponent,
   ],
   templateUrl: './charge-detail.page.html',
   styleUrl: './charge-detail.page.scss',

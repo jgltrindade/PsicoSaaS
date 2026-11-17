@@ -97,6 +97,12 @@
     </mat-card>
   </div>
 
+  <mat-card appearance="outlined" class="whatsapp-card">
+    <mat-card-content>
+      <app-whatsapp-reminder [chargeId]="c.id" [canSend]="isOpen() && c.balance > 0" />
+    </mat-card-content>
+  </mat-card>
+
   @if (canCancel() || canRefund()) {
     <section class="danger-zone" aria-labelledby="acoes-titulo">
       <h2 id="acoes-titulo" class="payment-form__title">Outras ações</h2>

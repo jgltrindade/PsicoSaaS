@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { Appointment } from '../agenda/agenda.models';
 import { PagedResult } from '../patients/patients.models';
 import { Charge, ChargeListQuery, FinanceSummary, PaymentMethod } from './finance.models';
+import { WhatsAppMessage } from './whatsapp.models';
 
 export interface CreateChargeRequest {
   appointmentId: string;
@@ -57,6 +58,18 @@ export class FinanceService {
 
   summary(from: string, to: string): Observable<FinanceSummary> {
     return this.http.get<FinanceSummary>('/api/finance/summary', { params: new HttpParams().set('from', from).set('to', to) });
+  }
+
+  sendWhatsAppReminder(chargeId: string): Observable<WhatsAppMessage> {
+    return this.http.post<WhatsAppMessage>(`/api/charges/${chargeId}/send-whatsapp`, null);
+  }
+
+  whatsAppMessages(query: { chargeId?: string; page: number; pageSize: number }): Observable<PagedResult<WhatsAppMessage>> {
+    let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
+    if (query.chargeId) {
+      params = params.set('chargeId', query.chargeId);
+    }
+    return this.http.get<PagedResult<WhatsAppMessage>>('/api/whatsapp/messages', { params });
   }
 
   billableAppointments(from: string, to: string): Observable<Appointment[]> {

@@ -14,6 +14,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(o => o.Id).ValueGeneratedNever();
         builder.Property(o => o.Name).HasMaxLength(Organization.NameMaxLength).IsRequired();
         builder.Property(o => o.Type).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(o => o.PaymentInstructions).HasMaxLength(Organization.PaymentInstructionsMaxLength);
     }
 }
 

@@ -9,7 +9,9 @@ using PsicoSaaS.Application.Clinical;
 using PsicoSaaS.Infrastructure.Appointments;
 using PsicoSaaS.Application.Finance;
 using PsicoSaaS.Infrastructure.Clinical;
+using PsicoSaaS.Application.WhatsApp;
 using PsicoSaaS.Infrastructure.Finance;
+using PsicoSaaS.Infrastructure.WhatsApp;
 using PsicoSaaS.Infrastructure.FileStorage;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Patients;
@@ -100,11 +102,35 @@ public static class DependencyInjection
         services.AddSingleton<ITranscriptionService, DisabledTranscriptionService>();
         services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
         services.AddScoped<IFinanceService, FinanceService>();
+        AddWhatsApp(services, configuration);
         services.AddScoped<ITeamService, TeamService>();
 
         services.AddScoped<DevelopmentDataSeeder>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Demo por padrão. MetaCloud apenas com WhatsApp:Provider=MetaCloud e todas as credenciais
+    /// (variáveis de ambiente/User Secrets); com configuração incompleta, permanece em Demo.
+    /// </summary>
+    private static void AddWhatsApp(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(WhatsAppOptions.SectionName);
+        services.AddOptions<WhatsAppOptions>().Bind(section);
+
+        var options = section.Get<WhatsAppOptions>() ?? new WhatsAppOptions();
+        if (options.UseMetaCloud)
+        {
+            services.AddHttpClient<IWhatsAppGateway, MetaWhatsAppCloudGateway>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else
+        {
+            services.AddSingleton<IWhatsAppGateway, DemoWhatsAppGateway>();
+        }
+
+        services.AddScoped<IWhatsAppService, WhatsAppService>();
+        services.AddScoped<IOrganizationSettingsService, OrganizationSettingsService>();
     }
 
     /// <summary>
