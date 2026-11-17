@@ -142,6 +142,25 @@ implementação e como divergências entre a especificação e o prompt foram re
 - Desativar uma associação invalida imediatamente o access token (o tenant é revalidado a cada
   requisição) e o refresh; o login passa a responder 403 se não houver outra organização ativa.
 
+## ADR-011 — Agenda: concorrência, regras e fuso horário
+
+- **Status:** aceita (Fase 3)
+- **Sobreposição:** o MySQL não tem *exclusion constraint*. Criar/reagendar roda em transação `READ COMMITTED`
+  que primeiro bloqueia a linha da associação do profissional (`SELECT … FROM OrganizationMemberships … FOR UPDATE`)
+  e só então verifica conflitos. Requisições simultâneas para o mesmo profissional ficam serializadas; o teste de
+  integração dispara 6 requisições em paralelo e exige exatamente 1 sucesso. Ao trocar de profissional, as duas
+  agendas são bloqueadas em ordem estável (evita *deadlock*).
+- **Status que ocupam horário:** agendada, confirmada e concluída. Cancelada e falta liberam o horário.
+- **Vínculo obrigatório:** só se agenda com psicólogo vinculado ao paciente. O acesso clínico (Fase 4) depende do
+  vínculo, então o agendamento não o cria implicitamente — a recepção vincula explicitamente.
+- **Visibilidade:** papéis administrativos e financeiro veem toda a agenda; psicólogo vê só as próprias consultas.
+  Consulta fora do escopo responde 404.
+- **Fuso:** a API recebe `DateTimeOffset` com deslocamento explícito e responde em UTC. O frontend converte para
+  America/Sao_Paulo com `Intl.DateTimeFormat` (offset calculado por instante, inclusive para o horário de verão
+  histórico), sem biblioteca de datas. Datas de calendário trafegam como `yyyy-MM-dd` e nunca passam por `Date` local.
+- **Escopo adiado:** `OrganizationUnit`/`UnitId` (unidades da clínica) entra na Fase 7 com a tela de Configurações;
+  sem tela de gestão de unidades, o campo não teria uso.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

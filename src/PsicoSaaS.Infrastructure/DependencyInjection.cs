@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Appointments;
+using PsicoSaaS.Infrastructure.Appointments;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Patients;
 using PsicoSaaS.Application.Team;
@@ -82,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
 
         services.AddScoped<IPatientService, PatientService>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<ITeamService, TeamService>();
 
         services.AddScoped<DevelopmentDataSeeder>();

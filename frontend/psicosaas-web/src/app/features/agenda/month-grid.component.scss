@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.month {
+  min-width: 640px;
+}
+
+.month__weekdays,
+.month__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.month__weekday {
+  padding: 8px;
+  text-align: center;
+  font: var(--mat-sys-label-large);
+  background: var(--mat-sys-surface-container);
+}
+
+.month__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 104px;
+  padding: 4px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  border-left: 1px solid var(--mat-sys-outline-variant);
+  overflow: hidden;
+}
+
+.month__cell:nth-child(7n + 1) {
+  border-left: 0;
+}
+
+.month__cell--outside {
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.month__day-number {
+  align-self: flex-start;
+  min-width: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
+.month__cell--today .month__day-number {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.chip,
+.month__more {
+  overflow: hidden;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  font: var(--mat-sys-label-small);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip--scheduled {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.chip--confirmed {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.chip--completed {
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+}
+
+.chip--cancelled,
+.chip--noshow {
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: line-through;
+}
+
+.month__more {
+  background: transparent;
+  color: var(--mat-sys-primary);
+}

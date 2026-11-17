@@ -1,0 +1,44 @@
+.appointment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  width: min(560px, 80vw);
+}
+
+.appointment-form__wide,
+.appointment-form .page-error,
+.appointment-form__patient {
+  grid-column: 1 / -1;
+}
+
+.appointment-form__patient {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 16px;
+}
+
+.appointment-form__label {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.appointment-form__warning {
+  color: var(--mat-sys-error);
+}
+
+.appointment-form__fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.appointment-form__fieldset legend {
+  margin-bottom: 4px;
+  font: var(--mat-sys-label-large);
+}
+
+@media (max-width: 599.98px) {
+  .appointment-form {
+    grid-template-columns: 1fr;
+  }
+}

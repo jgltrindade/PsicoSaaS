@@ -33,6 +33,18 @@ public static class AccessRules
     public static bool CanManagePatientAssignments(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin, OrganizationRole.Receptionist);
 
+    /// <summary>Agenda completa da organização (Financial em modo leitura, para cobranças).</summary>
+    public static bool CanViewAllAppointments(TenantInfo tenant) =>
+        Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin, OrganizationRole.Receptionist, OrganizationRole.Financial);
+
+    public static bool CanManageAnyAppointment(TenantInfo tenant) =>
+        Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin, OrganizationRole.Receptionist);
+
+    /// <summary>Psicólogo agenda e altera apenas as próprias consultas.</summary>
+    public static bool CanManageAppointment(TenantInfo tenant, Guid professionalUserId) =>
+        CanManageAnyAppointment(tenant)
+        || (Has(tenant).IsInRole(OrganizationRole.Psychologist) && professionalUserId == tenant.UserId);
+
     public static bool CanManageTeam(TenantInfo tenant) =>
         Has(tenant).IsInAnyRole(OrganizationRole.Owner, OrganizationRole.ClinicAdmin);
 

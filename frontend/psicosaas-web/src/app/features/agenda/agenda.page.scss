@@ -1,0 +1,74 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.toolbar__nav,
+.toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar__title {
+  margin: 0 0 0 8px;
+  font: var(--mat-sys-title-large);
+}
+
+/* Somente a primeira letra (evita "De Novembro De"). */
+.toolbar__title::first-letter {
+  text-transform: uppercase;
+}
+
+.toolbar__professional {
+  min-width: 220px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend__swatch--scheduled {
+  background: var(--mat-sys-primary-container);
+  border: 2px solid var(--mat-sys-primary);
+}
+
+.legend__swatch--confirmed {
+  background: var(--mat-sys-tertiary-container);
+  border: 2px solid var(--mat-sys-tertiary);
+}
+
+.legend__swatch--completed {
+  background: var(--mat-sys-surface-container-highest);
+  border: 2px solid var(--mat-sys-outline);
+}
+
+.legend__swatch--cancelled,
+.legend__swatch--noshow {
+  background: var(--mat-sys-surface-container);
+  border: 2px solid var(--mat-sys-error);
+}

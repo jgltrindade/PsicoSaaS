@@ -177,22 +177,7 @@ public sealed class PatientService(
     }
 
     /// <summary>Pacientes visíveis ao usuário: todos (papéis administrativos) ou apenas os vinculados.</summary>
-    private IQueryable<Patient> VisiblePatients()
-    {
-        var tenant = tenantContext.Required;
-        if (AccessRules.CanViewAllPatients(tenant))
-        {
-            return db.Patients;
-        }
-
-        if (tenant.IsInRole(OrganizationRole.Psychologist))
-        {
-            var userId = tenant.UserId;
-            return db.Patients.Where(p => p.Assignments.Any(a => a.IsActive && a.ProfessionalUserId == userId));
-        }
-
-        return db.Patients.Where(_ => false);
-    }
+    private IQueryable<Patient> VisiblePatients() => db.Patients.VisibleTo(tenantContext.Required);
 
     private async Task EnsureCanManageAssignmentsAsync(Guid patientId, CancellationToken cancellationToken)
     {

@@ -1,0 +1,103 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Editar consulta' : 'Nova consulta' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content class="appointment-form">
+    @if (errorMessage(); as message) {
+      <p class="page-error" role="alert" data-testid="appointment-error">{{ message }}</p>
+    }
+
+    @if (isEdit || data.patient) {
+      <p class="appointment-form__patient">
+        <span class="appointment-form__label">Paciente</span>
+        <strong>{{ selectedPatient()?.fullName ?? data.appointment?.patientName }}</strong>
+      </p>
+    } @else {
+      <mat-form-field appearance="outline" class="appointment-form__wide">
+        <mat-label>Paciente</mat-label>
+        <input
+          matInput
+          [formControl]="patientSearch"
+          [matAutocomplete]="patientAuto"
+          placeholder="Digite o nome ou telefone"
+          required
+        />
+        <mat-autocomplete #patientAuto="matAutocomplete" [displayWith]="displayPatient" (optionSelected)="selectPatient($event.option.value)">
+          @for (patient of patientOptions(); track patient.id) {
+            <mat-option [value]="patient">{{ patient.fullName }}</mat-option>
+          }
+        </mat-autocomplete>
+        <mat-hint>Somente pacientes ativos.</mat-hint>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="appointment-form__wide">
+      <mat-label>Psicólogo(a)</mat-label>
+      <mat-select formControlName="professionalUserId" required>
+        @for (professional of professionalOptions(); track professional.userId) {
+          <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+        }
+      </mat-select>
+      @if (selectedPatient() && professionalOptions().length === 0) {
+        <mat-hint class="appointment-form__warning">Nenhum psicólogo vinculado a este paciente. Vincule um psicólogo no cadastro do paciente.</mat-hint>
+      } @else {
+        <mat-hint>Apenas psicólogos vinculados ao paciente.</mat-hint>
+      }
+      @if (form.controls.professionalUserId.invalid) {
+        <mat-error>Selecione o psicólogo.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Data</mat-label>
+      <input matInput type="date" formControlName="date" required />
+      @if (form.controls.date.invalid) {
+        <mat-error>Informe a data.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Horário (Brasília)</mat-label>
+      <input matInput type="time" formControlName="time" step="300" required />
+      @if (form.controls.time.invalid) {
+        <mat-error>Informe o horário.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Duração</mat-label>
+      <mat-select formControlName="durationMinutes">
+        @for (duration of durations; track duration) {
+          <mat-option [value]="duration">{{ duration }} min</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Valor (R$)</mat-label>
+      <input matInput type="number" formControlName="price" min="0" max="100000" step="0.01" inputmode="decimal" />
+      @if (form.controls.price.invalid) {
+        <mat-error>Informe um valor entre R$ 0,00 e R$ 100.000,00.</mat-error>
+      }
+    </mat-form-field>
+
+    <fieldset class="appointment-form__wide appointment-form__fieldset">
+      <legend>Modalidade</legend>
+      <mat-radio-group formControlName="modality" aria-label="Modalidade">
+        @for (modality of modalities; track modality.value) {
+          <mat-radio-button [value]="modality.value">{{ modality.label }}</mat-radio-button>
+        }
+      </mat-radio-group>
+    </fieldset>
+
+    <mat-form-field appearance="outline" class="appointment-form__wide">
+      <mat-label>Observações administrativas (opcional)</mat-label>
+      <textarea matInput formControlName="administrativeNotes" rows="2" maxlength="1000"></textarea>
+      <mat-hint>Não registre informações clínicas aqui.</mat-hint>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ isEdit ? 'Salvar alterações' : 'Agendar' }}</button>
+  </mat-dialog-actions>
+</form>

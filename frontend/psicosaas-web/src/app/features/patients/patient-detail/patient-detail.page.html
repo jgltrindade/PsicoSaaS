@@ -112,6 +112,38 @@
     </mat-card>
 
     <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Consultas</mat-card-title>
+        @if (appointmentsTotal() > appointments().length) {
+          <mat-card-subtitle>Exibindo as {{ appointments().length }} mais recentes de {{ appointmentsTotal() }}.</mat-card-subtitle>
+        }
+      </mat-card-header>
+      <mat-card-content>
+        @if (appointments().length === 0) {
+          <p class="muted">Nenhuma consulta registrada.</p>
+        } @else {
+          <ul class="appointment-list">
+            @for (appointment of appointments(); track appointment.id) {
+              <li>
+                <span>{{ formatAppointment(appointment) }} · {{ appointment.professionalName }}</span>
+                <span class="status-badge" [class.status-badge--inactive]="appointment.status === 'Cancelled' || appointment.status === 'NoShow'">
+                  {{ appointmentStatusLabels[appointment.status] }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @if (canSchedule()) {
+          <button mat-stroked-button type="button" class="schedule-button" (click)="scheduleAppointment()" data-testid="schedule-appointment">
+            <mat-icon>event</mat-icon> Agendar consulta
+          </button>
+        } @else if (p.status === 'Active' && p.professionals.length === 0) {
+          <p class="muted">Vincule um psicólogo para poder agendar.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
       <mat-card-header><mat-card-title>Observações administrativas</mat-card-title></mat-card-header>
       <mat-card-content>
         <p class="notes">{{ p.administrativeNotes ?? 'Sem observações.' }}</p>

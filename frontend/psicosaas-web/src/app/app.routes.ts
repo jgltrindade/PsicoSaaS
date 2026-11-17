@@ -28,6 +28,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
+        path: 'agenda',
+        title: 'Agenda | PsicoSaaS',
+        loadComponent: () => import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
+      },
+      {
         path: 'pacientes',
         title: 'Pacientes | PsicoSaaS',
         loadComponent: () => import('./features/patients/patient-list/patient-list.page').then((m) => m.PatientListPage),

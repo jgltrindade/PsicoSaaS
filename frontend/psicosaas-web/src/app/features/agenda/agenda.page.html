@@ -1,0 +1,67 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-header__title">Agenda</h1>
+    <p class="page-header__subtitle">Horários de Brasília (America/Sao_Paulo).</p>
+  </div>
+  @if (canSchedule()) {
+    <button mat-flat-button type="button" (click)="newAppointment()" data-testid="new-appointment">
+      <mat-icon>add</mat-icon> Nova consulta
+    </button>
+  }
+</header>
+
+<div class="toolbar">
+  <div class="toolbar__nav">
+    <button mat-stroked-button type="button" (click)="goToToday()">Hoje</button>
+    <button mat-icon-button type="button" aria-label="Período anterior" (click)="move(-1)"><mat-icon>chevron_left</mat-icon></button>
+    <button mat-icon-button type="button" aria-label="Próximo período" (click)="move(1)"><mat-icon>chevron_right</mat-icon></button>
+    <h2 class="toolbar__title" aria-live="polite">{{ title() }}</h2>
+  </div>
+
+  <div class="toolbar__filters">
+    @if (canFilterByProfessional()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="toolbar__professional">
+        <mat-label>Psicólogo(a)</mat-label>
+        <mat-select [ngModel]="professionalFilter()" (ngModelChange)="professionalFilter.set($event)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (professional of professionals(); track professional.userId) {
+            <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" aria-label="Visualização da agenda" hideSingleSelectionIndicator>
+      <mat-button-toggle value="day">Dia</mat-button-toggle>
+      <mat-button-toggle value="week">Semana</mat-button-toggle>
+      <mat-button-toggle value="month">Mês</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+</div>
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando consultas" />
+}
+
+@if (view() === 'month') {
+  <app-month-grid [anchor]="anchor()" [appointments]="appointments()" (appointmentSelected)="openDetails($event)" (daySelected)="openDay($event)" />
+} @else {
+  <app-time-grid
+    [days]="days()"
+    [appointments]="appointments()"
+    [canCreate]="canSchedule()"
+    [showProfessional]="canFilterByProfessional() && !professionalFilter()"
+    (appointmentSelected)="openDetails($event)"
+    (slotSelected)="newAppointment($event)"
+  />
+}
+
+<ul class="legend" aria-label="Legenda de situações">
+  @for (entry of statusLegend; track entry[0]) {
+    <li><span [class]="'legend__swatch legend__swatch--' + entry[0].toLowerCase()"></span>{{ entry[1] }}</li>
+  }
+</ul>

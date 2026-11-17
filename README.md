@@ -6,7 +6,7 @@ clínicos criptografados, áudio protegido, cobranças e mensagens de cobrança 
 > ⚠️ **Projeto de portfólio, executado localmente.** Não utilize dados reais de pacientes.
 > O protótipo não é uma solução certificada em LGPD/CFP nem está pronto para produção.
 
-**Status:** Fases 1 e 2 concluídas (autenticação, multi-tenancy, proteção local, pacientes e equipe).
+**Status:** Fases 1 a 3 concluídas (autenticação, multi-tenancy, proteção local, pacientes, equipe e agenda).
 Acompanhe em [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Stack
@@ -134,21 +134,26 @@ Senha de todos: `PsicoDemo#2026`
 | `recepcao@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Recepção |
 | `financeiro@demo.psicosaas.test` | Clínica Bem-Estar (Demo) | Financeiro |
 
-O seed também cria pacientes fictícios (sem CPF): três no consultório da Ana e quatro na clínica,
-com vínculos a Bruno e Ana. Experimente entrar como `bruno.costa@...` (vê apenas os pacientes
-vinculados a ele), `financeiro@...` (somente leitura) e `carla.mendes@...` (gestão da equipe).
+O seed também cria pacientes fictícios (sem CPF) — três no consultório da Ana e quatro na clínica,
+com vínculos a Bruno e Ana — e consultas fictícias em torno da data da primeira execução (ontem,
+amanhã e nos próximos dias, horário de Brasília). Experimente entrar como `bruno.costa@...` (vê apenas
+os pacientes e consultas dele), `financeiro@...` (somente leitura) e `carla.mendes@...` (gestão da equipe).
 
-### Quem pode o quê (pacientes e equipe)
+### Quem pode o quê (pacientes, agenda e equipe)
 
-| Papel | Pacientes | Equipe |
-|---|---|---|
-| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | gerenciar membros e papéis (papel de proprietário só por proprietário) |
-| Recepção | ver, cadastrar, editar e vincular todos | — |
-| Financeiro | ver todos (somente leitura) | — |
-| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | — |
+| Papel | Pacientes | Agenda | Equipe |
+|---|---|---|---|
+| Proprietário(a) / Administração | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | gerenciar membros e papéis (papel de proprietário só por proprietário) |
+| Recepção | ver, cadastrar, editar e vincular todos | ver e gerenciar toda a agenda | — |
+| Financeiro | ver todos (somente leitura) | ver toda a agenda (somente leitura) | — |
+| Psicólogo(a) | ver e editar apenas os vinculados; ao cadastrar, fica vinculado | ver e gerenciar só as próprias consultas | — |
+
+Regras da agenda: só é possível agendar com psicólogo **vinculado** ao paciente, pacientes inativos não
+são agendados e o mesmo psicólogo não pode ter consultas sobrepostas (agendada, confirmada ou concluída).
+Horários são gravados em UTC e exibidos no fuso America/Sao_Paulo.
 
 Papéis administrativos nunca dão acesso a conteúdo clínico (Fase 4). Detalhes em
-[ADR-009](docs/architecture-decisions.md).
+[ADR-009 e ADR-011](docs/architecture-decisions.md).
 
 ## Testes
 

@@ -98,14 +98,43 @@ Pré-requisito: MySQL 8.4 instalado e banco/usuário criados (ver README).
 | `npm run build` | OK |
 | `npm run test:ci` | 42/42 aprovados |
 
-**Próxima tarefa:** Fase 3 — consultas (status, cancelar/concluir), bloqueio de sobreposição por profissional,
-FKs compostas para paciente/profissional, visões de dia/semana/mês e formulário de consulta.
+## Fase 3 — Agenda ✅
 
-## Fase 3 — Agenda ⏳
+Verificação prévia (16/11/2026): git limpo, MySQL `MySQL84` em execução, 2 migrations aplicadas sem mudanças
+pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nenhum impedimento.
 
-- ⏳ Consultas, status, cancelar/concluir, bloqueio de sobreposição por profissional.
-- ⏳ Visões de dia/semana/mês e formulário de consulta.
-- ⏳ Testes de sobreposição e de referências entre organizações.
+- ✅ Domínio `Appointment`: UTC + `EndsAtUtc` persistido, duração 15–240 min, preço `DECIMAL(12,2)` (retrato
+  do valor), modalidade Presencial/Online, status `Scheduled/Confirmed/Completed/Cancelled/NoShow` com transições
+  validadas (concluir/falta só após o início; encerradas não são editadas; cancelamento exige motivo).
+- ✅ Migration `AddAppointments`: AK `(OrganizationId, Id)` (para cobranças/registros), FKs compostas para paciente e
+  para a associação `(OrganizationId, UserId)` do profissional, índices por profissional/paciente/horário.
+- ✅ Regras: paciente ativo e **vinculado** ao psicólogo; sem sobreposição (agendada/confirmada/concluída ocupam o
+  horário) com bloqueio `SELECT … FOR UPDATE` da associação do profissional (ADR-011).
+- ✅ Acesso: Owner/ClinicAdmin/Receptionist gerenciam toda a agenda; Financial lê; Psychologist vê e altera só as
+  próprias consultas.
+- ✅ Endpoints `GET/POST /api/appointments`, `GET/PUT /api/appointments/{id}`, `POST .../confirm|cancel|complete|no-show`,
+  `GET /api/patients/{id}/appointments` (histórico paginado).
+- ✅ Seed: consultas fictícias em torno da data atual (fuso de São Paulo) nas duas organizações.
+- ✅ Angular: agenda dia/semana/mês (grade própria, consultas simultâneas lado a lado), filtro por psicólogo, criação
+  ao clicar no horário, diálogo de detalhes com ações de status, formulário com busca de paciente e apenas psicólogos
+  vinculados; histórico e "Agendar consulta" no detalhe do paciente. Fuso America/Sao_Paulo via `Intl`, sem bibliotecas.
+- ✅ Corrigido durante a validação: `toObservable()` fora do contexto de injeção na agenda (NG0203) — teste de página
+  adicionado; títulos com capitalização indevida ("De Novembro").
+- ✅ Validado no navegador (proprietária da clínica): semana com consultas nos horários corretos, conflito bloqueado com
+  mensagem, agendamento a partir do horário clicado, cancelamento com motivo, visão mensal e histórico do paciente.
+
+**Resultados verificados em 16/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddAppointments` aplicada |
+| `dotnet test` | 107/107 aprovados (inclui concorrência: 6 requisições simultâneas → 1 consulta) |
+| `npm run build` | OK |
+| `npm run test:ci` | 65/65 aprovados |
+
+**Próxima tarefa:** Fase 4 — registro clínico criptografado (rascunho/finalização/adendo), gravação/upload de áudio
+com bytes protegidos em `App_Data/EncryptedAudio`, reprodução autorizada e testes de RBAC clínico.
 
 ## Fase 4 — Registros clínicos e áudio ⏳
 

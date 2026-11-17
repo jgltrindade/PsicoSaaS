@@ -48,7 +48,80 @@ public sealed partial class DevelopmentDataSeeder(
         }
 
         await SeedPatientsAsync(cancellationToken);
+        await SeedAppointmentsAsync(cancellationToken);
         tenantContext.Clear();
+    }
+
+    /// <summary>
+    /// Consultas fictícias em torno da data atual (horário de São Paulo), apenas se as organizações
+    /// de demonstração ainda não tiverem nenhuma. Respeita vínculos e não cria sobreposição.
+    /// </summary>
+    private async Task SeedAppointmentsAsync(CancellationToken cancellationToken)
+    {
+        var organizations = await db.Organizations
+            .Where(o => o.Name == IndividualOrganizationName || o.Name == ClinicOrganizationName)
+            .ToDictionaryAsync(o => o.Name, o => o.Id, cancellationToken);
+        if (organizations.Count != 2)
+        {
+            return;
+        }
+
+        var hasAppointments = await db.Appointments
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .AnyAsync(a => organizations.Values.Contains(a.OrganizationId), cancellationToken);
+        if (hasAppointments)
+        {
+            return;
+        }
+
+        var patients = await db.Patients
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .Where(p => organizations.Values.Contains(p.OrganizationId))
+            .ToDictionaryAsync(p => p.FullName, p => p.Id, cancellationToken);
+        var anaId = (await userManager.FindByEmailAsync(Ana.Email))!.Id;
+        var brunoId = (await userManager.FindByEmailAsync(Bruno.Email))!.Id;
+
+        var saoPaulo = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var now = timeProvider.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, saoPaulo).DateTime);
+        DateTime At(int dayOffset, int hour) =>
+            TimeZoneInfo.ConvertTimeToUtc(today.AddDays(dayOffset).ToDateTime(new TimeOnly(hour, 0)), saoPaulo);
+
+        var individualId = organizations[IndividualOrganizationName];
+        tenantContext.Set(new TenantInfo(individualId, anaId, Guid.Empty, new HashSet<OrganizationRole>()));
+        AddAppointment(individualId, patients["Mariana Alves"], anaId, At(-1, 9), AppointmentModality.InPerson, 200m, AppointmentStatus.Completed);
+        AddAppointment(individualId, patients["Mariana Alves"], anaId, At(1, 9), AppointmentModality.InPerson, 200m, AppointmentStatus.Confirmed);
+        AddAppointment(individualId, patients["Pedro Henrique Lima"], anaId, At(1, 10), AppointmentModality.InPerson, 200m, AppointmentStatus.Scheduled);
+        AddAppointment(individualId, patients["Sofia Martins"], anaId, At(3, 15), AppointmentModality.Online, 180m, AppointmentStatus.Scheduled);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var clinicId = organizations[ClinicOrganizationName];
+        tenantContext.Set(new TenantInfo(clinicId, brunoId, Guid.Empty, new HashSet<OrganizationRole>()));
+        AddAppointment(clinicId, patients["João Pereira"], brunoId, At(-1, 10), AppointmentModality.InPerson, 250m, AppointmentStatus.Completed);
+        AddAppointment(clinicId, patients["Camila Rocha"], brunoId, At(1, 14), AppointmentModality.Online, 250m, AppointmentStatus.Scheduled);
+        AddAppointment(clinicId, patients["João Pereira"], brunoId, At(2, 9), AppointmentModality.InPerson, 250m, AppointmentStatus.Confirmed);
+        AddAppointment(clinicId, patients["Rodrigo Nunes"], anaId, At(1, 16), AppointmentModality.InPerson, 230m, AppointmentStatus.Scheduled);
+        await db.SaveChangesAsync(cancellationToken);
+
+        LogAppointmentsSeeded(logger);
+
+        void AddAppointment(Guid organizationId, Guid patientId, Guid professionalId, DateTime startsAtUtc, AppointmentModality modality, decimal price, AppointmentStatus status)
+        {
+            var nowUtc = now.UtcDateTime;
+            var appointment = new Appointment(organizationId, patientId, professionalId,
+                new AppointmentSchedule(professionalId, startsAtUtc, 50, modality, price, null), nowUtc);
+
+            if (status == AppointmentStatus.Confirmed)
+            {
+                appointment.Confirm(nowUtc);
+            }
+            else if (status == AppointmentStatus.Completed)
+            {
+                appointment.Complete(nowUtc);
+            }
+
+            db.Appointments.Add(appointment);
+        }
     }
 
     private async Task SeedOrganizationsAsync(CancellationToken cancellationToken)
@@ -189,6 +262,10 @@ public sealed partial class DevelopmentDataSeeder(
     [LoggerMessage(EventId = 9003, Level = LogLevel.Information,
         Message = "Pacientes fictícios de demonstração adicionados.")]
     private static partial void LogPatientsSeeded(ILogger logger);
+
+    [LoggerMessage(EventId = 9004, Level = LogLevel.Information,
+        Message = "Consultas fictícias de demonstração adicionadas.")]
+    private static partial void LogAppointmentsSeeded(ILogger logger);
 
     private sealed record DemoUser(string Email, string FullName);
 }

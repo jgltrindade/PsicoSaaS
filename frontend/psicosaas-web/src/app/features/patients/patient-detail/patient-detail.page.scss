@@ -44,6 +44,27 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.appointment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.appointment-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-button {
+  margin-top: 4px;
+}
+
 .notes {
   white-space: pre-line;
 }
