@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { fakeSession } from '../../../core/auth/auth-test-data';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiError } from '../../../core/http/api-error';
+import { LOGIN_SCENES } from './login-scenes';
 import { LoginPage } from './login.page';
 
 describe('LoginPage', () => {
@@ -33,6 +34,18 @@ describe('LoginPage', () => {
     passwordInput.value = password;
     passwordInput.dispatchEvent(new Event('input'));
   }
+
+  it('sorteia uma ilustração de fundo a cada acesso à página', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.95);
+
+    const first = render().element.querySelector('[data-testid="login-page"]');
+    const second = render().element.querySelector('[data-testid="login-page"]');
+
+    expect(first?.getAttribute('data-scene')).toBe(LOGIN_SCENES[0]);
+    expect(second?.getAttribute('data-scene')).toBe(LOGIN_SCENES[7]);
+    expect(first?.classList).toContain('auth-page--illustrated');
+    random.mockRestore();
+  });
 
   it('não chama a API com formulário inválido e exibe mensagens de validação', async () => {
     const { fixture, element } = render();

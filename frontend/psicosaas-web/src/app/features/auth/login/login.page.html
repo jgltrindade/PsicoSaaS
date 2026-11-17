@@ -1,4 +1,4 @@
-<div class="auth-page">
+<div class="auth-page auth-page--illustrated" [attr.data-scene]="scene" data-testid="login-page">
   <mat-card class="auth-card" appearance="outlined">
     @if (submitting()) {
       <mat-progress-bar mode="indeterminate" aria-label="Entrando" />

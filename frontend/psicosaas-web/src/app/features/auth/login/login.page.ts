@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { safeReturnUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
+import { pickLoginScene } from './login-scenes';
 
 @Component({
   selector: 'app-login-page',
@@ -37,6 +38,9 @@ export class LoginPage {
   readonly expired = input<string>();
   /** Presente após redefinir a senha (?reset=1). */
   readonly reset = input<string>();
+
+  /** Ilustração de fundo sorteada a cada acesso à página (decorativa). */
+  protected readonly scene = pickLoginScene();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],

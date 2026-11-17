@@ -10,6 +10,42 @@
   background: var(--mat-sys-surface-container-low);
 }
 
+// Login: ilustração de atendimento sorteada a cada acesso (data-scene, ver login-scenes.ts). Decorativa, via CSS:
+// leitores de tela não a anunciam. Um véu claro suaviza a imagem para o cartão e o aviso continuarem legíveis.
+$login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, escritorio;
+
+.auth-page--illustrated {
+  background-color: var(--mat-sys-surface-container-low);
+  background-position: center, center bottom;
+  background-size: auto, cover;
+  background-repeat: no-repeat;
+
+  .auth-card {
+    box-shadow: var(--mat-sys-level2);
+  }
+
+  .auth-page__disclaimer {
+    padding: 6px 12px;
+    border-radius: var(--app-radius);
+    background: rgb(255 255 255 / 0.85);
+  }
+}
+
+@each $scene in $login-scenes {
+  .auth-page--illustrated[data-scene='#{$scene}'] {
+    background-image:
+      linear-gradient(rgb(248 249 255 / 0.3), rgb(248 249 255 / 0.3)),
+      url('/images/login/#{$scene}.svg');
+  }
+}
+
+// Em telas estreitas o cartão ocupa quase tudo: mostra o lado esquerdo da cena em volta dele.
+@media (max-width: 599.98px) {
+  .auth-page--illustrated {
+    background-position: center, 22% bottom;
+  }
+}
+
 .auth-card {
   width: 100%;
   max-width: 440px;

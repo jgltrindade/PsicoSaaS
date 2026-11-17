@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: sala de terapia em grupo (cadeiras em roda, flip chart e bebedouro). -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EEF2F6"/>
+      <stop offset="1" stop-color="#E0E6EE"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D4CBBD"/>
+      <stop offset="1" stop-color="#C2B7A6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="700" fill="url(#wall)"/>
+  <rect y="690" width="1600" height="14" fill="#CCD3DC"/>
+  <rect y="700" width="1600" height="300" fill="url(#floor)"/>
+
+  <!-- Janelas altas com persianas -->
+  <g>
+    <rect x="420" y="110" width="170" height="300" rx="3" fill="#FFFFFF"/>
+    <rect x="432" y="122" width="146" height="276" fill="#DCEAF2"/>
+    <rect x="1010" y="110" width="170" height="300" rx="3" fill="#FFFFFF"/>
+    <rect x="1022" y="122" width="146" height="276" fill="#DCEAF2"/>
+    <g stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="4">
+      <line x1="432" y1="150" x2="578" y2="150"/>
+      <line x1="432" y1="172" x2="578" y2="172"/>
+      <line x1="432" y1="194" x2="578" y2="194"/>
+      <line x1="1022" y1="150" x2="1168" y2="150"/>
+      <line x1="1022" y1="172" x2="1168" y2="172"/>
+      <line x1="1022" y1="194" x2="1168" y2="194"/>
+    </g>
+    <path d="M432 340 Q490 310 578 330 V398 H432 Z" fill="#C9DDC2"/>
+    <path d="M1022 336 Q1100 306 1168 326 V398 H1022 Z" fill="#C9DDC2"/>
+  </g>
+
+  <!-- Flip chart -->
+  <g>
+    <line x1="140" y1="300" x2="96" y2="700" stroke="#6E5A48" stroke-width="7"/>
+    <line x1="200" y1="300" x2="244" y2="700" stroke="#6E5A48" stroke-width="7"/>
+    <line x1="170" y1="300" x2="170" y2="690" stroke="#6E5A48" stroke-width="6"/>
+    <rect x="96" y="250" width="148" height="190" rx="3" fill="#FFFFFF" stroke="#D6DCE4" stroke-width="3"/>
+    <rect x="90" y="240" width="160" height="16" rx="4" fill="#9AA6B4"/>
+    <circle cx="140" cy="306" r="18" fill="none" stroke="#7F9E9B" stroke-width="5"/>
+    <circle cx="190" cy="306" r="18" fill="none" stroke="#D19473" stroke-width="5"/>
+    <circle cx="165" cy="340" r="18" fill="none" stroke="#5D7F95" stroke-width="5"/>
+    <g stroke="#C9D3DC" stroke-width="4" stroke-linecap="round">
+      <line x1="116" y1="384" x2="224" y2="384"/>
+      <line x1="116" y1="404" x2="200" y2="404"/>
+      <line x1="116" y1="424" x2="212" y2="424"/>
+    </g>
+  </g>
+
+  <!-- Tapete grande sob a roda -->
+  <ellipse cx="800" cy="820" rx="720" ry="150" fill="#C7D3DD"/>
+  <ellipse cx="800" cy="820" rx="670" ry="128" fill="none" stroke="#B3C2CF" stroke-width="4"/>
+
+  <!-- Roda de cadeiras: lado esquerdo (voltadas para a direita) -->
+  <g>
+    <rect x="360" y="610" width="16" height="96" rx="6" fill="#6E8A9E"/>
+    <rect x="360" y="664" width="76" height="16" rx="6" fill="#86A1B4"/>
+    <line x1="366" y1="680" x2="366" y2="726" stroke="#5E4C3D" stroke-width="5"/>
+    <line x1="430" y1="680" x2="430" y2="726" stroke="#5E4C3D" stroke-width="5"/>
+
+    <rect x="250" y="680" width="20" height="124" rx="8" fill="#D19473"/>
+    <rect x="250" y="752" width="98" height="20" rx="8" fill="#DDA587"/>
+    <line x1="258" y1="772" x2="258" y2="830" stroke="#5E4C3D" stroke-width="6"/>
+    <line x1="340" y1="772" x2="340" y2="830" stroke="#5E4C3D" stroke-width="6"/>
+
+    <rect x="330" y="780" width="24" height="150" rx="9" fill="#7F9E9B"/>
+    <rect x="330" y="868" width="118" height="24" rx="9" fill="#8DAAA7"/>
+    <line x1="340" y1="892" x2="340" y2="960" stroke="#5E4C3D" stroke-width="7"/>
+    <line x1="438" y1="892" x2="438" y2="960" stroke="#5E4C3D" stroke-width="7"/>
+  </g>
+
+  <!-- Roda de cadeiras: lado direito (voltadas para a esquerda) -->
+  <g>
+    <rect x="1224" y="610" width="16" height="96" rx="6" fill="#D19473"/>
+    <rect x="1164" y="664" width="76" height="16" rx="6" fill="#DDA587"/>
+    <line x1="1170" y1="680" x2="1170" y2="726" stroke="#5E4C3D" stroke-width="5"/>
+    <line x1="1234" y1="680" x2="1234" y2="726" stroke="#5E4C3D" stroke-width="5"/>
+
+    <rect x="1330" y="680" width="20" height="124" rx="8" fill="#7F9E9B"/>
+    <rect x="1252" y="752" width="98" height="20" rx="8" fill="#8DAAA7"/>
+    <line x1="1260" y1="772" x2="1260" y2="830" stroke="#5E4C3D" stroke-width="6"/>
+    <line x1="1342" y1="772" x2="1342" y2="830" stroke="#5E4C3D" stroke-width="6"/>
+
+    <rect x="1246" y="780" width="24" height="150" rx="9" fill="#6E8A9E"/>
+    <rect x="1152" y="868" width="118" height="24" rx="9" fill="#86A1B4"/>
+    <line x1="1162" y1="892" x2="1162" y2="960" stroke="#5E4C3D" stroke-width="7"/>
+    <line x1="1260" y1="892" x2="1260" y2="960" stroke="#5E4C3D" stroke-width="7"/>
+  </g>
+
+  <!-- Cadeiras ao fundo (menores) -->
+  <g>
+    <rect x="640" y="600" width="70" height="80" rx="8" fill="#B8C6D2"/>
+    <rect x="636" y="660" width="78" height="14" rx="6" fill="#A9B9C7"/>
+    <rect x="890" y="600" width="70" height="80" rx="8" fill="#E2C2AE"/>
+    <rect x="886" y="660" width="78" height="14" rx="6" fill="#D6B19B"/>
+  </g>
+
+  <!-- Bebedouro e planta -->
+  <g>
+    <rect x="1440" y="520" width="80" height="170" rx="8" fill="#F4F6F8" stroke="#D6DCE4" stroke-width="3"/>
+    <path d="M1452 520 V440 Q1452 420 1480 420 Q1508 420 1508 440 V520 Z" fill="#CFE4F0" fill-opacity="0.9"/>
+    <rect x="1466" y="560" width="28" height="10" rx="3" fill="#9AA6B4"/>
+    <rect x="1450" y="690" width="60" height="10" rx="3" fill="#D6DCE4"/>
+    <rect x="1540" y="606" width="56" height="92" rx="8" fill="#E9E1D5"/>
+    <ellipse cx="1552" cy="560" rx="18" ry="40" fill="#6E9B73" transform="rotate(-22 1552 560)"/>
+    <ellipse cx="1586" cy="556" rx="18" ry="42" fill="#5D8A63" transform="rotate(20 1586 556)"/>
+    <ellipse cx="1568" cy="540" rx="15" ry="44" fill="#7FAA80"/>
+  </g>
+
+  <!-- Quadro com mensagem de acolhimento (formas) -->
+  <rect x="1250" y="200" width="150" height="110" rx="2" fill="#FFFFFF" stroke="#D6DCE4" stroke-width="5"/>
+  <path d="M1290 270 Q1325 220 1360 270" fill="none" stroke="#D19473" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="1325" cy="244" r="8" fill="#7F9E9B"/>
+</svg>

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: sala de atendimento psicológico (poltrona do profissional, sofá do paciente,
+       lenços, luz natural e plantas). Elementos principais nas laterais: o centro fica sob o cartão de login. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F1F3EC"/>
+      <stop offset="1" stop-color="#E2E8DE"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9C4A4"/>
+      <stop offset="1" stop-color="#C4A783"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCEBF2"/>
+      <stop offset="1" stop-color="#F6F9F4"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE7B3" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFE7B3" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Parede, rodapé e piso -->
+  <rect width="1600" height="790" fill="url(#wall)"/>
+  <rect y="776" width="1600" height="16" fill="#D3CABB"/>
+  <rect y="790" width="1600" height="210" fill="url(#floor)"/>
+  <g stroke="#B99D79" stroke-opacity="0.35" stroke-width="2">
+    <line x1="0" y1="840" x2="1600" y2="840"/>
+    <line x1="0" y1="900" x2="1600" y2="900"/>
+    <line x1="0" y1="965" x2="1600" y2="965"/>
+  </g>
+
+  <!-- Janela com cortinas e luz natural -->
+  <polygon points="75,550 295,550 640,1000 120,1000" fill="url(#beam)"/>
+  <rect x="30" y="96" width="310" height="7" rx="3" fill="#B79B7C"/>
+  <rect x="60" y="120" width="250" height="432" rx="3" fill="#FBFBF8"/>
+  <rect x="75" y="135" width="220" height="402" fill="url(#sky)"/>
+  <path d="M75 470 Q140 425 200 452 T295 432 V537 H75 Z" fill="#CFE0C8"/>
+  <path d="M75 505 Q170 470 295 498 V537 H75 Z" fill="#B9D2B0"/>
+  <circle cx="246" cy="446" r="26" fill="#ADC9A4"/>
+  <rect x="181" y="135" width="8" height="402" fill="#FBFBF8"/>
+  <rect x="75" y="332" width="220" height="8" fill="#FBFBF8"/>
+  <rect x="48" y="547" width="274" height="14" rx="2" fill="#F2EFE8"/>
+  <path d="M40 100 H84 V572 Q62 580 40 572 Z" fill="#FFFFFF" fill-opacity="0.75"/>
+  <path d="M286 100 H330 V572 Q308 580 286 572 Z" fill="#FFFFFF" fill-opacity="0.75"/>
+  <g stroke="#E6E6E0" stroke-width="2">
+    <line x1="55" y1="104" x2="55" y2="570"/>
+    <line x1="70" y1="104" x2="70" y2="574"/>
+    <line x1="300" y1="104" x2="300" y2="570"/>
+    <line x1="315" y1="104" x2="315" y2="574"/>
+  </g>
+  <!-- vaso no peitoril -->
+  <rect x="238" y="520" width="34" height="27" rx="4" fill="#D9CDBD"/>
+  <ellipse cx="248" cy="512" rx="10" ry="16" fill="#7FAA80" transform="rotate(-20 248 512)"/>
+  <ellipse cx="262" cy="510" rx="9" ry="17" fill="#6E9B73" transform="rotate(18 262 510)"/>
+
+  <!-- Diploma na parede -->
+  <rect x="398" y="150" width="104" height="80" rx="2" fill="#FFFFFF" stroke="#CDBFA9" stroke-width="5"/>
+  <g stroke="#C9C2B4" stroke-width="3" stroke-linecap="round">
+    <line x1="418" y1="172" x2="482" y2="172"/>
+    <line x1="424" y1="186" x2="476" y2="186"/>
+    <line x1="430" y1="200" x2="470" y2="200"/>
+  </g>
+  <circle cx="450" cy="214" r="6" fill="#D7B98B"/>
+
+  <!-- Luminária de chão -->
+  <circle cx="380" cy="330" r="170" fill="url(#glow)"/>
+  <rect x="377" y="345" width="6" height="432" fill="#6E5A48"/>
+  <ellipse cx="380" cy="779" rx="38" ry="8" fill="#5E4C3D"/>
+  <path d="M338 347 H422 L405 285 H355 Z" fill="#F4E6CB" stroke="#E0CBA4" stroke-width="2"/>
+
+  <!-- Tapete -->
+  <ellipse cx="800" cy="885" rx="560" ry="80" fill="#BDCBB8"/>
+  <ellipse cx="800" cy="885" rx="520" ry="66" fill="none" stroke="#A8B9A2" stroke-width="3"/>
+
+  <!-- Poltrona do(a) psicólogo(a), voltada para o sofá -->
+  <rect x="276" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <rect x="488" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <rect x="250" y="556" width="112" height="206" rx="32" fill="#C1825F"/>
+  <rect x="268" y="672" width="246" height="86" rx="24" fill="#D19473"/>
+  <rect x="330" y="656" width="176" height="42" rx="18" fill="#DCA385"/>
+  <rect x="296" y="636" width="220" height="38" rx="19" fill="#C78A6A"/>
+  <!-- bloco de anotações e caneta no braço da poltrona -->
+  <g transform="rotate(-6 458 628)">
+    <rect x="430" y="618" width="58" height="16" rx="2" fill="#FFFFFF"/>
+    <line x1="437" y1="624" x2="480" y2="624" stroke="#C9D3DC" stroke-width="2"/>
+    <line x1="437" y1="629" x2="472" y2="629" stroke="#C9D3DC" stroke-width="2"/>
+  </g>
+  <rect x="444" y="606" width="40" height="5" rx="2" fill="#4F6D8F" transform="rotate(-22 464 608)"/>
+
+  <!-- Mesa de centro com água e livro -->
+  <rect x="742" y="782" width="9" height="42" fill="#7A5A42"/>
+  <rect x="849" y="782" width="9" height="42" fill="#7A5A42"/>
+  <ellipse cx="800" cy="786" rx="95" ry="14" fill="#8E6A4E"/>
+  <ellipse cx="800" cy="778" rx="95" ry="15" fill="#A47B5B"/>
+  <rect x="758" y="740" width="18" height="34" rx="3" fill="#DDEEF3" fill-opacity="0.9" stroke="#C3DCE4" stroke-width="2"/>
+  <rect x="792" y="760" width="58" height="12" rx="2" fill="#8FA8A3"/>
+  <rect x="796" y="750" width="50" height="10" rx="2" fill="#D7B98B"/>
+
+  <!-- Quadro acima do sofá -->
+  <rect x="1170" y="250" width="222" height="172" rx="2" fill="#F4F0E7" stroke="#FFFFFF" stroke-width="10"/>
+  <circle cx="1240" cy="330" r="46" fill="#D2AE8C" fill-opacity="0.85"/>
+  <circle cx="1312" cy="356" r="56" fill="#9DB5A6" fill-opacity="0.85"/>
+  <path d="M1182 392 Q1230 360 1280 388 T1382 380" fill="none" stroke="#7F9E9B" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Sofá do paciente, com almofada, manta e caixa de lenços -->
+  <rect x="1090" y="752" width="12" height="32" rx="3" fill="#6B513D"/>
+  <rect x="1440" y="752" width="12" height="32" rx="3" fill="#6B513D"/>
+  <rect x="1080" y="568" width="382" height="124" rx="28" fill="#7F9E9B"/>
+  <rect x="1104" y="584" width="166" height="96" rx="20" fill="#8DAAA7"/>
+  <rect x="1280" y="584" width="158" height="96" rx="20" fill="#8DAAA7"/>
+  <rect x="1080" y="672" width="382" height="84" rx="22" fill="#6F8E8B"/>
+  <rect x="1100" y="660" width="172" height="36" rx="14" fill="#86A3A0"/>
+  <rect x="1280" y="660" width="162" height="36" rx="14" fill="#86A3A0"/>
+  <rect x="1058" y="612" width="52" height="148" rx="24" fill="#6A8986"/>
+  <rect x="1432" y="612" width="52" height="148" rx="24" fill="#6A8986"/>
+  <rect x="1306" y="598" width="74" height="62" rx="14" fill="#E8C9A1" transform="rotate(-10 1343 629)"/>
+  <path d="M1058 640 Q1084 626 1110 640 V722 Q1100 744 1084 740 Q1066 736 1058 722 Z" fill="#D9B6A0"/>
+  <rect x="1438" y="588" width="42" height="24" rx="3" fill="#CFE2EA"/>
+  <path d="M1450 588 Q1458 568 1468 588 Z" fill="#FFFFFF"/>
+
+  <!-- Planta alta no canto -->
+  <g>
+    <path d="M1552 690 C1548 600 1520 520 1500 450" stroke="#5D8A63" stroke-width="5" fill="none"/>
+    <path d="M1556 690 C1562 590 1590 520 1598 470" stroke="#5D8A63" stroke-width="5" fill="none"/>
+    <path d="M1554 690 C1554 610 1556 520 1552 400" stroke="#5D8A63" stroke-width="5" fill="none"/>
+    <ellipse cx="1500" cy="452" rx="34" ry="60" fill="#6E9B73" transform="rotate(-35 1500 452)"/>
+    <ellipse cx="1598" cy="470" rx="32" ry="58" fill="#7FAA80" transform="rotate(30 1598 470)"/>
+    <ellipse cx="1552" cy="400" rx="30" ry="62" fill="#5D8A63"/>
+    <ellipse cx="1520" cy="560" rx="28" ry="50" fill="#7FAA80" transform="rotate(-50 1520 560)"/>
+    <ellipse cx="1586" cy="580" rx="26" ry="48" fill="#6E9B73" transform="rotate(48 1586 580)"/>
+    <rect x="1510" y="688" width="88" height="98" rx="6" fill="#E9E1D5"/>
+    <rect x="1504" y="682" width="100" height="14" rx="4" fill="#DCD2C3"/>
+  </g>
+</svg>

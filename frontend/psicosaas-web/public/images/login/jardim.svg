@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: divã diante de uma parede de vidro aberta para o jardim. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CFE5EF"/>
+      <stop offset="1" stop-color="#EEF6EE"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E2D2B8"/>
+      <stop offset="1" stop-color="#CDB796"/>
+    </linearGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFD9AE"/>
+      <stop offset="1" stop-color="#A6C795"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Jardim visto pela parede de vidro -->
+  <rect width="1600" height="790" fill="url(#sky)"/>
+  <path d="M0 470 Q260 400 520 450 T1060 430 T1600 450 V790 H0 Z" fill="#CFE2C2"/>
+  <path d="M0 560 Q380 500 800 540 T1600 520 V790 H0 Z" fill="url(#lawn)"/>
+  <path d="M700 790 Q760 640 840 560 L870 560 Q820 660 830 790 Z" fill="#E8DCC6" fill-opacity="0.8"/>
+  <g>
+    <rect x="186" y="390" width="12" height="120" fill="#8A6A4F"/>
+    <circle cx="192" cy="360" r="70" fill="#8DB98A"/>
+    <circle cx="150" cy="390" r="48" fill="#9CC597"/>
+    <circle cx="236" cy="384" r="50" fill="#7FAF7E"/>
+    <rect x="1396" y="380" width="12" height="130" fill="#8A6A4F"/>
+    <circle cx="1402" cy="348" r="76" fill="#7FAF7E"/>
+    <circle cx="1354" cy="388" r="50" fill="#9CC597"/>
+    <circle cx="1452" cy="380" r="52" fill="#8DB98A"/>
+    <ellipse cx="520" cy="560" rx="80" ry="34" fill="#93BE8C"/>
+    <ellipse cx="1100" cy="556" rx="90" ry="36" fill="#93BE8C"/>
+    <circle cx="500" cy="545" r="7" fill="#F2C6C2"/>
+    <circle cx="540" cy="552" r="6" fill="#F7E2A8"/>
+    <circle cx="1080" cy="540" r="7" fill="#F2C6C2"/>
+    <circle cx="1124" cy="548" r="6" fill="#F7E2A8"/>
+  </g>
+
+  <!-- Caixilhos da parede de vidro -->
+  <g fill="#FFFFFF">
+    <rect width="1600" height="26"/>
+    <rect y="770" width="1600" height="20"/>
+    <rect x="0" y="0" width="14" height="790"/>
+    <rect x="393" y="0" width="12" height="790"/>
+    <rect x="794" y="0" width="12" height="790"/>
+    <rect x="1195" y="0" width="12" height="790"/>
+    <rect x="1586" y="0" width="14" height="790"/>
+  </g>
+  <g stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="10">
+    <line x1="60" y1="300" x2="200" y2="120"/>
+    <line x1="460" y1="300" x2="600" y2="120"/>
+    <line x1="1260" y1="300" x2="1400" y2="120"/>
+  </g>
+
+  <!-- Piso -->
+  <rect y="790" width="1600" height="210" fill="url(#floor)"/>
+  <g stroke="#B99D79" stroke-opacity="0.3" stroke-width="2">
+    <line x1="0" y1="850" x2="1600" y2="850"/>
+    <line x1="0" y1="925" x2="1600" y2="925"/>
+  </g>
+  <ellipse cx="800" cy="888" rx="600" ry="78" fill="#E9E1D2"/>
+  <ellipse cx="800" cy="888" rx="560" ry="62" fill="none" stroke="#D6C9B3" stroke-width="3"/>
+
+  <!-- Poltrona do(a) analista na cabeceira do divã -->
+  <rect x="40" y="756" width="10" height="34" rx="3" fill="#6B513D"/>
+  <rect x="140" y="756" width="10" height="34" rx="3" fill="#6B513D"/>
+  <rect x="26" y="600" width="70" height="166" rx="24" fill="#B9846A"/>
+  <rect x="34" y="690" width="132" height="70" rx="20" fill="#C9947A"/>
+  <rect x="52" y="664" width="118" height="34" rx="17" fill="#BF8B70"/>
+
+  <!-- Divã -->
+  <rect x="220" y="760" width="12" height="30" rx="3" fill="#6B513D"/>
+  <rect x="500" y="760" width="12" height="30" rx="3" fill="#6B513D"/>
+  <path d="M200 760 V640 Q200 590 248 600 L280 610 V700 Z" fill="#4F735D"/>
+  <rect x="200" y="690" width="330" height="72" rx="20" fill="#5E8169"/>
+  <rect x="240" y="676" width="284" height="34" rx="16" fill="#6E907A"/>
+  <path d="M214 650 Q230 618 270 628 L282 662 Q246 672 214 664 Z" fill="#F3E6D3"/>
+  <path d="M380 676 Q420 650 470 672 L474 708 Q426 700 382 712 Z" fill="#D9B6A0"/>
+
+  <!-- Poltrona e mesinha à direita -->
+  <rect x="1150" y="756" width="11" height="34" rx="3" fill="#6B513D"/>
+  <rect x="1330" y="756" width="11" height="34" rx="3" fill="#6B513D"/>
+  <path d="M1360 760 V585 Q1360 540 1312 540 Q1264 540 1264 585 V760 Z" fill="#C7A67B"/>
+  <rect x="1134" y="674" width="212" height="84" rx="22" fill="#D6B78C"/>
+  <rect x="1140" y="660" width="150" height="38" rx="18" fill="#DEC097"/>
+  <rect x="1136" y="640" width="184" height="36" rx="18" fill="#CDAD81"/>
+  <ellipse cx="1440" cy="700" rx="46" ry="10" fill="#A47B5B"/>
+  <rect x="1436" y="700" width="8" height="84" fill="#8E6A4E"/>
+  <ellipse cx="1440" cy="784" rx="26" ry="6" fill="#8E6A4E"/>
+  <path d="M1420 678 h36 v14 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 Z" fill="#FFFFFF" stroke="#D6CDBF" stroke-width="2"/>
+  <path d="M1456 682 q12 0 12 8 q0 8 -12 8" fill="none" stroke="#D6CDBF" stroke-width="3"/>
+
+  <!-- Plantas de interior -->
+  <rect x="1500" y="704" width="64" height="84" rx="8" fill="#E9E1D5"/>
+  <ellipse cx="1510" cy="650" rx="20" ry="44" fill="#5D8A63" transform="rotate(-25 1510 650)"/>
+  <ellipse cx="1556" cy="646" rx="20" ry="46" fill="#6E9B73" transform="rotate(22 1556 646)"/>
+  <ellipse cx="1532" cy="630" rx="16" ry="48" fill="#7FAA80"/>
+  <rect x="560" y="716" width="50" height="70" rx="6" fill="#E9E1D5"/>
+  <ellipse cx="572" cy="676" rx="14" ry="32" fill="#6E9B73" transform="rotate(-20 572 676)"/>
+  <ellipse cx="598" cy="674" rx="14" ry="34" fill="#5D8A63" transform="rotate(20 598 674)"/>
+</svg>

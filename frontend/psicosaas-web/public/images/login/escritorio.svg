@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: escritório do(a) psicólogo(a) — mesa com anotações, quadro Ψ e sofá. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EEF3F1"/>
+      <stop offset="1" stop-color="#E0E9E6"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D6C2A4"/>
+      <stop offset="1" stop-color="#C3AA87"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE9B8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#FFE9B8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="790" fill="url(#wall)"/>
+  <rect y="776" width="1600" height="16" fill="#CFD8D4"/>
+  <rect y="790" width="1600" height="210" fill="url(#floor)"/>
+  <g stroke="#B09676" stroke-opacity="0.35" stroke-width="2">
+    <line x1="0" y1="845" x2="1600" y2="845"/>
+    <line x1="0" y1="915" x2="1600" y2="915"/>
+  </g>
+
+  <!-- Quadro com o símbolo Ψ -->
+  <rect x="190" y="150" width="140" height="140" rx="2" fill="#FFFFFF" stroke="#C9B59A" stroke-width="7"/>
+  <g fill="none" stroke="#4F7A72" stroke-width="8" stroke-linecap="round">
+    <path d="M222 186 V204 Q222 244 260 244 Q298 244 298 204 V186"/>
+    <line x1="260" y1="178" x2="260" y2="268"/>
+    <line x1="242" y1="268" x2="278" y2="268"/>
+  </g>
+
+  <!-- Prateleira com livros -->
+  <rect x="80" y="380" width="380" height="12" rx="3" fill="#A47B5B"/>
+  <g>
+    <rect x="96" y="318" width="18" height="62" fill="#7F9E9B"/>
+    <rect x="116" y="326" width="22" height="54" fill="#D19473"/>
+    <rect x="140" y="312" width="16" height="68" fill="#5D7F95"/>
+    <rect x="158" y="330" width="20" height="50" fill="#E3C98F"/>
+    <rect x="186" y="336" width="54" height="44" rx="4" fill="#E9E1D5"/>
+    <rect x="370" y="340" width="40" height="40" rx="6" fill="#D9CDBD"/>
+    <ellipse cx="380" cy="326" rx="10" ry="22" fill="#6E9B73" transform="rotate(-22 380 326)"/>
+    <ellipse cx="402" cy="324" rx="10" ry="24" fill="#5D8A63" transform="rotate(20 402 324)"/>
+    <rect x="260" y="350" width="80" height="12" rx="2" fill="#8DAAA7"/>
+    <rect x="264" y="338" width="72" height="12" rx="2" fill="#D9B6A0"/>
+    <rect x="268" y="326" width="64" height="12" rx="2" fill="#5D7F95"/>
+  </g>
+
+  <!-- Cadeira atrás da mesa -->
+  <rect x="210" y="470" width="130" height="150" rx="26" fill="#4F6D7A"/>
+
+  <!-- Mesa de trabalho -->
+  <circle cx="420" cy="520" r="150" fill="url(#glow)"/>
+  <rect x="60" y="600" width="460" height="22" rx="4" fill="#A47B5B"/>
+  <rect x="76" y="622" width="150" height="168" rx="4" fill="#B48C6A"/>
+  <rect x="90" y="644" width="122" height="54" rx="3" fill="#C29C7A"/>
+  <rect x="90" y="712" width="122" height="54" rx="3" fill="#C29C7A"/>
+  <rect x="140" y="666" width="22" height="6" rx="3" fill="#7A5A42"/>
+  <rect x="140" y="734" width="22" height="6" rx="3" fill="#7A5A42"/>
+  <rect x="494" y="622" width="14" height="168" fill="#8E6A4E"/>
+  <!-- objetos sobre a mesa -->
+  <rect x="160" y="578" width="120" height="22" rx="2" fill="#FFFFFF" transform="rotate(-3 220 589)"/>
+  <g stroke="#C9D3DC" stroke-width="2">
+    <line x1="172" y1="586" x2="262" y2="582"/>
+    <line x1="172" y1="592" x2="250" y2="588"/>
+  </g>
+  <rect x="270" y="574" width="44" height="5" rx="2" fill="#4F6D8F" transform="rotate(-12 292 576)"/>
+  <rect x="96" y="560" width="30" height="40" rx="4" fill="#7F9E9B"/>
+  <rect x="100" y="544" width="4" height="18" fill="#D9776A"/>
+  <rect x="108" y="540" width="4" height="22" fill="#4F6D8F"/>
+  <rect x="116" y="546" width="4" height="16" fill="#E3C98F"/>
+  <rect x="330" y="584" width="74" height="16" rx="2" fill="#D19473"/>
+  <rect x="336" y="570" width="64" height="14" rx="2" fill="#8DAAA7"/>
+  <!-- luminária de mesa -->
+  <ellipse cx="450" cy="600" rx="26" ry="6" fill="#5E4C3D"/>
+  <line x1="450" y1="598" x2="430" y2="540" stroke="#5E4C3D" stroke-width="6" stroke-linecap="round"/>
+  <line x1="430" y1="540" x2="470" y2="510" stroke="#5E4C3D" stroke-width="6" stroke-linecap="round"/>
+  <path d="M452 504 L496 490 L500 530 Z" fill="#E8C98F"/>
+
+  <!-- Tapete -->
+  <ellipse cx="800" cy="884" rx="580" ry="80" fill="#C5D5CF"/>
+  <ellipse cx="800" cy="884" rx="540" ry="64" fill="none" stroke="#AFC3BB" stroke-width="3"/>
+
+  <!-- Sofá (paciente) -->
+  <rect x="1090" y="752" width="12" height="32" rx="3" fill="#6B513D"/>
+  <rect x="1430" y="752" width="12" height="32" rx="3" fill="#6B513D"/>
+  <rect x="1080" y="586" width="372" height="114" rx="28" fill="#C99A72"/>
+  <rect x="1102" y="600" width="160" height="86" rx="20" fill="#D4A881"/>
+  <rect x="1272" y="600" width="158" height="86" rx="20" fill="#D4A881"/>
+  <rect x="1080" y="672" width="372" height="84" rx="22" fill="#BE8F68"/>
+  <rect x="1100" y="660" width="168" height="36" rx="14" fill="#D1A47D"/>
+  <rect x="1276" y="660" width="156" height="36" rx="14" fill="#D1A47D"/>
+  <rect x="1058" y="620" width="52" height="140" rx="24" fill="#B48560"/>
+  <rect x="1422" y="620" width="52" height="140" rx="24" fill="#B48560"/>
+  <rect x="1300" y="610" width="66" height="56" rx="14" fill="#7F9E9B" transform="rotate(-10 1333 638)"/>
+  <rect x="1428" y="596" width="40" height="22" rx="3" fill="#CFE2EA"/>
+  <path d="M1440 596 Q1448 578 1456 596 Z" fill="#FFFFFF"/>
+
+  <!-- Janela pequena acima do sofá -->
+  <rect x="1150" y="200" width="230" height="250" rx="3" fill="#FBFBF8"/>
+  <rect x="1164" y="214" width="202" height="222" fill="#DCEBF2"/>
+  <path d="M1164 380 Q1230 340 1300 368 T1366 356 V436 H1164 Z" fill="#C9DDC2"/>
+  <rect x="1261" y="214" width="8" height="222" fill="#FBFBF8"/>
+  <rect x="1140" y="446" width="250" height="12" rx="2" fill="#F2EFE8"/>
+
+  <!-- Estante alta no canto -->
+  <rect x="1500" y="300" width="100" height="490" fill="#B08A68"/>
+  <rect x="1512" y="312" width="88" height="466" fill="#C9A684"/>
+  <g fill="#B08A68">
+    <rect x="1512" y="420" width="88" height="8"/>
+    <rect x="1512" y="530" width="88" height="8"/>
+    <rect x="1512" y="640" width="88" height="8"/>
+  </g>
+  <rect x="1522" y="360" width="16" height="60" fill="#5D7F95"/>
+  <rect x="1540" y="370" width="14" height="50" fill="#E3C98F"/>
+  <rect x="1556" y="356" width="18" height="64" fill="#D19473"/>
+  <rect x="1522" y="476" width="20" height="54" fill="#8DAAA7"/>
+  <rect x="1544" y="468" width="14" height="62" fill="#6E5A48"/>
+  <circle cx="1556" cy="610" r="22" fill="#9DB5A6"/>
+  <rect x="1522" y="690" width="60" height="40" rx="4" fill="#E2D3BE"/>
+</svg>

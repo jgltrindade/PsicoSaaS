@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: sessão ao entardecer (luz de abajur, chá e pôr do sol na janela). -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ECE4EE"/>
+      <stop offset="1" stop-color="#DDD3E1"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BCA083"/>
+      <stop offset="1" stop-color="#A88B6E"/>
+    </linearGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9A6CF"/>
+      <stop offset="0.55" stop-color="#F0B9A6"/>
+      <stop offset="1" stop-color="#F8D9A8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD98F" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFD98F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="790" fill="url(#wall)"/>
+  <rect y="776" width="1600" height="16" fill="#CDBFCF"/>
+  <rect y="790" width="1600" height="210" fill="url(#floor)"/>
+  <g stroke="#957A5F" stroke-opacity="0.4" stroke-width="2">
+    <line x1="0" y1="850" x2="1600" y2="850"/>
+    <line x1="0" y1="920" x2="1600" y2="920"/>
+  </g>
+
+  <!-- Brilho do abajur -->
+  <circle cx="190" cy="520" r="260" fill="url(#glow)"/>
+
+  <!-- Quadro com lua -->
+  <rect x="160" y="190" width="170" height="130" rx="2" fill="#3F4A6B" stroke="#F6F1EA" stroke-width="8"/>
+  <circle cx="270" cy="236" r="22" fill="#F6E7B8"/>
+  <circle cx="281" cy="230" r="20" fill="#3F4A6B"/>
+  <circle cx="200" cy="230" r="3" fill="#F6E7B8"/>
+  <circle cx="226" cy="270" r="2" fill="#F6E7B8"/>
+  <circle cx="300" cy="290" r="2.5" fill="#F6E7B8"/>
+
+  <!-- Mesinha com abajur e xícara de chá -->
+  <rect x="120" y="640" width="150" height="14" rx="4" fill="#8E6A4E"/>
+  <rect x="134" y="654" width="10" height="132" fill="#7A5A42"/>
+  <rect x="246" y="654" width="10" height="132" fill="#7A5A42"/>
+  <rect x="134" y="720" width="122" height="8" fill="#7A5A42"/>
+  <rect x="182" y="560" width="8" height="80" fill="#6E5A48"/>
+  <ellipse cx="186" cy="640" rx="26" ry="6" fill="#5E4C3D"/>
+  <path d="M146 560 H226 L210 500 H162 Z" fill="#F6DFB4" stroke="#E8C88C" stroke-width="2"/>
+  <path d="M222 618 h30 v14 a8 8 0 0 1 -8 8 h-14 a8 8 0 0 1 -8 -8 Z" fill="#FFFFFF"/>
+  <path d="M252 622 q10 0 10 7 q0 7 -10 7" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <ellipse cx="237" cy="640" rx="22" ry="4" fill="#E9E1D5"/>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round">
+    <path d="M230 610 q-6 -10 0 -18 q6 -8 0 -18"/>
+    <path d="M244 610 q-6 -10 0 -18 q6 -8 0 -18"/>
+  </g>
+
+  <!-- Poltrona azul (profissional) -->
+  <rect x="300" y="756" width="11" height="34" rx="3" fill="#5E4C3D"/>
+  <rect x="490" y="756" width="11" height="34" rx="3" fill="#5E4C3D"/>
+  <rect x="280" y="556" width="110" height="206" rx="32" fill="#4E6185"/>
+  <rect x="296" y="672" width="222" height="86" rx="24" fill="#5B6F92"/>
+  <rect x="352" y="656" width="160" height="42" rx="18" fill="#6A7EA0"/>
+  <rect x="320" y="636" width="200" height="38" rx="19" fill="#536789"/>
+  <path d="M300 600 Q340 590 360 640 L340 700 Q300 690 292 660 Z" fill="#D9B6A0"/>
+
+  <!-- Janela com pôr do sol e cidade -->
+  <rect x="1270" y="140" width="280" height="430" rx="3" fill="#F6F1EA"/>
+  <rect x="1286" y="156" width="248" height="398" fill="url(#dusk)"/>
+  <circle cx="1440" cy="440" r="40" fill="#FBE3B0"/>
+  <g fill="#8C7AA6" fill-opacity="0.85">
+    <rect x="1286" y="440" width="40" height="114"/>
+    <rect x="1330" y="410" width="34" height="144"/>
+    <rect x="1368" y="460" width="46" height="94"/>
+    <rect x="1470" y="420" width="30" height="134"/>
+    <rect x="1504" y="470" width="30" height="84"/>
+  </g>
+  <g fill="#FBE3B0">
+    <rect x="1340" y="430" width="6" height="8"/>
+    <rect x="1350" y="456" width="6" height="8"/>
+    <rect x="1478" y="444" width="6" height="8"/>
+    <rect x="1296" y="470" width="6" height="8"/>
+  </g>
+  <rect x="1406" y="156" width="8" height="398" fill="#F6F1EA"/>
+  <rect x="1258" y="566" width="304" height="14" rx="2" fill="#EDE5DA"/>
+  <path d="M1250 124 H1300 V600 Q1275 608 1250 600 Z" fill="#B57F74" fill-opacity="0.85"/>
+  <path d="M1520 124 H1570 V600 Q1545 608 1520 600 Z" fill="#B57F74" fill-opacity="0.85"/>
+  <rect x="1236" y="118" width="350" height="7" rx="3" fill="#7A5A42"/>
+
+  <!-- Sofá rosado (paciente) -->
+  <rect x="1090" y="752" width="12" height="32" rx="3" fill="#5E4C3D"/>
+  <rect x="1440" y="752" width="12" height="32" rx="3" fill="#5E4C3D"/>
+  <rect x="1080" y="600" width="382" height="100" rx="28" fill="#A86F65"/>
+  <rect x="1080" y="672" width="382" height="84" rx="22" fill="#9C655B"/>
+  <rect x="1100" y="660" width="172" height="36" rx="14" fill="#B57F74"/>
+  <rect x="1280" y="660" width="162" height="36" rx="14" fill="#B57F74"/>
+  <rect x="1058" y="630" width="52" height="130" rx="24" fill="#94605A"/>
+  <rect x="1432" y="630" width="52" height="130" rx="24" fill="#94605A"/>
+  <rect x="1130" y="612" width="70" height="56" rx="14" fill="#E8D0A8" transform="rotate(-8 1165 640)"/>
+  <path d="M1330 640 Q1390 620 1440 650 L1436 740 Q1380 720 1328 732 Z" fill="#6E7FA0"/>
+  <rect x="1438" y="606" width="40" height="22" rx="3" fill="#CFE2EA"/>
+  <path d="M1450 606 Q1458 588 1466 606 Z" fill="#FFFFFF"/>
+
+  <!-- Tapete -->
+  <ellipse cx="800" cy="884" rx="580" ry="80" fill="#C9BBD0"/>
+  <ellipse cx="800" cy="884" rx="540" ry="64" fill="none" stroke="#B6A6BF" stroke-width="3"/>
+
+  <!-- Planta -->
+  <rect x="560" y="712" width="54" height="74" rx="6" fill="#E9E1D5"/>
+  <ellipse cx="574" cy="668" rx="15" ry="36" fill="#5D7F6A" transform="rotate(-22 574 668)"/>
+  <ellipse cx="602" cy="664" rx="15" ry="38" fill="#4F735D" transform="rotate(20 602 664)"/>
+</svg>

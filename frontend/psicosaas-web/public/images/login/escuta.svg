@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Ilustração original do PsicoSaaS: escuta — duas poltronas frente a frente, estante e janela em arco. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5F0E8"/>
+      <stop offset="1" stop-color="#EAE2D6"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CFB99C"/>
+      <stop offset="1" stop-color="#BDA383"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D7E8F0"/>
+      <stop offset="1" stop-color="#F3F7F1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="790" fill="url(#wall)"/>
+  <rect y="776" width="1600" height="16" fill="#D8CBB8"/>
+  <rect y="790" width="1600" height="210" fill="url(#floor)"/>
+  <g stroke="#AE9372" stroke-opacity="0.35" stroke-width="2">
+    <line x1="0" y1="850" x2="1600" y2="850"/>
+    <line x1="0" y1="920" x2="1600" y2="920"/>
+  </g>
+
+  <!-- Estante de livros -->
+  <rect x="60" y="250" width="250" height="540" rx="4" fill="#B08A68"/>
+  <rect x="74" y="264" width="222" height="512" fill="#C9A684"/>
+  <g fill="#B08A68">
+    <rect x="74" y="360" width="222" height="10"/>
+    <rect x="74" y="462" width="222" height="10"/>
+    <rect x="74" y="564" width="222" height="10"/>
+    <rect x="74" y="666" width="222" height="10"/>
+  </g>
+  <g>
+    <rect x="86" y="300" width="18" height="60" fill="#7F9E9B"/>
+    <rect x="106" y="292" width="14" height="68" fill="#D9B6A0"/>
+    <rect x="122" y="306" width="20" height="54" fill="#5D7F95"/>
+    <rect x="144" y="296" width="12" height="64" fill="#E3C98F"/>
+    <rect x="212" y="318" width="60" height="42" rx="18" fill="#E9E1D5"/>
+    <rect x="88" y="404" width="16" height="58" fill="#C1825F"/>
+    <rect x="106" y="398" width="22" height="64" fill="#8DAAA7"/>
+    <rect x="130" y="410" width="14" height="52" fill="#E3C98F"/>
+    <rect x="146" y="402" width="18" height="60" fill="#6E5A48"/>
+    <rect x="166" y="414" width="12" height="48" fill="#D9B6A0"/>
+    <circle cx="250" cy="438" r="22" fill="#9DB5A6"/>
+    <rect x="90" y="508" width="70" height="56" rx="4" fill="#F4F0E7"/>
+    <rect x="180" y="500" width="16" height="64" fill="#5D7F95"/>
+    <rect x="198" y="512" width="20" height="52" fill="#D19473"/>
+    <rect x="220" y="504" width="14" height="60" fill="#7F9E9B"/>
+    <rect x="92" y="612" width="20" height="54" fill="#E3C98F"/>
+    <rect x="114" y="604" width="16" height="62" fill="#8DAAA7"/>
+    <rect x="132" y="616" width="22" height="50" fill="#C1825F"/>
+    <rect x="200" y="620" width="74" height="46" rx="6" fill="#D2C4B0"/>
+    <rect x="96" y="714" width="80" height="52" rx="4" fill="#E2D3BE"/>
+    <rect x="200" y="706" width="18" height="60" fill="#6E5A48"/>
+    <rect x="220" y="716" width="16" height="50" fill="#9DB5A6"/>
+  </g>
+  <!-- planta sobre a estante -->
+  <rect x="160" y="210" width="44" height="40" rx="6" fill="#E9E1D5"/>
+  <ellipse cx="170" cy="196" rx="12" ry="24" fill="#6E9B73" transform="rotate(-25 170 196)"/>
+  <ellipse cx="194" cy="192" rx="12" ry="26" fill="#7FAA80" transform="rotate(22 194 192)"/>
+  <ellipse cx="182" cy="182" rx="10" ry="26" fill="#5D8A63"/>
+
+  <!-- Relógio -->
+  <circle cx="440" cy="220" r="36" fill="#FFFFFF" stroke="#B08A68" stroke-width="6"/>
+  <line x1="440" y1="220" x2="440" y2="196" stroke="#5E4C3D" stroke-width="4" stroke-linecap="round"/>
+  <line x1="440" y1="220" x2="458" y2="230" stroke="#5E4C3D" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Tapete -->
+  <ellipse cx="800" cy="880" rx="600" ry="84" fill="#D8B4A0"/>
+  <ellipse cx="800" cy="880" rx="556" ry="68" fill="none" stroke="#C59B85" stroke-width="3" stroke-dasharray="14 10"/>
+
+  <!-- Poltrona esquerda (profissional), voltada para a direita -->
+  <rect x="318" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <rect x="500" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <path d="M300 760 V580 Q300 530 350 530 Q398 530 398 580 V760 Z" fill="#C99540"/>
+  <rect x="314" y="672" width="214" height="86" rx="22" fill="#DDAF5E"/>
+  <rect x="372" y="658" width="150" height="40" rx="18" fill="#E5BC70"/>
+  <rect x="340" y="638" width="186" height="38" rx="19" fill="#D3A24E"/>
+  <rect x="470" y="618" width="46" height="14" rx="2" fill="#FFFFFF" transform="rotate(-5 493 625)"/>
+
+  <!-- Poltrona direita (paciente), voltada para a esquerda -->
+  <rect x="1090" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <rect x="1272" y="756" width="11" height="34" rx="3" fill="#7A5A42"/>
+  <path d="M1300 760 V580 Q1300 530 1250 530 Q1202 530 1202 580 V760 Z" fill="#7F9A80"/>
+  <rect x="1072" y="672" width="214" height="86" rx="22" fill="#91AC92"/>
+  <rect x="1078" y="658" width="150" height="40" rx="18" fill="#9DB79E"/>
+  <rect x="1074" y="638" width="186" height="38" rx="19" fill="#86A187"/>
+  <rect x="1120" y="604" width="62" height="50" rx="12" fill="#EBD3B3" transform="rotate(8 1151 629)"/>
+
+  <!-- Mesinha com lenços e água -->
+  <ellipse cx="1376" cy="694" rx="50" ry="10" fill="#A47B5B"/>
+  <rect x="1372" y="694" width="8" height="90" fill="#8E6A4E"/>
+  <ellipse cx="1376" cy="784" rx="28" ry="6" fill="#8E6A4E"/>
+  <rect x="1346" y="668" width="44" height="24" rx="3" fill="#CFE2EA"/>
+  <path d="M1358 668 Q1366 650 1376 668 Z" fill="#FFFFFF"/>
+  <rect x="1398" y="664" width="14" height="28" rx="3" fill="#DDEEF3" stroke="#C3DCE4" stroke-width="2"/>
+
+  <!-- Janela em arco -->
+  <path d="M1440 600 V250 A90 90 0 0 1 1620 250 V600 Z" fill="#FBFBF8"/>
+  <path d="M1456 586 V252 A74 74 0 0 1 1604 252 V586 Z" fill="url(#sky)"/>
+  <path d="M1456 520 Q1510 480 1560 500 T1604 488 V586 H1456 Z" fill="#C9DDC2"/>
+  <circle cx="1490" cy="480" r="30" fill="#AFCBA6"/>
+  <rect x="1526" y="176" width="8" height="410" fill="#FBFBF8"/>
+  <rect x="1456" y="380" width="148" height="8" fill="#FBFBF8"/>
+  <rect x="1428" y="596" width="196" height="12" rx="2" fill="#F2EFE8"/>
+
+  <!-- Vaso de chão -->
+  <rect x="1470" y="700" width="70" height="88" rx="8" fill="#D9CDBD"/>
+  <path d="M1505 700 C1500 660 1480 640 1462 628" stroke="#5D8A63" stroke-width="4" fill="none"/>
+  <path d="M1505 700 C1512 662 1530 646 1550 636" stroke="#5D8A63" stroke-width="4" fill="none"/>
+  <ellipse cx="1462" cy="628" rx="18" ry="32" fill="#6E9B73" transform="rotate(-40 1462 628)"/>
+  <ellipse cx="1550" cy="636" rx="18" ry="32" fill="#7FAA80" transform="rotate(40 1550 636)"/>
+  <ellipse cx="1506" cy="640" rx="16" ry="34" fill="#5D8A63"/>
+</svg>
