@@ -6,12 +6,14 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { forkJoin } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
+import { formatDateKey, dateKeyOf } from '../../core/time/sao-paulo-time';
 import { formatRoles } from '../../shared/labels';
-import { MemberDialogComponent, MemberDialogData } from './member-dialog.component';
-import { TeamMember, TeamService } from './team.service';
+import { MemberDialogComponent, MemberDialogData, MemberDialogResult } from './member-dialog.component';
+import { Invitation, TeamMember, TeamService } from './team.service';
 
 @Component({
   selector: 'app-team-page',
@@ -22,7 +24,7 @@ import { TeamMember, TeamService } from './team.service';
         <h1 class="page-header__title">Equipe</h1>
         <p class="page-header__subtitle">Membros, papéis e acesso à organização.</p>
       </div>
-      <button mat-flat-button type="button" (click)="openDialog()"><mat-icon>person_add</mat-icon> Adicionar membro</button>
+      <button mat-flat-button type="button" (click)="openDialog()"><mat-icon>person_add</mat-icon> Convidar membro</button>
     </header>
 
     @if (errorMessage(); as message) {
@@ -81,6 +83,33 @@ import { TeamMember, TeamService } from './team.service';
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
     </div>
+
+    @if (invitations().length > 0) {
+      <section class="invitations" aria-labelledby="invitations-title">
+        <h2 id="invitations-title" class="invitations__title">Convites aguardando aceite</h2>
+        <ul class="invitations__list" data-testid="invitations">
+          @for (invitation of invitations(); track invitation.id) {
+            <li class="invitations__item">
+              <div>
+                <strong>{{ invitation.fullName }}</strong> · {{ invitation.email }}
+                <div class="muted">
+                  {{ rolesOf(invitation) }} ·
+                  @if (invitation.status === 'Expired') {
+                    <span class="status-badge status-badge--inactive">Expirado</span>
+                  } @else {
+                    válido até {{ expiry(invitation) }}
+                  }
+                </div>
+              </div>
+              <button mat-button type="button" (click)="revoke(invitation)" [attr.aria-label]="'Cancelar convite de ' + invitation.email">
+                Cancelar convite
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="muted">Para reenviar, convide o mesmo e-mail de novo: o link anterior deixa de valer.</p>
+      </section>
+    }
   `,
   styles: `
     .table-container {
@@ -97,6 +126,27 @@ import { TeamMember, TeamService } from './team.service';
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
+    .invitations {
+      margin-top: 24px;
+    }
+    .invitations__title {
+      margin: 0 0 8px;
+      font: var(--mat-sys-title-medium);
+    }
+    .invitations__list {
+      list-style: none;
+      margin: 0 0 8px;
+      padding: 0;
+    }
+    .invitations__item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -108,6 +158,7 @@ export class TeamPage implements OnInit {
 
   protected readonly columns = ['fullName', 'email', 'roles', 'status', 'actions'];
   protected readonly members = signal<TeamMember[]>([]);
+  protected readonly invitations = signal<Invitation[]>([]);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
   private readonly canGrantOwner = computed(() => this.auth.hasAnyRole('Owner'));
@@ -116,18 +167,32 @@ export class TeamPage implements OnInit {
     this.load();
   }
 
-  protected rolesOf(member: TeamMember): string {
-    return formatRoles(member.roles);
+  protected rolesOf(item: { roles: TeamMember['roles'] }): string {
+    return formatRoles(item.roles);
+  }
+
+  protected expiry(invitation: Invitation): string {
+    return formatDateKey(dateKeyOf(invitation.expiresAtUtc), { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  protected revoke(invitation: Invitation): void {
+    this.team.revokeInvitation(invitation.id).subscribe({
+      next: () => {
+        this.snackBar.open('Convite cancelado. O link deixou de valer.', 'Fechar', { duration: 4000 });
+        this.load();
+      },
+      error: (error: unknown) => this.snackBar.open(toApiError(error).userMessage, 'Fechar', { duration: 6000 }),
+    });
   }
 
   protected openDialog(member?: TeamMember): void {
     const data: MemberDialogData = { member, canGrantOwner: this.canGrantOwner() };
     this.dialog
-      .open<MemberDialogComponent, MemberDialogData, TeamMember>(MemberDialogComponent, { data, autoFocus: 'first-tabbable' })
+      .open<MemberDialogComponent, MemberDialogData, MemberDialogResult>(MemberDialogComponent, { data, autoFocus: 'first-tabbable' })
       .afterClosed()
       .subscribe((saved) => {
         if (saved) {
-          this.snackBar.open(member ? 'Papéis atualizados.' : `${saved.fullName} adicionado(a) à equipe.`, 'Fechar', { duration: 4000 });
+          this.snackBar.open(member ? 'Papéis atualizados.' : `Convite enviado para ${saved.fullName}. A pessoa entra na equipe ao aceitar.`, 'Fechar', { duration: 5000 });
           this.load();
         }
       });
@@ -145,9 +210,10 @@ export class TeamPage implements OnInit {
 
   private load(): void {
     this.loading.set(true);
-    this.team.list().subscribe({
-      next: (members) => {
+    forkJoin({ members: this.team.list(), invitations: this.team.listInvitations() }).subscribe({
+      next: ({ members, invitations }) => {
         this.members.set(members);
+        this.invitations.set(invitations);
         this.loading.set(false);
       },
       error: (error: unknown) => {

@@ -41,7 +41,7 @@ src/
   PsicoSaaS.Api/             controllers, autenticação HTTP, tratamento de erros, OpenAPI
 tests/PsicoSaaS.Tests/       testes unitários e de integração
 frontend/psicosaas-web/      aplicação Angular
-scripts/                     utilitários de configuração local
+scripts/                     configuração local, backup e restauração dos dados
 docs/                        especificação, plano e decisões
 ```
 
@@ -159,10 +159,19 @@ próprio psicólogo (sem conteúdo) e, para proprietário(a), administração e 
 Em **Configurações**, proprietário(a) e administração cadastram unidades (nome e endereço). Ao agendar, a
 unidade é opcional; unidades desativadas não aparecem para novas consultas, mas continuam nas antigas.
 
+### Equipe e convites
+
+Em **Equipe**, proprietário(a) e administração usam **Convidar membro** (nome, e-mail e papéis). Ninguém é
+adicionado diretamente: a pessoa recebe um link (na caixa de saída local, em Development) e só entra na
+organização ao aceitar — criando a própria senha ou, se já usa o PsicoSaaS, confirmando a senha dela. O gestor
+não descobre se o e-mail já tinha conta nem vê dados de outras organizações. Convites valem 7 dias, aparecem
+em "Convites aguardando aceite" e podem ser cancelados; convidar o mesmo e-mail de novo invalida o link anterior.
+Detalhes em [ADR-018](docs/architecture-decisions.md).
+
 ### Recuperação de senha (simulada)
 
 Na tela de login, "Esqueci minha senha" pede o e-mail. **Nenhum e-mail é enviado**: em Development, a
-mensagem com o link fica em `src/PsicoSaaS.Api/App_Data/DevOutbox/` (um `.txt` por pedido, fora do Git).
+mensagem com o link fica em `%LOCALAPPDATA%\PsicoSaaS\DevOutbox\` (um `.txt` por mensagem, fora do repositório).
 Abra o link no navegador, defina a nova senha (todas as sessões abertas são encerradas) e entre de novo.
 O link vale 60 minutos e só pode ser usado uma vez. Detalhes em [ADR-017](docs/architecture-decisions.md).
 
@@ -220,7 +229,7 @@ registro clínico e a área de áudio:
   para o MySQL.
 - **Áudio:** gravação pelo navegador (MediaRecorder) ou envio de arquivo (WebM, OGG, MP3, M4A/MP4, WAV,
   até 25 MB), liberados só após confirmar a ciência/autorização do paciente. Os bytes são criptografados
-  e gravados em `src/PsicoSaaS.Api/App_Data/EncryptedAudio/{GUID}.bin` (fora do Git); a reprodução passa
+  e gravados em `%LOCALAPPDATA%\PsicoSaaS\EncryptedAudio\{GUID}.bin` (fora do repositório); a reprodução passa
   sempre pela API autenticada.
 - **Acesso:** apenas psicólogos vinculados ao paciente. Proprietário(a), administração, recepção e
   financeiro recebem acesso negado, mesmo sendo administradores. Leituras são auditadas.
@@ -233,6 +242,46 @@ SELECT Status, LEFT(ContentProtected, 40) FROM psicosaas.ClinicalRecords;
 ```
 
 Detalhes em [ADR-009, ADR-011 e ADR-012](docs/architecture-decisions.md).
+
+## Dados locais, backup e restauração
+
+Tudo o que não está no MySQL fica **fora do repositório**, em `%LOCALAPPDATA%\PsicoSaaS\` (configurável em
+`LocalData:RootPath`, sempre caminho absoluto):
+
+| Pasta | Conteúdo |
+|---|---|
+| `DataProtection-Keys\` | key ring do Data Protection (chaves cifradas por DPAPI do seu usuário Windows) |
+| `EncryptedAudio\` | áudios criptografados |
+| `DevOutbox\` | e-mails simulados (convites, redefinição de senha) |
+
+Prontuários e áudios **só abrem com as chaves do mesmo key ring**: guarde banco, chaves e áudios juntos.
+Na primeira execução após a atualização, a API copia as chaves da pasta antiga do ASP.NET
+(`%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`) e move os arquivos de `src/PsicoSaaS.Api/App_Data` para cá,
+sem sobrescrever nada.
+
+Backup completo (banco + chaves + áudios, com SHA-256 de cada arquivo; pasta acessível só ao seu usuário;
+destino padrão `%USERPROFILE%\PsicoSaaS-Backups`):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/backup-local-data.ps1
+```
+
+Ensaio de restauração sem tocar nos dados reais (banco de testes + pasta temporária, com verificação ao final):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/restore-local-data.ps1 -BackupPath <pasta-do-backup> -ConnectionStringName TestConnection -DataRoot C:\Temp\psicosaas-restore -Force
+```
+
+Conferir se todo o conteúdo protegido abre com as chaves e pastas atuais (exibe só contagens; código de saída 2 se
+algo não abrir):
+
+```bash
+dotnet run --project src/PsicoSaaS.Api -- --verify-protected-data
+```
+
+O backup só é restaurável pelo **mesmo usuário Windows** (DPAPI). Restaurar sobre os dados em uso exige a API
+parada e `-Force` (os arquivos atuais são preservados em `_antes-da-restauracao-*`). Detalhes em
+[docs/seguranca-local.md](docs/seguranca-local.md) e [ADR-019](docs/architecture-decisions.md).
 
 ## Testes
 
@@ -265,10 +314,10 @@ Resumo abaixo; detalhes e como verificar cada item em [docs/seguranca-local.md](
   No banco fica apenas o hash SHA-256 do refresh token.
 - Multi-tenancy: a organização ativa vem do token e é revalidada no banco a cada requisição;
   filtros globais do EF Core e validação em `SaveChanges` impedem leitura/escrita fora dela.
-- As chaves do Data Protection ficam em `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`,
+- As chaves do Data Protection ficam em `%LOCALAPPDATA%\PsicoSaaS\DataProtection-Keys`,
   protegidas por DPAPI e vinculadas ao usuário Windows que executa a API. Trocar de usuário ou
-  de computador, ou apagar essa pasta, impede a leitura dos dados criptografados (registros
-  clínicos e áudios). Data Protection protege os dados em repouso, mas não contra quem controla o
+  de computador, ou apagar essa pasta sem backup, impede a leitura dos dados criptografados (registros
+  clínicos e áudios) — faça backups com `scripts/backup-local-data.ps1`. Data Protection protege os dados em repouso, mas não contra quem controla o
   computador ou o processo em execução.
 - Nome, telefone e e-mail de pacientes ficarão em texto simples para permitir busca e WhatsApp;
   são protegidos por autorização, não por criptografia.

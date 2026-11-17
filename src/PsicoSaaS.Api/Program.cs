@@ -2,11 +2,14 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using PsicoSaaS.Api.Auth;
 using PsicoSaaS.Api.Extensions;
+using PsicoSaaS.Api.Maintenance;
 using PsicoSaaS.Api.Middleware;
 using PsicoSaaS.Infrastructure;
+using PsicoSaaS.Infrastructure.LocalData;
 using PsicoSaaS.Infrastructure.Seeding;
 
-var builder = WebApplication.CreateBuilder(args);
+var verifyProtectedData = args.Contains(ProtectedDataCommand.Switch);
+var builder = WebApplication.CreateBuilder(args.Where(a => a != ProtectedDataCommand.Switch).ToArray());
 
 builder.Services
     .AddControllers()
@@ -35,6 +38,17 @@ builder.Services.AddApiAuthentication();
 builder.Services.AddApiRateLimiting(builder.Configuration);
 
 var app = builder.Build();
+
+// Antes de qualquer uso do Data Protection: traz chaves/áudios de locais antigos (idempotente).
+if (app.Configuration.GetValue("LocalData:MigrateLegacyData", true))
+{
+    app.Services.GetRequiredService<LegacyLocalDataMigrator>().Migrate(LegacyLocalDataLocations.Default(app.Environment.ContentRootPath));
+}
+
+if (verifyProtectedData)
+{
+    return await ProtectedDataCommand.RunAsync(app.Services, Console.Out);
+}
 
 app.UseExceptionHandler();
 
@@ -70,3 +84,4 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Seed:Enabled"
 }
 
 await app.RunAsync();
+return 0;

@@ -18,7 +18,8 @@ como verificar cada controle. Decisões detalhadas estão em
 | Script SQL com a senha do usuário da aplicação | `.local/` | ignorado pelo Git |
 
 O `.gitignore` exclui `bin/`, `obj/`, `node_modules/`, `App_Data/`, `.local/`, `.env` e similares.
-`appsettings*.json` não contém segredos.
+`appsettings*.json` não contém segredos. Dados da aplicação (chaves, áudios, caixa de saída) **não ficam no
+repositório**: ficam em `%LOCALAPPDATA%\PsicoSaaS\` (ver seção 6).
 
 ## 2. Autenticação e sessão
 
@@ -34,12 +35,22 @@ O `.gitignore` exclui `bin/`, `obj/`, `node_modules/`, `App_Data/`, `.local/`, `
 ### Recuperação de senha (simulada)
 
 - Não há envio de e-mail. Em **Development**, o link é gravado em
-  `src/PsicoSaaS.Api/App_Data/DevOutbox/*.txt` (ignorado pelo Git). Em qualquer outro ambiente, nada é
-  entregue, mesmo que `PasswordReset:Delivery` esteja configurado.
+  `%LOCALAPPDATA%\PsicoSaaS\DevOutbox\*.txt`. Em qualquer outro ambiente, nada é entregue, mesmo que
+  `Email:Delivery` esteja configurado.
 - `POST /api/auth/forgot-password` responde **202** para qualquer e-mail (não revela contas cadastradas).
 - O token não aparece em respostas nem em logs; vale 60 minutos e é de uso único.
 - Ao redefinir, **todas as sessões** do usuário são encerradas (refresh tokens revogados).
 - Os arquivos da caixa de saída contêm links válidos até expirarem: apague a pasta quando quiser.
+
+### Convites de membros
+
+- Ninguém é adicionado a uma organização sem aceitar: o gestor envia um convite (token de 256 bits, guardado
+  só como hash SHA-256, válido por 7 dias e de uso único) e a pessoa aceita pelo link.
+- A resposta ao gestor é idêntica exista ou não uma conta com o e-mail; o nome mostrado é o digitado por ele.
+- Conta existente só aceita com a **própria senha** (tentativas erradas contam para o bloqueio); a senha nunca
+  é alterada pelo convite. Conta nova é criada pela própria pessoa.
+- Limitação local: com a caixa de saída simulada, quem tem acesso ao computador pode ler os links. Isso só
+  permite criar contas novas (a pessoa ainda não existe); contas existentes continuam exigindo a senha.
 
 ## 3. Isolamento entre organizações (multi-tenancy)
 
@@ -64,33 +75,61 @@ O `.gitignore` exclui `bin/`, `obj/`, `node_modules/`, `App_Data/`, `.local/`, `
 - Texto do prontuário, adendos e suas justificativas, e bytes de áudio são criptografados com
   **ASP.NET Core Data Protection** antes de chegar ao MySQL ou ao disco (purposes
   `PsicoSaaS.ClinicalText.v1` e `PsicoSaaS.AudioFile.v1`).
-- O key ring fica em `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`, com as chaves cifradas por **Windows
-  DPAPI** e vinculadas ao usuário Windows que executa a API (`SetApplicationName("PsicoSaaS")`).
-- Áudios em `src/PsicoSaaS.Api/App_Data/EncryptedAudio/{GUID}.bin`; reprodução sempre pela API autenticada,
+- O key ring fica em `%LOCALAPPDATA%\PsicoSaaS\DataProtection-Keys` (pasta própria, não a pasta do ASP.NET
+  compartilhada com outros apps), com as chaves cifradas por **Windows DPAPI** e vinculadas ao usuário Windows
+  que executa a API (`SetApplicationName("PsicoSaaS")`).
+- Áudios em `%LOCALAPPDATA%\PsicoSaaS\EncryptedAudio\{GUID}.bin` (fora do repositório: um `git clean` não os
+  apaga); reprodução sempre pela API autenticada,
   com `Cache-Control: no-store`.
 - Leituras e alterações clínicas são auditadas **sem** conteúdo.
 
 ### Consequências importantes
 
-- Trocar de usuário Windows, de computador, ou apagar a pasta de chaves torna os dados clínicos
-  **ilegíveis** (a API responde com erro genérico, sem conteúdo parcial). Faça backup do key ring junto com o
-  banco e a pasta de áudio se quiser preservar os dados.
+- Trocar de usuário Windows, de computador, ou apagar a pasta de chaves sem backup torna os dados clínicos
+  **ilegíveis** (a API responde com erro genérico, sem conteúdo parcial). Use o backup da seção 6.
 - Data Protection protege dados em repouso; não protege contra quem controla o computador, o usuário
   Windows ou o processo da API em execução.
 - Nome, telefone e e-mail de pacientes ficam em texto simples (necessários para busca e WhatsApp); são
   protegidos por autorização, não por criptografia.
 
-## 6. Como verificar
+## 6. Dados locais, backup e restauração
+
+| Item | Local padrão | No backup |
+|---|---|---|
+| Banco | MySQL `psicosaas` | `database.sql` (mysqldump, transação única) |
+| Key ring | `%LOCALAPPDATA%\PsicoSaaS\DataProtection-Keys` | `DataProtection-Keys\` |
+| Áudios | `%LOCALAPPDATA%\PsicoSaaS\EncryptedAudio` | `EncryptedAudio\` |
+| E-mails simulados | `%LOCALAPPDATA%\PsicoSaaS\DevOutbox` | não (links temporários) |
+
+- `scripts/backup-local-data.ps1`: gera `psicosaas-AAAAMMDD-HHMMSS\` com os três itens e `manifest.json`
+  (SHA-256 de cada arquivo, usuário Windows de origem). A pasta recebe permissão só para o usuário atual. A senha
+  do MySQL é lida dos User Secrets e passada ao `mysqldump` por arquivo de opções temporário (nunca na linha de
+  comando nem no console).
+- `scripts/restore-local-data.ps1`: confere os SHA-256, recusa sobrescrever dados sem `-Force` (e, com `-Force`,
+  move os arquivos atuais para `_antes-da-restauracao-*`), importa o banco, copia chaves e áudios e roda
+  `--verify-protected-data` contra o resultado.
+- `dotnet run --project src/PsicoSaaS.Api -- --verify-protected-data`: abre todos os registros, adendos e áudios
+  com as chaves/pastas configuradas e informa apenas contagens (saída 0 = íntegro, 2 = falha).
+- **Limite da DPAPI:** o backup só é restaurável pelo mesmo usuário Windows (as chaves estão cifradas para ele).
+  Para levar os dados a outra máquina/usuário seria preciso proteger o key ring com certificado
+  (`ProtectKeysWithCertificate`), fora do escopo do protótipo.
+- Ensaio validado em 17/11/2026: backup do banco de desenvolvimento → restauração no banco de testes e em pasta
+  temporária → verificação OK (1 registro, 1 adendo, 1 áudio). Backup adulterado foi recusado (SHA-256) e um key
+  ring diferente foi detectado pela verificação (saída 2).
+
+## 7. Como verificar
 
 | Controle | Verificação |
 |---|---|
 | Texto clínico cifrado no banco | `SELECT LEFT(ContentProtected, 40) FROM psicosaas.ClinicalRecords;` → começa com `CfDJ8…` |
-| Áudio cifrado em disco | abrir um `.bin` em `App_Data/EncryptedAudio`: não há cabeçalho WebM/OGG legível |
+| Áudio cifrado em disco | abrir um `.bin` em `%LOCALAPPDATA%\PsicoSaaS\EncryptedAudio`: não há cabeçalho WebM/OGG legível |
+| Backup restaurável | ensaio do README (restauração no banco de testes) termina com "Restauração concluída e verificada" |
+| Convites sem vazamento | `InvitationTests` (resposta idêntica, senha própria exigida, link de uso único) |
 | Isolamento e RBAC | `dotnet test` (classes `TenantIsolationTests`, `ClinicalTests`, `AcceptanceFlowTests`) |
 | Reinício com o mesmo key ring | reinicie a API e reabra um registro finalizado; o teste unitário de DPAPI confirma que as chaves estão cifradas no XML |
 | Token de redefinição fora dos logs | `PasswordResetTests` + inspeção do log da API (só nome do arquivo e id do usuário) |
 
-## 7. Fora do escopo do protótipo
+## 8. Fora do escopo do protótipo
 
 - Provedor de e-mail real, MFA, política formal de retenção (prazos do CFP), backup automatizado,
   HSM/KMS, auditoria imutável externa, hardening de servidor e implantação em nuvem.

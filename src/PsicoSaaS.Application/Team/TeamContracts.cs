@@ -13,29 +13,6 @@ public sealed record TeamMemberDto(
     bool IsActive,
     bool IsCurrentUser);
 
-/// <summary>
-/// Convite simulado: não há envio de e-mail no protótipo. Se o e-mail ainda não tem conta, ela é
-/// criada com a senha inicial informada; se já tem, a pessoa é associada à organização.
-/// </summary>
-public sealed class AddTeamMemberRequest
-{
-    [Required(ErrorMessage = "Informe o nome completo.")]
-    [StringLength(200, MinimumLength = 3, ErrorMessage = "O nome deve ter entre {2} e {1} caracteres.")]
-    public string FullName { get; init; } = string.Empty;
-
-    [Required(ErrorMessage = "Informe o e-mail.")]
-    [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
-    [StringLength(256, ErrorMessage = "O e-mail deve ter no máximo {1} caracteres.")]
-    public string Email { get; init; } = string.Empty;
-
-    [Required(ErrorMessage = "Selecione ao menos um papel.")]
-    [MinLength(1, ErrorMessage = "Selecione ao menos um papel.")]
-    public IReadOnlyList<OrganizationRole> Roles { get; init; } = [];
-
-    [StringLength(128, MinimumLength = 10, ErrorMessage = "A senha inicial deve ter entre {2} e {1} caracteres.")]
-    public string? InitialPassword { get; init; }
-}
-
 public sealed class UpdateMemberRolesRequest
 {
     [Required(ErrorMessage = "Selecione ao menos um papel.")]
@@ -50,7 +27,13 @@ public interface ITeamService
     /// <summary>Psicólogos ativos da organização (para vínculos e agenda).</summary>
     Task<IReadOnlyList<ProfessionalDto>> ListProfessionalsAsync(CancellationToken cancellationToken);
 
-    Task<TeamMemberDto> AddMemberAsync(AddTeamMemberRequest request, CancellationToken cancellationToken);
+    /// <summary>Convida por e-mail; a pessoa só entra na organização ao aceitar (resposta idêntica para contas novas e existentes).</summary>
+    Task<InvitationDto> InviteAsync(CreateInvitationRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Convites pendentes e expirados (aceitos e cancelados não aparecem).</summary>
+    Task<IReadOnlyList<InvitationDto>> ListInvitationsAsync(CancellationToken cancellationToken);
+
+    Task<InvitationDto> RevokeInvitationAsync(Guid invitationId, CancellationToken cancellationToken);
 
     Task<TeamMemberDto> UpdateRolesAsync(Guid membershipId, IReadOnlyList<OrganizationRole> roles, CancellationToken cancellationToken);
 

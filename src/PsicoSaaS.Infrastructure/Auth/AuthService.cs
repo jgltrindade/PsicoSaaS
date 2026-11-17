@@ -214,6 +214,13 @@ public sealed partial class AuthService(
         return memberships.Select(m => m.ToSummary()).ToList();
     }
 
+    /// <summary>
+    /// Inicia uma sessão nova (nova família de refresh token) para uma associação já validada pelo
+    /// chamador — usado no aceite de convite, após comprovar a senha ou criar a conta.
+    /// </summary>
+    public Task<AuthResult> IssueSessionAsync(ApplicationUser user, Guid organizationId, Guid membershipId, CancellationToken cancellationToken) =>
+        CompleteSignInAsync(user, organizationId, membershipId, Guid.CreateVersion7(), replacing: null, cancellationToken);
+
     private async Task<AuthResult> CompleteSignInAsync(
         ApplicationUser user,
         Guid organizationId,

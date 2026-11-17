@@ -30,48 +30,6 @@ public sealed class TeamTests(PsicoSaaSApiFactory factory)
     }
 
     [MySqlFact]
-    public async Task Existing_user_is_associated_without_changing_password()
-    {
-        var clinic = await ClinicScenario.CreateAsync(_client);
-        var otherOrganization = await RegisterAsync(_client);
-
-        var add = await _client.SendAsync(HttpMethod.Post, "/api/team/members", clinic.Owner.AccessToken, body: new
-        {
-            fullName = "Nome Ignorado",
-            email = otherOrganization.Session.User.Email,
-            roles = new[] { "Psychologist" },
-        });
-        Assert.Equal(HttpStatusCode.Created, add.StatusCode);
-
-        var login = await LoginAsync(_client, otherOrganization.Session.User.Email);
-        var session = await ReadSessionAsync(login);
-        Assert.Equal(2, session.Session.Organizations.Count);
-
-        var duplicate = await _client.SendAsync(HttpMethod.Post, "/api/team/members", clinic.Owner.AccessToken, body: new
-        {
-            fullName = "Nome",
-            email = otherOrganization.Session.User.Email,
-            roles = new[] { "Psychologist" },
-        });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, duplicate.StatusCode);
-    }
-
-    [MySqlFact]
-    public async Task New_user_requires_initial_password()
-    {
-        var clinic = await ClinicScenario.CreateAsync(_client);
-
-        var response = await _client.SendAsync(HttpMethod.Post, "/api/team/members", clinic.Owner.AccessToken, body: new
-        {
-            fullName = "Sem Senha",
-            email = UniqueEmail("semsenha"),
-            roles = new[] { "Receptionist" },
-        });
-
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-    }
-
-    [MySqlFact]
     public async Task Non_managers_cannot_access_team_management()
     {
         var clinic = await ClinicScenario.CreateAsync(_client);
@@ -79,8 +37,9 @@ public sealed class TeamTests(PsicoSaaSApiFactory factory)
         foreach (var session in new[] { clinic.Receptionist, clinic.Financial, clinic.Psychologist })
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(HttpMethod.Get, "/api/team/members", session.AccessToken)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(HttpMethod.Post, "/api/team/members", session.AccessToken,
-                body: new { fullName = "X Y Z", email = UniqueEmail("x"), roles = new[] { "Owner" }, initialPassword = TestPassword })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(HttpMethod.Post, "/api/team/invitations", session.AccessToken,
+                body: new { fullName = "X Y Z", email = UniqueEmail("x"), roles = new[] { "Receptionist" } })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(HttpMethod.Get, "/api/team/invitations", session.AccessToken)).StatusCode);
         }
 
         // Lista de psicólogos (para vínculos e agenda) é acessível a todos os membros.
@@ -94,8 +53,8 @@ public sealed class TeamTests(PsicoSaaSApiFactory factory)
     {
         var clinic = await ClinicScenario.CreateAsync(_client);
 
-        var grant = await _client.SendAsync(HttpMethod.Post, "/api/team/members", clinic.ClinicAdmin.AccessToken,
-            body: new { fullName = "Novo Owner", email = UniqueEmail("owner2"), roles = new[] { "Owner" }, initialPassword = TestPassword });
+        var grant = await _client.SendAsync(HttpMethod.Post, "/api/team/invitations", clinic.ClinicAdmin.AccessToken,
+            body: new { fullName = "Novo Owner", email = UniqueEmail("owner2"), roles = new[] { "Owner" } });
         Assert.Equal(HttpStatusCode.Forbidden, grant.StatusCode);
 
         var ownerMember = await FindMemberAsync(_client, clinic.Owner, clinic.Owner.Session.User.Id);

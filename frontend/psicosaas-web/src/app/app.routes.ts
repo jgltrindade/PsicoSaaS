@@ -18,6 +18,13 @@ export const routes: Routes = [
       import('./features/auth/register/register-organization.page').then((m) => m.RegisterOrganizationPage),
   },
   {
+    // Sem guarda: funciona logado ou não (ao aceitar, a sessão passa para a conta convidada).
+    path: 'convite',
+    title: 'Convite | PsicoSaaS',
+    loadComponent: () =>
+      import('./features/auth/accept-invitation/accept-invitation.page').then((m) => m.AcceptInvitationPage),
+  },
+  {
     path: 'esqueci-senha',
     canActivate: [guestGuard],
     title: 'Recuperar senha | PsicoSaaS',

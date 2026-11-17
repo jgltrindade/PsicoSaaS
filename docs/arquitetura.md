@@ -15,9 +15,9 @@ flowchart LR
     NG["ng serve :4200<br/>proxy /api"]
     API["ASP.NET Core Web API .NET 10<br/>https://localhost:7109"]
     DB[("MySQL 8.4<br/>psicosaas")]
-    KEYS[["Key ring Data Protection<br/>%LOCALAPPDATA% (DPAPI)"]]
-    AUDIO[["App_Data/EncryptedAudio<br/>*.bin cifrados"]]
-    OUTBOX[["App_Data/DevOutbox<br/>e-mails simulados"]]
+    KEYS[["%LOCALAPPDATA%/PsicoSaaS/DataProtection-Keys<br/>key ring (DPAPI)"]]
+    AUDIO[["%LOCALAPPDATA%/PsicoSaaS/EncryptedAudio<br/>*.bin cifrados"]]
+    OUTBOX[["%LOCALAPPDATA%/PsicoSaaS/DevOutbox<br/>e-mails simulados"]]
   end
   WA["WhatsApp<br/>(link wa.me manual ou<br/>Cloud API opcional)"]
 
@@ -62,7 +62,7 @@ nas políticas da API quanto dentro dos serviços.
 |---|---|---|
 | Autenticação | `AuthService`, `TokenService`, `PasswordResetService` | `auth/` (login, cadastro, esqueci/redefinir senha) |
 | Organizações e unidades | `OrganizationSettingsService`, `OrganizationUnitService` | `settings/` (dados, instruções de pagamento, unidades) |
-| Equipe | `TeamService` | `team/` |
+| Equipe e convites | `TeamService`, `InvitationAcceptanceService` | `team/`, `auth/accept-invitation` |
 | Pacientes | `PatientService`, `PatientVisibility` | `patients/` |
 | Agenda | `AppointmentService` (bloqueio de sobreposição com `SELECT … FOR UPDATE`) | `agenda/` (dia, semana, mês) |
 | Prontuário e áudio | `ClinicalRecordService`, `LocalEncryptedAudioStorage` | `clinical/` (atendimento) |
@@ -77,6 +77,7 @@ erDiagram
   Organization ||--o{ OrganizationMembership : "membros"
   OrganizationMembership ||--o{ OrganizationMembershipRole : "papéis"
   Organization ||--o{ OrganizationUnit : "unidades"
+  Organization ||--o{ OrganizationInvitation : "convites"
   Organization ||--o{ Patient : ""
   Patient ||--o{ PatientProfessionalAssignment : "vínculos"
   Patient ||--o{ Appointment : ""

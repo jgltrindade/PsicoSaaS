@@ -80,6 +80,16 @@ export class AuthService {
     }
   }
 
+  /**
+   * Aceita um convite (criando a conta ou confirmando a senha da conta existente) e inicia a sessão
+   * na organização que convidou. Sem renovação automática: um erro aqui nunca é "sessão expirada".
+   */
+  acceptInvitation(request: { token: string; password: string; fullName: string | null }): Observable<Session> {
+    return this.http
+      .post<AuthResponse>('/api/invitations/accept', request, { context: skipRefresh() })
+      .pipe(map((response) => this.applyAuthResponse(response)));
+  }
+
   switchOrganization(organizationId: string): Observable<Session> {
     return this.http
       .post<AuthResponse>('/api/organizations/switch', { organizationId })

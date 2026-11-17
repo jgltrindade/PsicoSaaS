@@ -14,11 +14,23 @@ export interface TeamMember {
   isCurrentUser: boolean;
 }
 
-export interface AddTeamMemberRequest {
+export type InvitationStatus = 'Pending' | 'Accepted' | 'Revoked' | 'Expired';
+
+/** Convite visto pelo gestor (não revela se o e-mail já tem conta). */
+export interface Invitation {
+  id: string;
+  email: string;
+  fullName: string;
+  roles: OrganizationRole[];
+  status: InvitationStatus;
+  createdAtUtc: string;
+  expiresAtUtc: string;
+}
+
+export interface CreateInvitationRequest {
   fullName: string;
   email: string;
   roles: OrganizationRole[];
-  initialPassword: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,8 +42,17 @@ export class TeamService {
     return this.http.get<TeamMember[]>(this.baseUrl);
   }
 
-  add(request: AddTeamMemberRequest): Observable<TeamMember> {
-    return this.http.post<TeamMember>(this.baseUrl, request);
+  /** A pessoa só entra na organização ao aceitar o link enviado por e-mail. */
+  invite(request: CreateInvitationRequest): Observable<Invitation> {
+    return this.http.post<Invitation>('/api/team/invitations', request);
+  }
+
+  listInvitations(): Observable<Invitation[]> {
+    return this.http.get<Invitation[]>('/api/team/invitations');
+  }
+
+  revokeInvitation(id: string): Observable<Invitation> {
+    return this.http.post<Invitation>(`/api/team/invitations/${id}/revoke`, null);
   }
 
   updateRoles(membershipId: string, roles: OrganizationRole[]): Observable<TeamMember> {

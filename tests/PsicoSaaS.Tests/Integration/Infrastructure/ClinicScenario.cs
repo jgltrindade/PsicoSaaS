@@ -34,22 +34,34 @@ public sealed record ClinicScenario(
             await AddMemberAndLoginAsync(client, owner, "financeiro", OrganizationRole.Financial));
     }
 
+    /// <summary>Convida pela API, lê o link capturado e aceita criando a conta (fluxo real do convite).</summary>
     public static async Task<TestSession> AddMemberAndLoginAsync(HttpClient client, TestSession manager, string prefix, params OrganizationRole[] roles)
     {
         var email = UniqueEmail(prefix);
-        var response = await client.SendAsync(HttpMethod.Post, "/api/team/members", manager.AccessToken, body: new
+        await InviteAsync(client, manager, email, roles);
+
+        var accept = await AcceptInvitationAsync(client, InvitationToken(email), TestPassword, fullName: $"Membro {prefix}");
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+        return await ReadSessionAsync(accept);
+    }
+
+    public static async Task<InvitationDto> InviteAsync(HttpClient client, TestSession manager, string email, params OrganizationRole[] roles)
+    {
+        var response = await client.SendAsync(HttpMethod.Post, "/api/team/invitations", manager.AccessToken, body: new
         {
-            fullName = $"Membro {prefix}",
+            fullName = "Pessoa Convidada",
             email,
             roles = roles.Select(r => r.ToString()).ToArray(),
-            initialPassword = TestPassword,
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var login = await LoginAsync(client, email);
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        return await ReadSessionAsync(login);
+        return (await response.Content.ReadFromJsonAsync<InvitationDto>(Json, TestContext.Current.CancellationToken))!;
     }
+
+    public static string InvitationToken(string email) =>
+        System.Web.HttpUtility.ParseQueryString(CapturingEmailDelivery.Shared.LatestLink(email, "/convite").Query)["token"]!;
+
+    public static Task<HttpResponseMessage> AcceptInvitationAsync(HttpClient client, string token, string password, string? fullName = null) =>
+        client.SendAsync(HttpMethod.Post, "/api/invitations/accept", body: new { token, password, fullName });
 
     public static async Task<PatientDetailDto> CreatePatientAsync(HttpClient client, TestSession session, string name = "Paciente Teste", Guid[]? professionals = null)
     {

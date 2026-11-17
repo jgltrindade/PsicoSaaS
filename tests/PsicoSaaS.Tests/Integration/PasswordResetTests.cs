@@ -24,9 +24,8 @@ public sealed class PasswordResetTests(PsicoSaaSApiFactory factory)
 
     private (string UserId, string Token) LatestLink(string email)
     {
-        var message = factory.PasswordResets.For(email)[^1];
-        Assert.Equal("/redefinir-senha", message.ResetLink.AbsolutePath);
-        var query = QueryHelpers.ParseQuery(message.ResetLink.Query);
+        var link = factory.Emails.LatestLink(email, "/redefinir-senha");
+        var query = QueryHelpers.ParseQuery(link.Query);
         return (query["uid"].ToString(), query["token"].ToString());
     }
 
@@ -50,7 +49,7 @@ public sealed class PasswordResetTests(PsicoSaaSApiFactory factory)
         Assert.Equal(HttpStatusCode.Accepted, unknown.StatusCode);
         Assert.Equal(string.Empty, await existing.Content.ReadAsStringAsync(Ct));
         Assert.Equal(string.Empty, await unknown.Content.ReadAsStringAsync(Ct));
-        Assert.Single(factory.PasswordResets.For(email));
+        Assert.Single(factory.Emails.For(email));
     }
 
     [MySqlFact]

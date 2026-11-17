@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Authorization;
 using PsicoSaaS.Application.Patients;
@@ -7,13 +8,14 @@ using PsicoSaaS.Application.Team;
 using PsicoSaaS.Domain.Entities;
 using PsicoSaaS.Domain.Enums;
 using PsicoSaaS.Domain.Exceptions;
+using PsicoSaaS.Infrastructure.Email;
 using PsicoSaaS.Infrastructure.Identity;
 using PsicoSaaS.Infrastructure.Persistence;
 
 namespace PsicoSaaS.Infrastructure.Team;
 
 /// <summary>
-/// Gestão de membros da organização ativa. Regras: somente Owner concede/retira Owner;
+/// Gestão de membros e convites da organização ativa. Regras: somente Owner concede/retira Owner;
 /// a organização mantém ao menos um Owner ativo; ninguém desativa a própria associação.
 /// </summary>
 public sealed class TeamService(
@@ -21,6 +23,9 @@ public sealed class TeamService(
     UserManager<ApplicationUser> userManager,
     ITenantContext tenantContext,
     IAuditLogger auditLogger,
+    IEmailDelivery emailDelivery,
+    IOptions<EmailOptions> emailOptions,
+    IOptions<InvitationOptions> invitationOptions,
     TimeProvider timeProvider) : ITeamService
 {
     private const string MemberNotFound = "Membro não encontrado.";
@@ -41,7 +46,7 @@ public sealed class TeamService(
                 select new ProfessionalDto(user.Id, user.FullName))
             .ToListAsync(cancellationToken);
 
-    public async Task<TeamMemberDto> AddMemberAsync(AddTeamMemberRequest request, CancellationToken cancellationToken)
+    public async Task<InvitationDto> InviteAsync(CreateInvitationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var tenant = EnsureCanManageTeam();
@@ -49,45 +54,78 @@ public sealed class TeamService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var email = request.Email.Trim();
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-
-        var user = await userManager.FindByEmailAsync(email);
-        if (user is null)
-        {
-            if (string.IsNullOrWhiteSpace(request.InitialPassword))
-            {
-                throw new BusinessRuleException("team.initial-password-required", "Informe a senha inicial para o novo usuário.");
-            }
-
-            user = new ApplicationUser
-            {
-                Id = Guid.CreateVersion7(),
-                UserName = email,
-                Email = email,
-                FullName = request.FullName.Trim(),
-                CreatedAtUtc = now,
-            };
-
-            var created = await userManager.CreateAsync(user, request.InitialPassword);
-            if (!created.Succeeded)
-            {
-                throw new BusinessRuleException("team.user-invalid", string.Join(" ", created.Errors.Select(e => e.Description).Distinct()));
-            }
-        }
-        else if (await db.OrganizationMemberships.AnyAsync(m => m.UserId == user.Id, cancellationToken))
+        // Só revela o que o gestor já vê na própria lista de membros: se a pessoa já é desta organização.
+        var existingUser = await userManager.FindByEmailAsync(email);
+        if (existingUser is not null && await db.OrganizationMemberships.AnyAsync(m => m.UserId == existingUser.Id, cancellationToken))
         {
             throw new BusinessRuleException("team.already-member", "Esta pessoa já faz parte da organização.");
         }
 
-        var membership = new OrganizationMembership(tenant.OrganizationId, user.Id, roles, now);
-        db.OrganizationMemberships.Add(membership);
-        auditLogger.Record("team.member.added", nameof(OrganizationMembership), membership.Id.ToString(), new { Roles = roles.Select(r => r.ToString()) });
+        // Reenviar = novo convite; o anterior para o mesmo e-mail deixa de valer.
+        var previous = await db.OrganizationInvitations
+            .Where(i => i.Email == email && i.AcceptedAtUtc == null && i.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        previous.ForEach(i => i.Revoke(now));
 
+        var token = InvitationTokens.Generate();
+        var invitation = new OrganizationInvitation(
+            tenant.OrganizationId,
+            email,
+            request.FullName,
+            roles,
+            InvitationTokens.Hash(token),
+            tenant.UserId,
+            now,
+            now.AddDays(invitationOptions.Value.LifespanDays));
+
+        db.OrganizationInvitations.Add(invitation);
+        auditLogger.Record("team.invitation.created", nameof(OrganizationInvitation), invitation.Id.ToString(), new { Roles = roles.Select(r => r.ToString()) });
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
 
-        return await GetMemberAsync(membership.Id, cancellationToken);
+        var inviterName = await db.Users.Where(u => u.Id == tenant.UserId).Select(u => u.FullName).SingleAsync(cancellationToken);
+        var organizationName = await db.Organizations.Where(o => o.Id == tenant.OrganizationId).Select(o => o.Name).SingleAsync(cancellationToken);
+        var link = emailOptions.Value.FrontendLink("convite", $"token={token}");
+        await emailDelivery.SendAsync(
+            new EmailMessage(invitation.Email, $"Convite para {organizationName} - PsicoSaaS",
+                InvitationEmail.Body(invitation.FullName, inviterName, organizationName, invitation.Roles, link, invitation.ExpiresAtUtc)),
+            cancellationToken);
+
+        return ToDto(invitation, now);
     }
+
+    public async Task<IReadOnlyList<InvitationDto>> ListInvitationsAsync(CancellationToken cancellationToken)
+    {
+        EnsureCanManageTeam();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var invitations = await db.OrganizationInvitations
+            .AsNoTracking()
+            .Where(i => i.AcceptedAtUtc == null && i.RevokedAtUtc == null)
+            .OrderByDescending(i => i.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+        return invitations.Select(i => ToDto(i, now)).ToList();
+    }
+
+    public async Task<InvitationDto> RevokeInvitationAsync(Guid invitationId, CancellationToken cancellationToken)
+    {
+        EnsureCanManageTeam();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var invitation = await db.OrganizationInvitations.SingleOrDefaultAsync(i => i.Id == invitationId, cancellationToken)
+            ?? throw new NotFoundException("Convite não encontrado.");
+
+        invitation.Revoke(now);
+        auditLogger.Record("team.invitation.revoked", nameof(OrganizationInvitation), invitation.Id.ToString());
+        await db.SaveChangesAsync(cancellationToken);
+        return ToDto(invitation, now);
+    }
+
+    private static InvitationDto ToDto(OrganizationInvitation invitation, DateTime now) => new(
+        invitation.Id,
+        invitation.Email,
+        invitation.FullName,
+        invitation.Roles,
+        invitation.StatusAt(now),
+        invitation.CreatedAtUtc,
+        invitation.ExpiresAtUtc);
 
     public async Task<TeamMemberDto> UpdateRolesAsync(Guid membershipId, IReadOnlyList<OrganizationRole> roles, CancellationToken cancellationToken)
     {

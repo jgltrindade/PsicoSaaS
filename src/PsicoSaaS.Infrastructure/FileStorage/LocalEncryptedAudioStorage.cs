@@ -1,27 +1,23 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Infrastructure.LocalData;
 
 namespace PsicoSaaS.Infrastructure.FileStorage;
 
 /// <summary>
-/// Grava áudio criptografado (Data Protection, purpose PsicoSaaS.AudioFile.v1) em pasta privada
-/// local. O nome do arquivo é o GUID da chave lógica — nunca um dado do paciente — e a gravação é
-/// atômica (arquivo temporário + rename) para não deixar conteúdo parcial.
+/// Grava áudio criptografado (Data Protection, purpose PsicoSaaS.AudioFile.v1) na pasta de dados
+/// locais (fora do repositório, ver <see cref="LocalDataPaths"/>). O nome do arquivo é o GUID da
+/// chave lógica — nunca um dado do paciente — e a gravação é atômica (arquivo temporário + rename).
 /// </summary>
 public sealed class LocalEncryptedAudioStorage : IAudioStorage
 {
     private readonly IClinicalDataProtector _protector;
     private readonly string _rootPath;
 
-    public LocalEncryptedAudioStorage(IClinicalDataProtector protector, IOptions<AudioStorageOptions> options, IHostEnvironment environment)
+    public LocalEncryptedAudioStorage(IClinicalDataProtector protector, LocalDataPaths paths)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(paths);
         _protector = protector;
-        _rootPath = Path.GetFullPath(Path.IsPathRooted(options.Value.RootPath)
-            ? options.Value.RootPath
-            : Path.Combine(environment.ContentRootPath, options.Value.RootPath));
+        _rootPath = paths.Audio;
     }
 
     public async Task<Guid> SaveAsync(byte[] audio, CancellationToken cancellationToken)

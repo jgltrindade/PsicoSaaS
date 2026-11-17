@@ -15,8 +15,9 @@ namespace PsicoSaaS.Infrastructure.Persistence;
 /// <item>Filtro global nomeado <see cref="TenantFilter"/> em toda entidade <see cref="ITenantOwned"/>.</item>
 /// <item>Validação em <c>SaveChanges</c>: inclusões, alterações e exclusões só na organização ativa.</item>
 /// </list>
-/// Usos de <c>IgnoreQueryFilters</c> são restritos a autenticação/resolução de tenant e
-/// sempre restringem explicitamente pelo usuário autenticado.
+/// Usos de <c>IgnoreQueryFilters</c> são restritos a autenticação/resolução de tenant (sempre
+/// restritos ao usuário autenticado), à busca do convite pelo hash do próprio token, ao seed e à
+/// verificação offline de dados protegidos (linha de comando, sem endpoint HTTP).
 /// </summary>
 public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 {
@@ -57,6 +58,8 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
     public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
 
     public DbSet<OrganizationUnit> OrganizationUnits => Set<OrganizationUnit>();
+
+    public DbSet<OrganizationInvitation> OrganizationInvitations => Set<OrganizationInvitation>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

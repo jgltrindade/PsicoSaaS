@@ -53,7 +53,7 @@ própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
 | POST | `/auth/reset-password` | anônimo, rate limit | `{ userId, token, newPassword }` → **204**; encerra todas as sessões |
 
 Redefinição de senha: não há provedor de e-mail no MVP. Em Development o link é gravado como arquivo
-em `src/PsicoSaaS.Api/App_Data/DevOutbox/` (fora do Git); nos demais ambientes nada é entregue. O token
+em `%LOCALAPPDATA%\PsicoSaaS\DevOutbox\` (fora do repositório); nos demais ambientes nada é entregue. O token
 nunca aparece em respostas HTTP nem em logs, vale 60 minutos e é de uso único (o security stamp muda).
 
 ## Organizações (`/organizations`) e unidades (`/units`)
@@ -85,11 +85,23 @@ sem papel financeiro).
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/team/members` | `TeamManage` | Membros e papéis |
-| POST | `/team/members` | `TeamManage` | Adiciona membro `{ fullName, email, roles, initialPassword? }` |
+| POST | `/team/invitations` | `TeamManage` | Convida `{ fullName, email, roles }` → **201** (mesma resposta exista ou não conta com o e-mail) |
+| GET | `/team/invitations` | `TeamManage` | Convites pendentes e expirados |
+| POST | `/team/invitations/{id}/revoke` | `TeamManage` | Cancela o convite (o link deixa de valer) |
 | PUT | `/team/members/{membershipId}/roles` | `TeamManage` | Altera papéis (Owner só por Owner) |
 | POST | `/team/members/{membershipId}/deactivate` | `TeamManage` | Desativa (sessões deixam de valer) |
 | POST | `/team/members/{membershipId}/activate` | `TeamManage` | Reativa |
 | GET | `/team/professionals` | autenticado | Psicólogos ativos (para vínculos e agenda) |
+
+## Convites (`/invitations`, anônimo, rate limit)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/invitations/preview` | `{ token }` → organização, papéis, e-mail e `accountExists` (só para quem tem o link) |
+| POST | `/invitations/accept` | `{ token, password, fullName? }` → **200** com sessão (cookie de refresh). Conta existente: senha atual (falhas contam para o bloqueio); conta nova: cria a conta |
+
+O token vai sempre no corpo, nunca na URL da API. Erros: `invitation.invalid` (inexistente, expirado, cancelado
+ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-invalid`, `invitation.already-member`.
 
 ## Pacientes (`/patients`)
 

@@ -251,5 +251,32 @@ pendentes, User Secrets presentes, 88/88 testes backend e 42/42 frontend — nen
 | `npm run build` | OK, sem avisos — bundle inicial 328 kB |
 | `npm run test:ci` | 102/102 aprovados |
 
+## Pós-MVP — Correções da auditoria técnica (17/11/2026)
+
+A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigidos:
+
+- ✅ **A1 — Exposição entre organizações ao adicionar membro:** convites com aceite (`OrganizationInvitation`,
+  migration `AddOrganizationInvitations`), resposta idêntica para contas novas/existentes, aceite com a própria
+  senha ou criação de conta, link de uso único, cancelamento e reenvio; tela de aceite `/convite` e lista de
+  convites em Equipe (ADR-018).
+- ✅ **A2 — Risco de perda definitiva de dados clínicos:** dados locais em `%LOCALAPPDATA%\PsicoSaaS` (fora do
+  repositório), key ring em pasta própria, migração automática dos locais antigos, verificação
+  `--verify-protected-data` e scripts de backup/restauração com ensaio validado (ADR-019).
+- Entrega de e-mails unificada (`IEmailDelivery`, `Email:*`), corrigindo também a montagem de links com subcaminho.
+
+**Resultados verificados em 17/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `AddOrganizationInvitations` aplicada |
+| `dotnet test` | 182/182 aprovados |
+| `npm run build` | OK, sem avisos |
+| `npm run test:ci` | 108/108 aprovados |
+| `--verify-protected-data` (dados de desenvolvimento migrados) | OK — 1 registro, 1 adendo, 1 áudio |
+| Ensaio backup → restauração (banco de testes + pasta temporária) | OK; backup adulterado recusado; key ring errado detectado |
+
+Achados de criticidade média e baixa da auditoria continuam pendentes.
+
 **Pendências conhecidas (fora do MVP):** e-mail real, MFA, retenção formal de prontuários, backup automatizado,
 equalização de tempo em `forgot-password`, auditoria formal de acessibilidade (WCAG) e transcrição de áudio.

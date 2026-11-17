@@ -5,15 +5,18 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Observable } from 'rxjs';
 
 import { OrganizationRole } from '../../core/auth/auth.models';
 import { toApiError } from '../../core/http/api-error';
-import { PASSWORD_PATTERN } from '../../shared/password';
 import { ALL_ROLES, ROLE_LABELS } from '../../shared/labels';
-import { TeamMember, TeamService } from './team.service';
+import { Invitation, TeamMember, TeamService } from './team.service';
+
+/** Edição devolve o membro atualizado; convite devolve o convite criado. */
+export type MemberDialogResult = TeamMember | Invitation;
 
 export interface MemberDialogData {
-  /** Ausente: adicionar membro. Presente: editar papéis. */
+  /** Ausente: convidar membro. Presente: editar papéis. */
   member?: TeamMember;
   /** Somente proprietários concedem/retiram o papel de proprietário. */
   canGrantOwner: boolean;
@@ -26,7 +29,7 @@ const atLeastOneRole = (control: AbstractControl): ValidationErrors | null =>
   selector: 'app-member-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatCheckboxModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title>{{ data.member ? 'Papéis de ' + data.member.fullName : 'Adicionar membro' }}</h2>
+    <h2 mat-dialog-title>{{ data.member ? 'Papéis de ' + data.member.fullName : 'Convidar membro' }}</h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-dialog-content class="member-dialog">
         @if (errorMessage(); as message) {
@@ -35,8 +38,9 @@ const atLeastOneRole = (control: AbstractControl): ValidationErrors | null =>
 
         @if (!data.member) {
           <p class="member-dialog__notice">
-            Convite simulado: não há envio de e-mail no protótipo. Se o e-mail ainda não tiver conta, ela será
-            criada com a senha inicial abaixo — compartilhe-a com a pessoa por um canal seguro.
+            A pessoa recebe um link por e-mail e só entra na equipe ao aceitar — criando a própria senha ou,
+            se já usa o PsicoSaaS, confirmando a senha dela. Ambiente local: o e-mail é simulado e fica na
+            caixa de saída de desenvolvimento (veja o README).
           </p>
 
           <mat-form-field appearance="outline">
@@ -55,14 +59,6 @@ const atLeastOneRole = (control: AbstractControl): ValidationErrors | null =>
             }
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Senha inicial</mat-label>
-            <input matInput type="password" formControlName="initialPassword" autocomplete="new-password" />
-            <mat-hint>Usada apenas se o e-mail ainda não tiver conta.</mat-hint>
-            @if (form.controls.initialPassword.invalid) {
-              <mat-error>Mínimo de 10 caracteres, com maiúscula, minúscula e número.</mat-error>
-            }
-          </mat-form-field>
         }
 
         <fieldset class="member-dialog__roles">
@@ -88,7 +84,7 @@ const atLeastOneRole = (control: AbstractControl): ValidationErrors | null =>
 
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>Cancelar</button>
-        <button mat-flat-button type="submit" [disabled]="saving()">Salvar</button>
+        <button mat-flat-button type="submit" [disabled]="saving()">{{ data.member ? 'Salvar' : 'Enviar convite' }}</button>
       </mat-dialog-actions>
     </form>
   `,
@@ -125,7 +121,7 @@ const atLeastOneRole = (control: AbstractControl): ValidationErrors | null =>
 })
 export class MemberDialogComponent {
   protected readonly data = inject<MemberDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<MemberDialogComponent, TeamMember>);
+  private readonly dialogRef = inject(MatDialogRef<MemberDialogComponent, MemberDialogResult>);
   private readonly team = inject(TeamService);
 
   protected readonly roles = ALL_ROLES;
@@ -136,7 +132,6 @@ export class MemberDialogComponent {
   protected readonly form = inject(NonNullableFormBuilder).group({
     fullName: ['', this.data.member ? [] : [Validators.required, Validators.minLength(3)]],
     email: ['', this.data.member ? [] : [Validators.required, Validators.email]],
-    initialPassword: ['', Validators.pattern(PASSWORD_PATTERN)],
     roles: [[...(this.data.member?.roles ?? [])] as OrganizationRole[], atLeastOneRole],
   });
 
@@ -156,19 +151,14 @@ export class MemberDialogComponent {
     }
 
     const value = this.form.getRawValue();
-    const request = this.data.member
+    const request: Observable<MemberDialogResult> = this.data.member
       ? this.team.updateRoles(this.data.member.membershipId, value.roles)
-      : this.team.add({
-          fullName: value.fullName.trim(),
-          email: value.email.trim(),
-          roles: value.roles,
-          initialPassword: value.initialPassword || null,
-        });
+      : this.team.invite({ fullName: value.fullName.trim(), email: value.email.trim(), roles: value.roles });
 
     this.saving.set(true);
     this.errorMessage.set(null);
     request.subscribe({
-      next: (member) => this.dialogRef.close(member),
+      next: (result) => this.dialogRef.close(result),
       error: (error: unknown) => {
         this.saving.set(false);
         this.errorMessage.set(toApiError(error).userMessage);

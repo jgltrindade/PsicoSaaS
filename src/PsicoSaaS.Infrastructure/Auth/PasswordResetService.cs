@@ -1,11 +1,14 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Domain.Exceptions;
+using PsicoSaaS.Infrastructure.Email;
 using PsicoSaaS.Infrastructure.Identity;
 using PsicoSaaS.Infrastructure.Persistence;
 
@@ -13,15 +16,16 @@ namespace PsicoSaaS.Infrastructure.Auth;
 
 /// <summary>
 /// Redefinição de senha com o token do Identity (DataProtectorTokenProvider, protegido pelas chaves
-/// DPAPI). O token só aparece no link entregue por <see cref="IPasswordResetDelivery"/>: nunca na
+/// DPAPI). O token só aparece no link entregue por <see cref="IEmailDelivery"/>: nunca na
 /// resposta HTTP nem em logs. A redefinição atualiza o security stamp, invalidando tokens anteriores,
 /// e revoga todos os refresh tokens ativos do usuário.
 /// </summary>
 public sealed partial class PasswordResetService(
     AppDbContext db,
     UserManager<ApplicationUser> userManager,
-    IPasswordResetDelivery delivery,
+    IEmailDelivery emailDelivery,
     IOptions<PasswordResetOptions> options,
+    IOptions<EmailOptions> emailOptions,
     TimeProvider timeProvider,
     ILogger<PasswordResetService> logger) : IPasswordResetService
 {
@@ -40,12 +44,19 @@ public sealed partial class PasswordResetService(
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var settings = options.Value;
-        var link = new Uri(settings.FrontendBaseUrl,
-            $"redefinir-senha?uid={user.Id}&token={encodedToken}");
+        var link = emailOptions.Value.FrontendLink("redefinir-senha", $"uid={user.Id}&token={encodedToken}");
+        var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(options.Value.TokenLifespanMinutes);
 
-        var expiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(settings.TokenLifespanMinutes);
-        await delivery.DeliverAsync(new PasswordResetMessage(user.Email!, user.FullName, link, expiresAt), cancellationToken);
+        var body = new StringBuilder()
+            .AppendLine(CultureInfo.InvariantCulture, $"Olá, {user.FullName}.")
+            .AppendLine()
+            .AppendLine("Recebemos um pedido para redefinir sua senha. Abra o link abaixo para escolher uma nova senha:")
+            .AppendLine(link.ToString())
+            .AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"O link expira em {expiresAt:yyyy-MM-dd HH:mm} (UTC) e só pode ser usado uma vez.")
+            .Append("Se você não fez esse pedido, ignore esta mensagem.")
+            .ToString();
+        await emailDelivery.SendAsync(new EmailMessage(user.Email!, "Redefinição de senha - PsicoSaaS", body), cancellationToken);
         LogResetRequested(logger, user.Id);
     }
 

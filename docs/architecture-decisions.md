@@ -69,7 +69,7 @@ implementação e como divergências entre a especificação e o prompt foram re
 |---|---|---|---|
 | Papel do criador da organização | "Owner ou Psychologist-Owner" | Uma `Role` por membership | Membership com **conjunto de papéis** (`OrganizationMembershipRole`). Individual: Owner + Psychologist. Clinic: Owner (+ Psychologist opcional). |
 | Purpose do Data Protection para áudio | `PsicoSaaS.Audio.v1` | `PsicoSaaS.AudioFile.v1` | `PsicoSaaS.AudioFile.v1` |
-| Pasta de áudio | `/storage` | `App_Data/EncryptedAudio` | `App_Data/EncryptedAudio`, configurável; ignorada pelo Git |
+| Pasta de áudio | `/storage` | `App_Data/EncryptedAudio` | `%LOCALAPPDATA%\PsicoSaaS\EncryptedAudio`, fora do repositório (ADR-019; até a Fase 7, `App_Data/EncryptedAudio`) |
 | Visões da agenda | diária/semanal/mensal | semanal/mensal | Dia, semana e mês |
 | `Appointment.Type` | Modalidade Presencial/Online | `Type` | `Modality` (`InPerson`/`Online`) |
 | Campos do paciente | + contato de emergência e observações administrativas | não citados | Incluídos, com aviso de que não são campos clínicos |
@@ -132,7 +132,7 @@ implementação e como divergências entre a especificação e o prompt foram re
 
 ## ADR-010 — Convite simulado de membros
 
-- **Status:** aceita (Fase 2)
+- **Status:** substituída pela ADR-018 (17/11/2026)
 - Não há envio de e-mail no protótipo. Ao adicionar um membro: se o e-mail não tem conta, ela é criada
   com a senha inicial informada pelo gestor (política do Identity aplicada); se já tem, a pessoa é
   associada à organização sem alterar a senha.
@@ -169,7 +169,7 @@ implementação e como divergências entre a especificação e o prompt foram re
   adendos — a justificativa pode mencionar informação clínica) e `PsicoSaaS.AudioFile.v1` (bytes do áudio).
   O domínio só recebe conteúdo já protegido. Falha de descriptografia vira `ProtectedContentUnreadableException`
   → 500 com mensagem genérica, sem conteúdo parcial; o log registra só o purpose.
-- **Áudio em disco:** `LocalEncryptedAudioStorage` grava em `App_Data/EncryptedAudio` (configurável em
+- **Áudio em disco** (pasta movida pela ADR-019): `LocalEncryptedAudioStorage` grava em `App_Data/EncryptedAudio` (configurável em
   `AudioStorage:RootPath`, fora do wwwroot e ignorado pelo Git) com nome `{GUID}.bin`; escrita atômica
   (arquivo temporário + rename). O banco guarda só metadados (tipo, tamanho, duração, consentimento) e a chave
   lógica; o nome original do arquivo não é guardado. Validação por MIME type + extensão + assinatura
@@ -266,7 +266,7 @@ implementação e como divergências entre a especificação e o prompt foram re
   validade configurável (`PasswordReset:TokenLifespanMinutes`, padrão 60) e uso único — a redefinição troca o
   security stamp. A entrega passa por `IPasswordResetDelivery`:
   - `DevOutbox` (somente em Development, mesmo se configurado em outro ambiente): grava a mensagem como `.txt`
-    em `App_Data/DevOutbox` (ignorado pelo Git);
+    em `%LOCALAPPDATA%\PsicoSaaS\DevOutbox` (ADR-019; originalmente `App_Data/DevOutbox`);
   - `None` (padrão): nada é entregue e um aviso é registrado.
 - **Segurança:** `forgot-password` responde sempre 202, exista ou não a conta; o token nunca aparece na resposta
   nem em logs (só o nome do arquivo e o id do usuário); ambos os endpoints usam o rate limit de autenticação; a
@@ -274,6 +274,42 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Limitação conhecida:** o tempo de resposta para e-mails existentes e inexistentes não é equalizado (a geração do
   token e a gravação do arquivo só ocorrem no primeiro caso). Aceitável para execução local; em produção, a entrega
   deveria ser assíncrona (fila).
+
+## ADR-018 — Convites de membros com aceite (substitui a ADR-010)
+
+- **Status:** aceita (17/11/2026) — correção do achado A1 da auditoria técnica.
+- **Problema:** "adicionar membro" associava imediatamente qualquer conta existente pelo e-mail, sem consentimento,
+  e devolvia o nome cadastrado: um gestor de uma organização descobria se um e-mail tinha conta e o nome da pessoa
+  em outra organização.
+- **Decisão:** `POST /api/team/members` foi removido. O gestor cria um `OrganizationInvitation` (e-mail, nome
+  digitado, papéis, validade de 7 dias) e a resposta/mensagem é idêntica para contas novas e existentes. A pessoa
+  aceita pelo link (`/convite?token=...`):
+  - conta existente: confirma a **própria senha** (falhas contam para o bloqueio, gravadas fora da transação);
+  - conta nova: escolhe nome e senha.
+  A associação só é criada no aceite, e a sessão começa na organização convidante.
+- **Segurança:** token de 256 bits só como hash SHA-256 (índice único), uso único (`AcceptedAtUtc`/`RevokedAtUtc`
+  como tokens de concorrência), reenviar invalida o anterior, endpoints anônimos com rate limit e token no corpo
+  (nunca na URL). A busca do convite ignora o filtro de tenant, restrita ao hash do token.
+- **Consequência:** cadastro de equipe deixa de definir senha inicial; fluxos de teste usam o mesmo caminho
+  (`ClinicScenario` convida e aceita).
+
+## ADR-019 — Dados locais fora do repositório, backup e verificação
+
+- **Status:** aceita (17/11/2026) — correção do achado A2 da auditoria técnica.
+- **Problema:** áudios e caixa de saída ficavam em `src/PsicoSaaS.Api/App_Data` (um `git clean -fdx` os apagava) e o
+  key ring na pasta padrão do ASP.NET, compartilhada com outros apps; não havia backup testado. Sem as chaves, os
+  prontuários e áudios ficam ilegíveis para sempre.
+- **Decisão:**
+  - `LocalDataPaths`: raiz `%LOCALAPPDATA%\PsicoSaaS` (`LocalData:RootPath`, só caminhos absolutos) com
+    `DataProtection-Keys`, `EncryptedAudio` e `DevOutbox`; `PersistKeysToFileSystem` + `ProtectKeysWithDpapi`.
+  - `LegacyLocalDataMigrator` na inicialização (antes do primeiro uso do Data Protection): **copia** as chaves da
+    pasta antiga só se a nova estiver vazia e **move** áudios/mensagens sem sobrescrever; idempotente.
+  - `--verify-protected-data` (`ProtectedDataVerifier`): abre todo o conteúdo protegido de todas as organizações e
+    reporta só contagens. Ferramenta de linha de comando, sem endpoint HTTP.
+  - `scripts/backup-local-data.ps1` e `scripts/restore-local-data.ps1` (manifesto com SHA-256, permissões só do
+    usuário, credencial do MySQL por arquivo de opções temporário, restauração não destrutiva e verificação final).
+- **Limitação:** backups dependem da DPAPI do usuário Windows; portabilidade entre máquinas exigiria proteger o key
+  ring com certificado.
 
 ## ADR-007 — Identificadores e tipos de dados
 

@@ -24,18 +24,6 @@ public sealed class ResetPasswordRequest
     public string NewPassword { get; init; } = string.Empty;
 }
 
-/// <summary>Mensagem com o link de redefinição. Contém segredo: nunca registrar em log.</summary>
-public sealed record PasswordResetMessage(string Email, string FullName, Uri ResetLink, DateTime ExpiresAtUtc);
-
-/// <summary>
-/// Entrega do link de redefinição. Não há provedor de e-mail no MVP: em Development o link é
-/// gravado em uma caixa de saída local (arquivo); fora dele, a entrega fica desativada.
-/// </summary>
-public interface IPasswordResetDelivery
-{
-    Task DeliverAsync(PasswordResetMessage message, CancellationToken cancellationToken);
-}
-
 public interface IPasswordResetService
 {
     /// <summary>Sempre conclui sem revelar se o e-mail existe (evita enumeração de contas).</summary>
