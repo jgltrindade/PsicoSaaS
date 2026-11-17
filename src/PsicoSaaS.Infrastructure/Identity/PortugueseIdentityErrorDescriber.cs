@@ -12,10 +12,10 @@ public sealed class PortugueseIdentityErrorDescriber : IdentityErrorDescriber
         Error(nameof(DefaultError), "Ocorreu um erro ao processar a solicitação.");
 
     public override IdentityError DuplicateEmail(string email) =>
-        Error(nameof(DuplicateEmail), "Este e-mail já está cadastrado.");
+        Error(nameof(DuplicateEmail), "Não foi possível usar este e-mail. Se você já tem conta, entre ou use \"Esqueci minha senha\".");
 
     public override IdentityError DuplicateUserName(string userName) =>
-        Error(nameof(DuplicateUserName), "Este e-mail já está cadastrado.");
+        Error(nameof(DuplicateUserName), "Não foi possível usar este e-mail. Se você já tem conta, entre ou use \"Esqueci minha senha\".");
 
     public override IdentityError InvalidEmail(string? email) =>
         Error(nameof(InvalidEmail), "Informe um e-mail válido.");

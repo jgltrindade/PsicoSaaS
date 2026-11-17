@@ -30,7 +30,7 @@ public sealed class InvitationsController(IInvitationAcceptanceService invitatio
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<AuthResponse>> Accept(AcceptInvitationRequest request, CancellationToken cancellationToken)
     {
-        var result = await invitations.AcceptAsync(request, cancellationToken);
+        var result = await invitations.AcceptAsync(request, HttpContext.Connection.RemoteIpAddress?.ToString(), cancellationToken);
         await authService.LogoutAsync(RefreshTokenCookie.Read(Request), cancellationToken);
         RefreshTokenCookie.Write(Response, result.RefreshToken, result.RefreshTokenExpiresAtUtc);
         return Ok(result.Response);

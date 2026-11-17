@@ -61,14 +61,16 @@ nas políticas da API quanto dentro dos serviços.
 | Módulo | Backend | Frontend (`src/app/features`) |
 |---|---|---|
 | Autenticação | `AuthService`, `TokenService`, `PasswordResetService` | `auth/` (login, cadastro, esqueci/redefinir senha) |
-| Organizações e unidades | `OrganizationSettingsService`, `OrganizationUnitService` | `settings/` (dados, instruções de pagamento, unidades) |
+| Organizações e unidades | `OrganizationSettingsUseCases` e `OrganizationUnitUseCases` (Application) + `EfWhatsAppStore`/`EfOrganizationUnitStore` | `settings/` (dados, instruções de pagamento, unidades) |
 | Equipe e convites | `TeamService`, `InvitationAcceptanceService` | `team/`, `auth/accept-invitation` |
 | Pacientes | `PatientService`, `PatientVisibility` | `patients/` |
 | Agenda | `AppointmentService` (bloqueio de sobreposição com `SELECT … FOR UPDATE`) | `agenda/` (dia, semana, mês) |
 | Prontuário e áudio | `ClinicalRecordService`, `LocalEncryptedAudioStorage` | `clinical/` (atendimento) |
-| Financeiro | `FinanceService` | `finance/` |
-| WhatsApp | `WhatsAppService`, `DemoWhatsAppGateway`, `MetaWhatsAppCloudGateway` | `finance/` (lembrete e histórico) |
+| Financeiro | `FinanceUseCases` (Application) + `EfFinanceStore` | `finance/` |
+| WhatsApp | `WhatsAppUseCases` (Application) + `EfWhatsAppStore`; gateways `DemoWhatsAppGateway`, `MetaWhatsAppCloudGateway` | `finance/` (lembrete e histórico) |
 | Painel | `DashboardService` (agrega os serviços acima) | `dashboard/` |
+| Conta e sessões | `AuthService` (sessões, troca de senha) | `account/` |
+| Auditoria | `SecurityEventRecorder`, `AuditQueryService` | `audit/` |
 
 ## Modelo de dados (resumo)
 
@@ -105,6 +107,13 @@ erDiagram
 - Rotas carregadas sob demanda (`loadComponent`); o menu só mostra o que o papel pode usar, e as rotas
   protegidas repetem a verificação com `roleGuard` (a API continua sendo a autoridade).
 - Locale `pt-BR` e moeda BRL; testes com Vitest.
+
+## Evolução proposta
+
+A maior parte dos casos de uso ainda vive na Infrastructure, acoplada ao EF Core. A migração para Application
+(repositórios + serviços de consulta + `IUnitOfWork`) foi aprovada: **Unidades** (piloto), **Financeiro**,
+**WhatsApp** e **Configurações** já estão migrados; plano, impactos e resultados de cada fase em
+[proposta-camada-application.md](proposta-camada-application.md) (ADR-027).
 
 ## Testes
 

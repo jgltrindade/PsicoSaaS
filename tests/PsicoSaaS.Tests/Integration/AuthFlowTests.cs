@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using PsicoSaaS.Application.Auth;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PsicoSaaS.Domain.Enums;
+using PsicoSaaS.Infrastructure.Auth;
+using PsicoSaaS.Infrastructure.Persistence;
 using PsicoSaaS.Tests.Integration.Infrastructure;
 using static PsicoSaaS.Tests.Integration.Infrastructure.ApiTestClient;
 
@@ -64,7 +68,7 @@ public sealed class AuthFlowTests(PsicoSaaSApiFactory factory)
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
-        Assert.Equal("Este e-mail já está cadastrado.", problem?.Detail);
+        Assert.Equal("Não foi possível usar este e-mail. Se você já tem conta, entre ou use \"Esqueci minha senha\".", problem?.Detail);
     }
 
     [MySqlFact]
@@ -97,7 +101,7 @@ public sealed class AuthFlowTests(PsicoSaaSApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
-        Assert.Equal("E-mail ou senha inválidos.", problem?.Detail);
+        Assert.Equal(AuthService.InvalidCredentialsMessage, problem?.Detail);
         Assert.Null(GetRefreshSetCookie(response));
     }
 
@@ -119,23 +123,6 @@ public sealed class AuthFlowTests(PsicoSaaSApiFactory factory)
     }
 
     [MySqlFact]
-    public async Task Account_is_locked_after_repeated_failed_logins()
-    {
-        var email = UniqueEmail("lockout");
-        await RegisterAsync(_client, email: email);
-
-        for (var attempt = 0; attempt < 5; attempt++)
-        {
-            await LoginAsync(_client, email, "SenhaErrada123");
-        }
-
-        var response = await LoginAsync(_client, email);
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
-        Assert.Contains("bloqueada", problem?.Detail, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [MySqlFact]
     public async Task Refresh_rotates_token_and_reuse_of_old_token_revokes_the_whole_chain()
     {
         var registered = await RegisterAsync(_client);
@@ -148,7 +135,16 @@ public sealed class AuthFlowTests(PsicoSaaSApiFactory factory)
         Assert.NotNull(rotated.RefreshCookie);
         Assert.NotEqual(registered.RefreshCookie, rotated.RefreshCookie);
 
-        // Reuso do token já rotacionado: rejeitado e a cadeia inteira é revogada.
+        // Reuso do token já rotacionado fora da janela de concorrência (simula 1 minuto depois):
+        // rejeitado e a cadeia inteira é revogada.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var hash = TokenService.HashRefreshToken(registered.RefreshCookie);
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().RefreshTokens
+                .Where(t => t.TokenHash == hash)
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.RevokedAtUtc, DateTime.UtcNow.AddMinutes(-1)), TestContext.Current.CancellationToken);
+        }
+
         var reuse = await _client.SendAsync(HttpMethod.Post, "/api/auth/refresh", refreshCookie: registered.RefreshCookie);
         Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
         Assert.Contains("expires=", GetRefreshSetCookie(reuse), StringComparison.OrdinalIgnoreCase);

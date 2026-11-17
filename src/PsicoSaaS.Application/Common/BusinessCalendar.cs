@@ -1,4 +1,4 @@
-namespace PsicoSaaS.Infrastructure.Common;
+namespace PsicoSaaS.Application.Common;
 
 /// <summary>
 /// Datas de negócio no fuso America/Sao_Paulo (vencimentos, "hoje" do financeiro). O servidor

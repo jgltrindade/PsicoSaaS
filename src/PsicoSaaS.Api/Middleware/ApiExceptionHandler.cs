@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Auditing;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Domain.Exceptions;
 
@@ -26,6 +27,9 @@ internal sealed partial class ApiExceptionHandler(
             // Violação de isolamento responde como 404 para não revelar recursos de outro tenant.
             TenantIsolationException => (StatusCodes.Status404NotFound, "Não encontrado", "Recurso não encontrado."),
             BusinessRuleException e => (StatusCodes.Status422UnprocessableEntity, "Regra de negócio violada", e.Message),
+            ConcurrentRefreshException e => (StatusCodes.Status409Conflict, "Renovação em andamento", e.Message),
+            ConcurrencyConflictException e => (StatusCodes.Status409Conflict, "Conflito", e.Message),
+            UniqueConstraintViolationException => (StatusCodes.Status409Conflict, "Conflito", "Já existe um registro igual. Recarregue e verifique."),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflito", "Os dados foram alterados por outra operação. Recarregue e tente novamente."),
             ProtectedContentUnreadableException e => (StatusCodes.Status500InternalServerError, "Conteúdo indisponível", e.Message),
             _ => (StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Tente novamente."),
@@ -34,6 +38,11 @@ internal sealed partial class ApiExceptionHandler(
         if (exception is TenantIsolationException)
         {
             LogTenantIsolationViolation(logger, httpContext.Request.Method, httpContext.Request.Path);
+            await RecordAsync(httpContext, SecurityEventTypes.CrossTenantAttempt, "tentativa de gravar fora da organização ativa");
+        }
+        else if (exception is ForbiddenAccessException)
+        {
+            await RecordAsync(httpContext, SecurityEventTypes.AccessDenied, "regra de acesso do recurso");
         }
         else if (status == StatusCodes.Status500InternalServerError && exception is not ProtectedContentUnreadableException)
         {
@@ -54,6 +63,13 @@ internal sealed partial class ApiExceptionHandler(
             ProblemDetails = problem,
             Exception = exception,
         });
+    }
+
+    private static Task RecordAsync(HttpContext httpContext, string eventType, string reason)
+    {
+        var tenant = httpContext.RequestServices.GetRequiredService<ITenantContext>().Current;
+        return httpContext.RequestServices.GetRequiredService<ISecurityEventRecorder>().RecordAsync(new SecurityEventEntry(
+            eventType, tenant?.UserId, tenant?.OrganizationId, Details: $"{httpContext.Request.Method} {httpContext.Request.Path} — {reason}."));
     }
 
     [LoggerMessage(EventId = 1001, Level = LogLevel.Warning,

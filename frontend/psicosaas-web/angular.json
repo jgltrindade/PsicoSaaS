@@ -69,7 +69,15 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "headers": {
+              "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws://localhost:4200; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+              "X-Content-Type-Options": "nosniff",
+              "X-Frame-Options": "DENY",
+              "Referrer-Policy": "no-referrer",
+              "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
+              "Cross-Origin-Opener-Policy": "same-origin"
+            }
           }
         },
         "test": {

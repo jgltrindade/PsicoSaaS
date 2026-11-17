@@ -1,5 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using PsicoSaaS.Api.Auditing;
+using PsicoSaaS.Application.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using PsicoSaaS.Api.Auth;
@@ -39,6 +42,10 @@ internal static class AuthenticationExtensions
                 bearer.Events = new JwtBearerEvents { OnTokenValidated = ResolveTenantAsync };
             });
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<IClientContext, HttpClientContext>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, AuditingAuthorizationResultHandler>();
+
         // Por padrão, todo endpoint exige usuário autenticado; exceções usam [AllowAnonymous].
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
@@ -50,8 +57,8 @@ internal static class AuthenticationExtensions
     }
 
     /// <summary>
-    /// Após validar assinatura e validade do JWT, confirma no banco que a associação do token
-    /// continua ativa e carrega os papéis atuais. Token de associação revogada é rejeitado (401).
+    /// Após validar assinatura e validade do JWT, confirma no banco que a sessão e a associação do
+    /// token continuam ativas e carrega os papéis atuais. Sessão encerrada ou associação revogada: 401.
     /// </summary>
     private static async Task ResolveTenantAsync(TokenValidatedContext context)
     {
@@ -59,18 +66,19 @@ internal static class AuthenticationExtensions
         if (principal?.Identity is not ClaimsIdentity identity
             || !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.Subject), out var userId)
             || !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.OrganizationId), out var organizationId)
-            || !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.MembershipId), out var membershipId))
+            || !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.MembershipId), out var membershipId)
+            || !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.SessionId), out var sessionId))
         {
-            context.Fail("Token sem identificação de organização.");
+            context.Fail("Token sem identificação de organização ou de sessão.");
             return;
         }
 
         var services = context.HttpContext.RequestServices;
         var resolver = services.GetRequiredService<TenantResolver>();
-        var tenant = await resolver.ResolveAsync(userId, organizationId, membershipId, context.HttpContext.RequestAborted);
+        var tenant = await resolver.ResolveAsync(userId, organizationId, membershipId, sessionId, context.HttpContext.RequestAborted);
         if (tenant is null)
         {
-            context.Fail("Associação inválida ou inativa.");
+            context.Fail("Sessão encerrada ou associação inválida/inativa.");
             return;
         }
 

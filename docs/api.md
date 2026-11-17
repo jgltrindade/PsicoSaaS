@@ -7,7 +7,8 @@ própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
 ## Convenções
 
 - **Base:** `https://localhost:7109/api` (o Angular usa `/api` via `proxy.conf.json`).
-- **Autenticação:** `Authorization: Bearer <access token>` (JWT de 15 min). Todos os endpoints exigem
+- **Autenticação:** `Authorization: Bearer <access token>` (JWT de 15 min, vinculado à sessão: deixa de valer na hora
+  após logout, redefinição de senha ou troca de organização). Todos os endpoints exigem
   autenticação, exceto os marcados como *anônimo*. O refresh token trafega só no cookie
   `psicosaas_rt` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`).
 - **Organização ativa:** vem do token e é revalidada no banco a cada requisição. Recursos de outra
@@ -20,6 +21,8 @@ própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
   - `409` conflito de concorrência (recarregue e tente de novo);
   - `422` regra de negócio, com `code` estável (ex.: `appointment.overlap`, `auth.reset-invalid`);
   - `429` limite de tentativas (endpoints de autenticação).
+- **Cabeçalhos:** toda resposta leva CSP restritiva, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e
+  `Cache-Control: no-store` (ADR-024).
 - **Paginação:** `?page=1&pageSize=20` → `{ items, page, pageSize, totalCount }`.
 
 ## Papéis e políticas
@@ -44,9 +47,9 @@ própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| POST | `/auth/register-organization` | anônimo, rate limit | Cria usuário, organização (Individual/Clinic) e sessão |
-| POST | `/auth/login` | anônimo, rate limit | Inicia sessão (bloqueio após 5 falhas) |
-| POST | `/auth/refresh` | anônimo (cookie), rate limit | Renova o access token com rotação do refresh token |
+| POST | `/auth/register-organization` | anônimo, limite próprio (5/10 min por IP) | Cria usuário, organização (Individual/Clinic) e sessão |
+| POST | `/auth/login` | anônimo, rate limit | Inicia sessão. Qualquer falha: 401 com a mesma mensagem (5 falhas bloqueiam a origem e-mail + IP; 20 somadas, a conta) |
+| POST | `/auth/refresh` | anônimo (cookie), rate limit | Renova o access token com rotação atômica. **409** `auth.refresh-in-progress` se outra requisição acabou de renovar (repita) |
 | POST | `/auth/logout` | anônimo (cookie) | Revoga a família do refresh token e apaga o cookie |
 | GET | `/auth/me` | autenticado | Sessão atual (usuário, organização ativa, papéis) |
 | POST | `/auth/forgot-password` | anônimo, rate limit | Sempre **202**; gera link de redefinição (ver abaixo) |
@@ -55,6 +58,22 @@ própria API em OpenAPI e pode ser explorado no Swagger UI em Development:
 Redefinição de senha: não há provedor de e-mail no MVP. Em Development o link é gravado como arquivo
 em `%LOCALAPPDATA%\PsicoSaaS\DevOutbox\` (fora do repositório); nos demais ambientes nada é entregue. O token
 nunca aparece em respostas HTTP nem em logs, vale 60 minutos e é de uso único (o security stamp muda).
+
+## Sessões e senha (`/auth`, autenticado)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/auth/sessions` | Sessões ativas do usuário (navegador, IP mascarado, organização, início, último uso, expirações, `isCurrent`) |
+| DELETE | `/auth/sessions/{id}` | Encerra uma sessão própria (**204**; se for a atual, apaga o cookie). De outro usuário: 404 |
+| POST | `/auth/sessions/revoke-others` | Encerra todas as outras → `{ revoked }` |
+| POST | `/auth/change-password` | `{ currentPassword, newPassword }` → **200** com sessão nova (cookie). Erros: `auth.current-password-invalid`, `auth.password-attempts-blocked`, `auth.password-unchanged`, `auth.password-invalid` |
+
+## Auditoria (`/audit`, Owner/ClinicAdmin)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/audit/events?from=&to=&organizationId=&userId=&category=&eventType=&page=&pageSize=` | Eventos de segurança e operações (padrão: 30 dias; máx. 1 ano). Organização não administrada: 403 |
+| GET | `/audit/filters` | Organizações administradas, usuários e tipos de evento |
 
 ## Organizações (`/organizations`) e unidades (`/units`)
 
@@ -122,9 +141,9 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | GET | `/patients/{patientId}/appointments` | autenticado | Histórico paginado do paciente |
 | GET | `/appointments/{id}` | autenticado | Detalhe com permissões |
 | POST | `/appointments` | `AppointmentsWrite` | Agenda (bloqueia sobreposição; `unitId` opcional, unidade ativa) |
-| PUT | `/appointments/{id}` | `AppointmentsWrite` | Remarca/edita |
+| PUT | `/appointments/{id}` | `AppointmentsWrite` | Remarca/edita; cobrança sem pagamento acompanha data/preço padrão. Troca de preço com pagamento: 422 `appointment.price-locked` |
 | POST | `/appointments/{id}/confirm` | `AppointmentsWrite` | Confirma |
-| POST | `/appointments/{id}/cancel` | `AppointmentsWrite` | Cancela com motivo |
+| POST | `/appointments/{id}/cancel` | `AppointmentsWrite` | Cancela com motivo; cancela junto a cobrança pendente sem pagamento. Com pagamento: 422 `appointment.charge-paid` |
 | POST | `/appointments/{id}/complete` | `AppointmentsWrite` | Conclui (após o início) |
 | POST | `/appointments/{id}/no-show` | `AppointmentsWrite` | Registra falta (após o início) |
 
@@ -156,5 +175,5 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | POST | `/charges/{id}/refund` | Estorno simulado (com pagamentos) |
 | GET | `/finance/summary?startDate=&endDate=` | Recebido, faturado, em aberto e vencido |
 | GET | `/finance/billable-appointments?startDate=&endDate=` | Consultas sem cobrança ativa |
-| POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`) |
+| POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`); recusado para consulta cancelada (`whatsapp.appointment-cancelled`) |
 | GET | `/whatsapp/messages` | Histórico de mensagens (paginado) |

@@ -71,5 +71,5 @@ public interface IInvitationAcceptanceService
 {
     Task<InvitationPreviewDto> PreviewAsync(string token, CancellationToken cancellationToken);
 
-    Task<AuthResult> AcceptAsync(AcceptInvitationRequest request, CancellationToken cancellationToken);
+    Task<AuthResult> AcceptAsync(AcceptInvitationRequest request, string? clientAddress, CancellationToken cancellationToken);
 }

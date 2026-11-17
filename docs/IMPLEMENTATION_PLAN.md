@@ -276,7 +276,51 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
 | `--verify-protected-data` (dados de desenvolvimento migrados) | OK — 1 registro, 1 adendo, 1 áudio |
 | Ensaio backup → restauração (banco de testes + pasta temporária) | OK; backup adulterado recusado; key ring errado detectado |
 
-Achados de criticidade média e baixa da auditoria continuam pendentes.
+## Pós-MVP — Segunda rodada da auditoria (17/11/2026)
+
+- ✅ **M4 — Consistência financeira:** cancelamento cancela a cobrança pendente (ou é recusado com pagamento), falta
+  mantém a cobrança, remarcação ajusta vencimento/valor padrão sem pagamento e bloqueia troca de preço com pagamento,
+  lembrete recusado para consulta cancelada, reconciliação de dados antigos (ADR-020).
+- ✅ **M5 — Integridade e concorrência:** índice único por coluna gerada (migration `EnforceChargeConsistency`),
+  rotação atômica do refresh token com 409 e repetição automática no Angular, testes de concorrência (ADR-021).
+- ✅ **M1 — Revogação de sessões:** claim `sid` conferida a cada requisição (ADR-022).
+- ✅ **M2 — Proteção da autenticação:** mensagem e tempo uniformes, bloqueio por origem + conta, cadastro com limite e
+  mensagem genérica (ADR-023).
+- Também: tela da cobrança marca o motivo da situação; aviso no cancelamento da consulta; correção em
+  `Get-MySqlScalar` (consulta sem linhas).
+
+**Resultados verificados em 17/11/2026:**
+
+| Comando | Resultado |
+|---|---|
+| `dotnet build PsicoSaaS.sln` | OK — 0 avisos, 0 erros |
+| `dotnet ef database update` | Migration `EnforceChargeConsistency` aplicada (índice único confirmado no MySQL) |
+| `dotnet test` | 206/206 aprovados; classes novas repetidas 3× sem falha |
+| `npm run build` | OK, sem avisos |
+| `npm run test:ci` | 112/112 aprovados |
+
+## Pós-MVP — Terceira rodada da auditoria (17/11/2026)
+
+- ✅ **M3 — Cabeçalhos HTTP:** middleware na API (CSP, `nosniff`, `DENY`, `no-referrer`, Permissions-Policy, COOP/CORP,
+  `no-store`, sem `Server`) e cabeçalhos no `ng serve`; script `check-security-headers.ps1` (ADR-024).
+- ✅ **M8 — Sessões:** limite absoluto de 30 dias + inatividade de 7, lista/encerramento de sessões, encerrar as outras,
+  troca de senha com encerramento de todas as sessões; tela "Minha conta" (ADR-025).
+- ✅ **M10 — Auditoria:** `SecurityEvents` + recorder isolado, 403/acessos indevidos registrados, consulta unificada com
+  permissões e filtros, tela "Auditoria" (ADR-026). Migration `AddSessionManagementAndSecurityEvents`.
+- 📝 **M6 — Arquitetura:** diagnóstico, opções e plano de migração em `docs/proposta-camada-application.md` (ADR-027);
+  testes de arquitetura protegendo as fronteiras atuais.
+- ✅ **M6 — Piloto (fases 0 e 1, aprovado):** casos de uso de Unidades em Application (`OrganizationUnitUseCases`) com
+  portas `IOrganizationUnitRepository`/`IOrganizationUnitQueries`/`IUnitOfWork` e implementações EF na Infrastructure;
+  8 testes unitários sem banco; `dotnet test` 246/246. Próxima fase sugerida: Financeiro + WhatsApp.
+- ✅ **M6 — Fase 2 (aprovada):** Financeiro, WhatsApp e Configurações em Application (`FinanceUseCases`,
+  `WhatsAppUseCases`, `OrganizationSettingsUseCases`) com stores EF (`EfFinanceStore`, `EfWhatsAppStore`);
+  `EfUnitOfWork` traduz concorrência/índice único; `BusinessCalendar` movido para Application; 15 testes unitários
+  novos + regras de arquitetura; `dotnet test` 264/264, frontend 118/118. Próxima fase sugerida: Agenda.
+
+**Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
+118 de frontend, script de cabeçalhos OK).
+
+Pendentes da auditoria: M7, M9, os achados de criticidade baixa e as fases 3–7 do M6 (após nova aprovação).
 
 **Pendências conhecidas (fora do MVP):** e-mail real, MFA, retenção formal de prontuários, backup automatizado,
 equalização de tempo em `forgot-password`, auditoria formal de acessibilidade (WCAG) e transcrição de áudio.

@@ -59,7 +59,9 @@ public sealed class TenantIsolationTests(PsicoSaaSApiFactory factory)
         var tokens = scope.ServiceProvider.GetRequiredService<TokenService>();
         var user = new ApplicationUser { Id = tenantA.Session.User.Id, Email = tenantA.Session.User.Email, FullName = "x" };
         var membershipA = await FindMembershipIdAsync(scope.ServiceProvider, tenantA.Session.User.Id, tenantA.Session.ActiveOrganization.Id);
-        var (forged, _) = tokens.CreateAccessToken(user, tenantB.Session.ActiveOrganization.Id, membershipA);
+        // Sessão real de A (sid válido): só a troca de organização no token é adulterada.
+        var sessionA = Guid.Parse(new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(tenantA.AccessToken).GetClaim(AppClaimTypes.SessionId).Value);
+        var (forged, _) = tokens.CreateAccessToken(user, tenantB.Session.ActiveOrganization.Id, membershipA, sessionA);
 
         var response = await _client.SendAsync(HttpMethod.Get, "/api/organizations/current", forged);
 

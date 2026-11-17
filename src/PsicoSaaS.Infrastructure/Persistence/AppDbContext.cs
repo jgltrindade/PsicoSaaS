@@ -39,6 +39,9 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    /// <summary>Não é tenant-owned (pode não ter organização): consultas aplicam a visibilidade explicitamente.</summary>
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+
     public DbSet<Patient> Patients => Set<Patient>();
 
     public DbSet<PatientProfessionalAssignment> PatientProfessionalAssignments => Set<PatientProfessionalAssignment>();

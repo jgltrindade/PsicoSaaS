@@ -90,7 +90,8 @@ implementação e como divergências entre a especificação e o prompt foram re
 - CSRF: o cookie só é aceito por `refresh`, `logout` e `switch`; `SameSite=Strict` impede envio
   cross-site e `switch` ainda exige o Bearer token. Não há CORS em desenvolvimento (proxy do `ng serve`).
 - Chave de assinatura (`Jwt:SigningKey`, Base64, ≥ 256 bits) em User Secrets; a API não inicia sem ela.
-- Rate limiting por IP em `login`, `register-organization` e `refresh`.
+- Rate limiting por IP em `login`, `register-organization` e `refresh` (revisado nas ADR-022/023: sessão no token,
+  rotação atômica e proteção de login).
 
 ## ADR-008 — Isolamento multi-tenant
 
@@ -310,6 +311,138 @@ implementação e como divergências entre a especificação e o prompt foram re
     usuário, credencial do MySQL por arquivo de opções temporário, restauração não destrutiva e verificação final).
 - **Limitação:** backups dependem da DPAPI do usuário Windows; portabilidade entre máquinas exigiria proteger o key
   ring com certificado.
+
+## ADR-020 — Consistência entre agenda e financeiro
+
+- **Status:** aceita (17/11/2026) — achado M4 da auditoria.
+- **Problema:** cancelar, remarcar ou mudar o preço de uma consulta não afetava a cobrança: uma sessão cancelada
+  continuava "Pendente" e podia receber lembrete; a cobrança vencia antes da nova data; o valor divergia.
+- **Decisões** (aplicadas pelo `AppointmentService` na mesma gravação da consulta, com auditoria):
+  - **Cancelar:** cobrança pendente e sem pagamento é cancelada com motivo (`Charge.CancelledWithAppointmentReason`;
+    o registro nunca é apagado). Com pagamento ativo, o cancelamento é **recusado** (`appointment.charge-paid`): o
+    dinheiro só se move por ação explícita do financeiro (estorno). Política de cobrar cancelamento tardio: registrar
+    como falta.
+  - **Falta:** cobrança mantida e lembrete permitido; quem não cobra falta cancela a cobrança manualmente.
+  - **Remarcar:** sem pagamento, o vencimento acompanha a nova data **se** era a data da sessão (e a descrição padrão
+    é atualizada); o valor acompanha o novo preço **se** era o preço anterior — valores/vencimentos ajustados à mão são
+    preservados. Preço zero cancela a cobrança. Com pagamento, a troca de preço é recusada
+    (`appointment.price-locked`); a de data é permitida e não mexe na cobrança.
+  - **Lembrete:** recusado se a consulta está cancelada (`whatsapp.appointment-cancelled`), mesmo para dados antigos.
+  - **Dados antigos:** a migration `EnforceChargeConsistency` cancela cobranças pendentes e sem pagamento de
+    consultas já canceladas, com motivo próprio.
+- **Concorrência:** um pagamento gravado entre a leitura e a alteração da cobrança faz a gravação falhar (`PaidAmount`
+  e `Status` são tokens de concorrência) → 409.
+
+## ADR-021 — Garantias no banco e renovação atômica
+
+- **Status:** aceita (17/11/2026) — achado M5.
+- **Uma cobrança ativa por consulta:** coluna gerada `ActiveAppointmentId` (= `AppointmentId` enquanto a cobrança não
+  está cancelada; senão `NULL`) com índice único `UX_Charges_OrganizationId_ActiveAppointmentId`. O provedor criou a
+  coluna como VIRTUAL; o InnoDB indexa colunas virtuais, e a garantia vale também para gravações fora da aplicação.
+  A violação (MySQL 1062) vira `charge.duplicated`.
+- **Refresh token:** a rotação reivindica o token com `ExecuteUpdate … WHERE RevokedAtUtc IS NULL` dentro de uma
+  transação; só quem afetou 1 linha emite o novo token. As demais recebem 409 `auth.refresh-in-progress` sem apagar
+  o cookie, e o Angular repete uma vez (outra aba já gravou o cookie novo). Reapresentar um token rotacionado há menos
+  de 30 s é tratado como corrida, não como roubo; depois disso, revoga a família (reuso).
+- **Testes:** requisições paralelas reais (cobranças, pagamentos, refresh), inserção direta no banco recusada pelo índice
+  e teste de mutação: sem o claim atômico, 8 renovações simultâneas venceram (o teste falha).
+
+## ADR-022 — Access token vinculado à sessão
+
+- **Status:** aceita (17/11/2026) — achado M1.
+- **Decisão:** o JWT leva `sid` (FamilyId do refresh token). O `TenantResolver` exige, a cada requisição, um refresh
+  token ativo daquela família para o mesmo usuário e organização. Assim logout (revoga a família), redefinição de senha
+  (revoga todas), reuso detectado e troca de organização invalidam o access token imediatamente. A rotação mantém a
+  família ativa (o token anterior da mesma sessão segue válido até expirar).
+- **Custo:** uma consulta indexada por `FamilyId` a cada requisição autenticada.
+- **Compatibilidade:** tokens antigos (sem `sid`) são recusados; o Angular renova pelo cookie e segue.
+
+## ADR-023 — Proteção do login contra enumeração e bloqueio por terceiros
+
+- **Status:** aceita (17/11/2026) — achado M2.
+- **Decisões:** `PasswordAttemptGuard` (login e aceite de convite):
+  - mesma mensagem (`AuthService.InvalidCredentialsMessage`) e mesmo custo para e-mail inexistente (verificação contra
+    hash fictício), senha errada e bloqueio;
+  - bloqueio em janela fixa de 15 min: 5 falhas por origem (e-mail + IP) bloqueiam só a origem; 20 falhas somadas
+    bloqueiam a conta (ataque distribuído, exige ≥ 4 origens). O contador do Identity deixou de ser incrementado (ele
+    bloqueava a conta para todos após 5 erros de qualquer origem); um bloqueio já gravado continua respeitado;
+  - redefinição de senha libera a conta; login bem-sucedido zera a origem.
+  - cadastro: mensagem genérica para e-mail já usado e limite próprio (5/10 min por IP).
+- **Limitações:** contadores em memória (instância única, zeram ao reiniciar); localmente todas as requisições vêm do
+  mesmo IP, então a separação por origem só tem efeito real com clientes em máquinas diferentes; o cadastro ainda
+  permite inferir contas sem verificação de e-mail.
+
+## ADR-024 — Cabeçalhos de segurança HTTP
+
+- **Status:** aceita (17/11/2026) — achado M3.
+- **API** (`SecurityHeaders`, aplicado em `OnStarting` para valer também em erros e páginas de status):
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP `default-src 'none'; frame-ancestors 'none';
+  base-uri 'none'; form-action 'none'` (a API só devolve JSON e áudio), `Referrer-Policy: no-referrer`,
+  `Permissions-Policy` restritiva, COOP/CORP `same-origin` e `Cache-Control: no-store` em `/api`. O Swagger UI
+  (só em Development) recebe CSP própria, ainda sem frames. `Server: Kestrel` desligado (`AddServerHeader = false`).
+- **Frontend** (`ng serve`, `angular.json → serve.options.headers`): `script-src 'self'` (nenhum script inline),
+  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` (estilos de componentes do Angular/Material),
+  `font-src https://fonts.gstatic.com`, `media-src/img-src blob:` (áudio), `connect-src 'self' ws://localhost:4200`
+  (recarga do dev server), `frame-ancestors 'none'`, `object-src 'none'`; mais `nosniff`, `DENY`,
+  `Referrer-Policy: no-referrer` (protege tokens de convite/redefinição na URL) e `Permissions-Policy` com microfone
+  só para o próprio site.
+- **Validação:** `SecurityHeadersTests` (API, inclusive 400/401/403/404) e `scripts/check-security-headers.ps1`
+  (API e frontend em execução, inclusive ausência de `Server`); navegador sem violações de CSP (login, painel,
+  atendimento com áudio, auditoria).
+- **Limitações:** `'unsafe-inline'` em estilos (nonce exigiria servidor gerando HTML por requisição); fontes do Google
+  ainda externas (achado baixo B1); um modo de produção servindo o build com os mesmos cabeçalhos fica para o M9.
+
+## ADR-025 — Gerenciamento de sessões
+
+- **Status:** aceita (17/11/2026) — achado M8.
+- **Expiração:** inatividade de 7 dias (renovada a cada uso) **e** limite absoluto de 30 dias a partir do login
+  (`Jwt:SessionAbsoluteDays`). O limite é copiado em cada rotação e nenhum token passa dele; trocar de organização herda
+  o limite da sessão atual. Sessões antigas receberam início = criação do token e limite de 30 dias (migration
+  `AddSessionManagementAndSecurityEvents`).
+- **Dados da sessão:** navegador (User-Agent, exibido como "Chrome no Windows") e IP **mascarado** (192.168.0.x).
+- **Endpoints:** `GET /api/auth/sessions`, `DELETE /api/auth/sessions/{id}` (só do próprio usuário; a atual também
+  apaga o cookie), `POST /api/auth/sessions/revoke-others`.
+- **Troca de senha:** `POST /api/auth/change-password` exige a senha atual com o mesmo limitador do login, recusa
+  senha igual, encerra **todas** as sessões (inclusive a atual) e devolve uma sessão nova para o navegador que trocou.
+  Graças ao `sid` (ADR-022), os access tokens antigos param na hora.
+- **Tela:** "Minha conta" (menu do usuário).
+
+## ADR-026 — Auditoria administrativa e de segurança
+
+- **Status:** aceita (17/11/2026) — achado M10.
+- **Modelo:** nova tabela `SecurityEvents` (não tenant-owned, organização opcional) para falhas/bloqueios de login,
+  logout, reuso de token, redefinição (pedido, falha, conclusão), troca de senha, encerramento de sessões, falha ao
+  aceitar convite, acesso negado (403 de política, via `IAuthorizationMiddlewareResultHandler`, e de regra de recurso) e
+  tentativa de gravar fora da organização. As operações administrativas continuam em `AuditLogs` (equipe, convites,
+  pacientes, agenda, financeiro, prontuário sem conteúdo, login, troca de senha).
+- **Gravação:** `ISecurityEventRecorder` grava em escopo/`DbContext` próprio — o evento persiste mesmo quando a
+  requisição falha e não arrasta alterações pendentes; falha ao gravar só gera log técnico.
+- **Minimização:** nunca senha, token, link com token ou conteúdo clínico (há teste varrendo os registros); IP mascarado;
+  detalhes curtos e técnicos ("GET /api/charges — papel sem permissão").
+- **Consulta:** `GET /api/audit/events` e `/api/audit/filters` (política `AuditView` = Owner/ClinicAdmin), unindo as
+  duas fontes, restrita às organizações que a pessoa **administra** (calculadas no servidor; pedir outra → 403).
+  Eventos sem organização aparecem para os administradores das organizações de que o usuário do evento é membro;
+  tentativas com e-mail inexistente ficam só no banco. Filtros: período (padrão 30 dias, máximo 1 ano),
+  organização, usuário, categoria e tipo; paginação.
+- **Tela:** "Auditoria" (menu, Owner/ClinicAdmin).
+- **Limitações:** sem retenção/expurgo automático, sem exportação e sem imutabilidade criptográfica (registros podem ser
+  alterados por quem tem acesso ao banco).
+
+## ADR-027 — Separação Application × Infrastructure
+
+- **Status:** aceita (opção B), em migração — piloto e fase 2 concluídos (17/11/2026) — achado M6. Detalhes em [proposta-camada-application.md](proposta-camada-application.md).
+- **Diagnóstico:** Domain e Application não dependem de EF Core (agora garantido por `ArchitectureTests`), mas todos os
+  casos de uso estão em serviços da Infrastructure que usam `AppDbContext`/`UserManager` diretamente.
+- **Recomendação:** repositórios por agregado + serviços de consulta (projeções) + `IUnitOfWork`/`IScheduleLock`/
+  `IIdentityAccounts`/`ISessionStore`, migrando um módulo por vez (piloto: Unidades), sem mudar contratos HTTP nem banco.
+- **Piloto aprovado e concluído (17/11/2026):** Unidades migradas — `OrganizationUnitUseCases` em Application com
+  `IOrganizationUnitRepository`, `IOrganizationUnitQueries` e `IUnitOfWork`; implementações EF em Infrastructure;
+  testes unitários sem banco e regras de arquitetura para módulos migrados.
+- **Fase 2 concluída (17/11/2026):** Financeiro, WhatsApp e Configurações migrados (`FinanceUseCases`,
+  `WhatsAppUseCases`, `OrganizationSettingsUseCases`; stores `EfFinanceStore`/`EfWhatsAppStore`). `EfUnitOfWork`
+  traduz concorrência e índice único em exceções de Application (`ConcurrencyConflictException`,
+  `UniqueConstraintViolationException` com nomes em `UniqueConstraints`), sem mudar o modelo nem o contrato HTTP.
+  Fases 3–7 dependem de nova aprovação.
 
 ## ADR-007 — Identificadores e tipos de dados
 

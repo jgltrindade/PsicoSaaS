@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { fakeAuthResponse, fakeSession } from './auth-test-data';
-import { AuthService } from './auth.service';
+import { AuthService, REFRESH_RETRY_DELAY_MS } from './auth.service';
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -43,6 +43,31 @@ describe('AuthService', () => {
 
     await expect(first).resolves.toMatchObject({ accessToken: 'token-renovado' });
     await expect(second).resolves.toMatchObject({ accessToken: 'token-renovado' });
+  });
+
+  it('refresh que perdeu a disputa para outra aba (409) tenta de novo uma única vez', async () => {
+    vi.useFakeTimers();
+    try {
+      const refreshed = firstValueFrom(auth.refresh());
+      httpTesting.expectOne('/api/auth/refresh').flush(
+        { title: 'Renovação em andamento', detail: 'Tente novamente.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await vi.advanceTimersByTimeAsync(REFRESH_RETRY_DELAY_MS);
+      httpTesting.expectOne('/api/auth/refresh').flush(fakeAuthResponse('token-da-outra-aba'));
+
+      await expect(refreshed).resolves.toMatchObject({ accessToken: 'token-da-outra-aba' });
+      expect(auth.getAccessToken()).toBe('token-da-outra-aba');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refresh com 401 não é repetido', async () => {
+    const refreshed = firstValueFrom(auth.refresh());
+    httpTesting.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await expect(refreshed).rejects.toBeTruthy();
+    httpTesting.expectNone('/api/auth/refresh');
   });
 
   it('restoreSession sem cookie válido termina sem sessão', async () => {

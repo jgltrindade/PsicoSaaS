@@ -126,8 +126,28 @@ public sealed class AppointmentService(
         await EnsureUnitAsync(schedule.UnitId, appointment.UnitId, cancellationToken);
         await EnsureNoOverlapAsync(schedule, appointment.Id, cancellationToken);
 
-        appointment.Reschedule(schedule, UtcNow);
+        var charge = await LoadActiveChargeAsync(appointment.Id, cancellationToken);
+        if (charge is not null && charge.HasActivePayments && decimal.Round(schedule.Price, 2) != appointment.Price)
+        {
+            throw new BusinessRuleException(
+                "appointment.price-locked",
+                "Esta consulta já tem pagamento registrado: o valor não pode ser alterado aqui. Peça ao financeiro para estornar a cobrança e gerar uma nova.");
+        }
+
+        var oldPrice = appointment.Price;
+        var oldDate = BusinessCalendar.ToLocalDate(appointment.StartsAtUtc);
+        var now = UtcNow;
+        appointment.Reschedule(schedule, now);
         auditLogger.Record("appointment.updated", nameof(Appointment), appointment.Id.ToString());
+
+        if (charge is not null)
+        {
+            var adjustment = charge.FollowAppointmentChange(oldPrice, appointment.Price, oldDate, BusinessCalendar.ToLocalDate(appointment.StartsAtUtc), now);
+            if (adjustment.HasChanges)
+            {
+                auditLogger.Record("charge.followed-appointment", nameof(Charge), charge.Id.ToString(), adjustment);
+            }
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -138,8 +158,35 @@ public sealed class AppointmentService(
     public Task<AppointmentDto> ConfirmAsync(Guid id, CancellationToken cancellationToken) =>
         ChangeStatusAsync(id, "appointment.confirmed", a => a.Confirm(UtcNow), cancellationToken);
 
-    public Task<AppointmentDto> CancelAsync(Guid id, string reason, CancellationToken cancellationToken) =>
-        ChangeStatusAsync(id, "appointment.cancelled", a => a.Cancel(reason, UtcNow), cancellationToken);
+    /// <summary>
+    /// Cancela a consulta e, na mesma gravação, a cobrança pendente sem pagamentos (histórico preservado:
+    /// a cobrança fica "Cancelada" com o motivo). Com pagamento registrado, o cancelamento é recusado até o
+    /// financeiro estornar: dinheiro recebido nunca é mexido automaticamente.
+    /// </summary>
+    public async Task<AppointmentDto> CancelAsync(Guid id, string reason, CancellationToken cancellationToken)
+    {
+        var appointment = await LoadForChangeAsync(id, cancellationToken);
+        var charge = await LoadActiveChargeAsync(appointment.Id, cancellationToken);
+        if (charge is not null && charge.HasActivePayments)
+        {
+            throw new BusinessRuleException(
+                "appointment.charge-paid",
+                "Esta consulta tem pagamento registrado. Peça ao financeiro para estornar a cobrança antes de cancelar. Se a política for cobrar o cancelamento tardio, registre como falta.");
+        }
+
+        var now = UtcNow;
+        appointment.Cancel(reason, now);
+        auditLogger.Record("appointment.cancelled", nameof(Appointment), appointment.Id.ToString(), new { Status = appointment.Status.ToString() });
+
+        if (charge is not null)
+        {
+            charge.Cancel(Charge.CancelledWithAppointmentReason, now);
+            auditLogger.Record("charge.cancelled-with-appointment", nameof(Charge), charge.Id.ToString());
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await GetAsync(appointment.Id, cancellationToken);
+    }
 
     public Task<AppointmentDto> CompleteAsync(Guid id, CancellationToken cancellationToken) =>
         ChangeStatusAsync(id, "appointment.completed", a => a.Complete(UtcNow), cancellationToken);
@@ -157,6 +204,12 @@ public sealed class AppointmentService(
         await db.SaveChangesAsync(cancellationToken);
         return await GetAsync(appointment.Id, cancellationToken);
     }
+
+    /// <summary>Cobrança que ainda conta para a consulta (não cancelada nem estornada).</summary>
+    private Task<Charge?> LoadActiveChargeAsync(Guid appointmentId, CancellationToken cancellationToken) =>
+        db.Charges.SingleOrDefaultAsync(
+            c => c.AppointmentId == appointmentId && c.Status != ChargeStatus.Cancelled && c.Status != ChargeStatus.Refunded,
+            cancellationToken);
 
     /// <summary>Consulta visível e que o usuário pode alterar (404 se invisível, 403 se só leitura).</summary>
     private async Task<Appointment> LoadForChangeAsync(Guid id, CancellationToken cancellationToken)

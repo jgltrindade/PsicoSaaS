@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -56,6 +57,7 @@ public sealed class PsicoSaaSApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("Jwt:SigningKey", _signingKey);
         builder.UseSetting("Seed:Enabled", "false");
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.UseSetting("RateLimiting:RegistrationPermitLimit", "100000");
         builder.UseSetting("LocalData:RootPath", LocalDataRoot);
         builder.UseSetting("LocalData:MigrateLegacyData", "false");
 
@@ -63,6 +65,7 @@ public sealed class PsicoSaaSApiFactory : WebApplicationFactory<Program>, IAsync
         {
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.AddSingleton<IEmailDelivery>(CapturingEmailDelivery.Shared);
+            services.AddTransient<IStartupFilter, TestClientAddressStartupFilter>();
         });
     }
 
@@ -82,4 +85,27 @@ public sealed class PsicoSaaSApiFactory : WebApplicationFactory<Program>, IAsync
 public sealed class MySqlTestGroup : ICollectionFixture<PsicoSaaSApiFactory>
 {
     public const string Name = "MySQL";
+}
+
+/// <summary>
+/// No TestServer não há IP de origem. Este filtro (só nos testes) usa o cabeçalho
+/// <see cref="Header"/> como IP do cliente, para simular tentativas vindas de origens diferentes.
+/// </summary>
+public sealed class TestClientAddressStartupFilter : IStartupFilter
+{
+    public const string Header = "X-Test-Client-IP";
+
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use(async (context, nextMiddleware) =>
+        {
+            if (context.Request.Headers.TryGetValue(Header, out var value) && System.Net.IPAddress.TryParse(value, out var address))
+            {
+                context.Connection.RemoteIpAddress = address;
+            }
+
+            await nextMiddleware();
+        });
+        next(app);
+    };
 }

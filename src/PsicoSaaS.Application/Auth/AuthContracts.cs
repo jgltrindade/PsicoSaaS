@@ -90,3 +90,25 @@ public sealed class AuthenticationFailedException : Exception
     {
     }
 }
+
+/// <summary>
+/// Outra renovação do mesmo refresh token acabou de vencer a disputa (ex.: duas abas ao mesmo tempo).
+/// Resposta 409 sem revogar a sessão: o navegador já recebeu o cookie novo e pode tentar de novo.
+/// </summary>
+public sealed class ConcurrentRefreshException : Exception
+{
+    public ConcurrentRefreshException()
+        : base("A sessão acabou de ser renovada por outra requisição. Tente novamente.")
+    {
+    }
+
+    public ConcurrentRefreshException(string message)
+        : base(message)
+    {
+    }
+
+    public ConcurrentRefreshException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}

@@ -10,21 +10,29 @@ public class RefreshToken
 {
     public const int TokenHashLength = 64;
     public const int RevocationReasonMaxLength = 50;
+    public const int UserAgentMaxLength = 256;
+    public const int IpAddressMaxLength = 45;
 
     private RefreshToken()
     {
         TokenHash = string.Empty;
     }
 
-    public RefreshToken(Guid userId, Guid organizationId, Guid familyId, string tokenHash, DateTime createdAtUtc, DateTime expiresAtUtc)
+    public RefreshToken(Guid userId, Guid organizationId, Guid familyId, string tokenHash, DateTime createdAtUtc, DateTime expiresAtUtc, SessionInfo session)
     {
+        ArgumentNullException.ThrowIfNull(session);
         Id = Guid.CreateVersion7();
         UserId = userId;
         OrganizationId = organizationId;
         FamilyId = familyId;
         TokenHash = tokenHash;
         CreatedAtUtc = createdAtUtc;
-        ExpiresAtUtc = expiresAtUtc;
+        // A inatividade renova a cada rotação, mas nunca ultrapassa o limite absoluto da sessão.
+        ExpiresAtUtc = expiresAtUtc < session.ExpiresAtUtc ? expiresAtUtc : session.ExpiresAtUtc;
+        SessionStartedAtUtc = session.StartedAtUtc;
+        SessionExpiresAtUtc = session.ExpiresAtUtc;
+        UserAgent = Truncate(session.UserAgent, UserAgentMaxLength);
+        IpAddress = Truncate(session.IpAddress, IpAddressMaxLength);
     }
 
     public Guid Id { get; private set; }
@@ -39,7 +47,22 @@ public class RefreshToken
 
     public DateTime CreatedAtUtc { get; private set; }
 
+    /// <summary>Validade por inatividade deste token (renovada a cada rotação, limitada pela sessão).</summary>
     public DateTime ExpiresAtUtc { get; private set; }
+
+    /// <summary>Início da sessão (login): copiado em cada rotação da família.</summary>
+    public DateTime SessionStartedAtUtc { get; private set; }
+
+    /// <summary>Expiração absoluta da sessão: após ela, é preciso entrar de novo, mesmo com uso contínuo.</summary>
+    public DateTime SessionExpiresAtUtc { get; private set; }
+
+    public string? UserAgent { get; private set; }
+
+    /// <summary>IP já mascarado (ex.: 192.168.0.x).</summary>
+    public string? IpAddress { get; private set; }
+
+    /// <summary>Dados da sessão para emitir o próximo token da mesma família.</summary>
+    public SessionInfo Session => new(SessionStartedAtUtc, SessionExpiresAtUtc, UserAgent, IpAddress);
 
     public DateTime? RevokedAtUtc { get; private set; }
 
@@ -60,6 +83,9 @@ public class RefreshToken
         RevocationReason = reason;
         ReplacedByTokenId = replacedByTokenId;
     }
+
+    private static string? Truncate(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Length <= max ? value : value[..max];
 }
 
 public static class RefreshTokenRevocationReasons
@@ -69,4 +95,9 @@ public static class RefreshTokenRevocationReasons
     public const string ReuseDetected = "reuse-detected";
     public const string OrganizationSwitched = "organization-switched";
     public const string MembershipInvalid = "membership-invalid";
+    public const string SessionRevoked = "session-revoked";
+    public const string PasswordChanged = "password-changed";
 }
+
+/// <summary>Dados de uma sessão (família de refresh tokens), preservados na rotação.</summary>
+public sealed record SessionInfo(DateTime StartedAtUtc, DateTime ExpiresAtUtc, string? UserAgent, string? IpAddress);

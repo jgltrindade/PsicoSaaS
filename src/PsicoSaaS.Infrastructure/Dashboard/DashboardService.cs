@@ -6,7 +6,7 @@ using PsicoSaaS.Application.Dashboard;
 using PsicoSaaS.Application.Finance;
 using PsicoSaaS.Domain.Entities;
 using PsicoSaaS.Domain.Enums;
-using PsicoSaaS.Infrastructure.Common;
+using PsicoSaaS.Application.Common;
 using PsicoSaaS.Infrastructure.Patients;
 using PsicoSaaS.Infrastructure.Persistence;
 

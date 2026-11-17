@@ -1,21 +1,25 @@
-using Microsoft.EntityFrameworkCore;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Authorization;
-using PsicoSaaS.Application.Organizations;
 using PsicoSaaS.Domain.Entities;
 using PsicoSaaS.Domain.Exceptions;
-using PsicoSaaS.Infrastructure.Persistence;
 
-namespace PsicoSaaS.Infrastructure.Organizations;
+namespace PsicoSaaS.Application.Organizations;
 
-public sealed class OrganizationUnitService(AppDbContext db, ITenantContext tenantContext, IAuditLogger auditLogger) : IOrganizationUnitService
+/// <summary>
+/// Casos de uso de unidades de atendimento (piloto da ADR-027): regras de permissão, unicidade do nome e
+/// auditoria ficam aqui, sem dependência de EF Core; persistência e consultas vêm por interfaces.
+/// </summary>
+public sealed class OrganizationUnitUseCases(
+    IOrganizationUnitRepository units,
+    IOrganizationUnitQueries queries,
+    IUnitOfWork unitOfWork,
+    ITenantContext tenantContext,
+    IAuditLogger auditLogger) : IOrganizationUnitService
 {
-    public async Task<IReadOnlyList<OrganizationUnitDto>> ListAsync(bool includeInactive, CancellationToken cancellationToken) =>
-        await db.OrganizationUnits
-            .Where(u => includeInactive || u.IsActive)
-            .OrderBy(u => u.Name)
-            .Select(u => new OrganizationUnitDto(u.Id, u.Name, u.Address, u.IsActive))
-            .ToListAsync(cancellationToken);
+    private const string DuplicatedName = "Já existe uma unidade com este nome.";
+
+    public Task<IReadOnlyList<OrganizationUnitDto>> ListAsync(bool includeInactive, CancellationToken cancellationToken) =>
+        queries.ListAsync(includeInactive, cancellationToken);
 
     public async Task<OrganizationUnitDto> CreateAsync(SaveOrganizationUnitRequest request, CancellationToken cancellationToken)
     {
@@ -29,9 +33,9 @@ public sealed class OrganizationUnitService(AppDbContext db, ITenantContext tena
             unit.Update(request.Name, request.Address, isActive: false);
         }
 
-        db.OrganizationUnits.Add(unit);
+        units.Add(unit);
         auditLogger.Record("organization.unit-created", nameof(OrganizationUnit), unit.Id.ToString());
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
         return ToDto(unit);
     }
 
@@ -39,13 +43,13 @@ public sealed class OrganizationUnitService(AppDbContext db, ITenantContext tena
     {
         ArgumentNullException.ThrowIfNull(request);
         EnsureCanManage();
-        var unit = await db.OrganizationUnits.SingleOrDefaultAsync(u => u.Id == id, cancellationToken)
+        var unit = await units.FindAsync(id, cancellationToken)
             ?? throw new NotFoundException("Unidade não encontrada.");
         await EnsureUniqueNameAsync(request.Name, id, cancellationToken);
 
         unit.Update(request.Name, request.Address, request.IsActive);
         auditLogger.Record("organization.unit-updated", nameof(OrganizationUnit), unit.Id.ToString(), new { unit.IsActive });
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
         return ToDto(unit);
     }
 
@@ -57,12 +61,24 @@ public sealed class OrganizationUnitService(AppDbContext db, ITenantContext tena
             : throw new ForbiddenAccessException("Seu papel não permite gerenciar unidades.");
     }
 
+    /// <summary>Duas gravações simultâneas com o mesmo nome: o índice único decide e a regra responde igual.</summary>
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (UniqueConstraintViolationException ex) when (ex.ConstraintName == UniqueConstraints.UnitNamePerOrganization)
+        {
+            throw new BusinessRuleException("unit.duplicated", DuplicatedName);
+        }
+    }
+
     private async Task EnsureUniqueNameAsync(string name, Guid? unitId, CancellationToken cancellationToken)
     {
-        var trimmed = name.Trim();
-        if (await db.OrganizationUnits.AnyAsync(u => u.Name == trimmed && u.Id != unitId, cancellationToken))
+        if (await units.NameExistsAsync(name.Trim(), unitId, cancellationToken))
         {
-            throw new BusinessRuleException("unit.duplicated", "Já existe uma unidade com este nome.");
+            throw new BusinessRuleException("unit.duplicated", DuplicatedName);
         }
     }
 

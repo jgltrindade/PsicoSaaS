@@ -168,6 +168,15 @@ não descobre se o e-mail já tinha conta nem vê dados de outras organizações
 em "Convites aguardando aceite" e podem ser cancelados; convidar o mesmo e-mail de novo invalida o link anterior.
 Detalhes em [ADR-018](docs/architecture-decisions.md).
 
+### Minha conta, sessões e auditoria
+
+- **Minha conta** (menu do usuário): troca de senha (exige a atual; encerra todas as sessões e mantém só este navegador)
+  e lista de sessões ativas, com opção de encerrar uma ou todas as outras. Sessões expiram após 7 dias sem uso ou 30 dias
+  após o login.
+- **Auditoria** (Owner/ClinicAdmin): falhas de login, redefinições e trocas de senha, sessões encerradas, acessos negados
+  e operações administrativas das organizações que você administra, com filtros por período, organização, usuário e
+  tipo. Os registros não guardam senhas, tokens nem conteúdo clínico.
+
 ### Recuperação de senha (simulada)
 
 Na tela de login, "Esqueci minha senha" pede o e-mail. **Nenhum e-mail é enviado**: em Development, a
@@ -197,6 +206,18 @@ ultrapassar o saldo; cobrança sem pagamento pode ser cancelada e, com pagamento
 A situação "Vencida" é calculada pela data de vencimento (horário de Brasília). O resumo mostra recebido e
 faturado no mês, saldo em aberto e vencido. O seed cria uma cobrança paga (consultório) e uma parcialmente
 paga e vencida (clínica). Detalhes em [ADR-013](docs/architecture-decisions.md).
+
+Agenda e financeiro andam juntos ([ADR-020](docs/architecture-decisions.md)):
+
+| Ação na consulta | Cobrança pendente, sem pagamento | Cobrança com pagamento |
+|---|---|---|
+| Cancelar | cancelada junto, com motivo (fica no histórico) | cancelamento recusado até o financeiro estornar |
+| Registrar falta | mantida (falta pode ser cobrada); lembrete permitido | mantida |
+| Remarcar data | vencimento acompanha, se era a data da sessão | vencimento mantido |
+| Alterar preço | valor acompanha, se era o preço anterior (valor ajustado à mão é mantido); preço zero cancela | alteração recusada |
+
+Lembretes por WhatsApp nunca são gerados para consulta cancelada. O banco garante no máximo uma cobrança ativa
+por consulta (índice único), mesmo com cliques/requisições simultâneos.
 
 ### Lembrete de cobrança por WhatsApp
 
@@ -304,14 +325,20 @@ ignorados, com o motivo.
 
 ## Segurança local e limitações
 
+Cabeçalhos HTTP de segurança (CSP, anti-clickjacking, `nosniff`, `no-referrer`) valem na API e no `ng serve`;
+confira com `powershell -ExecutionPolicy Bypass -File scripts/check-security-headers.ps1` com os dois rodando.
+
 Resumo abaixo; detalhes e como verificar cada item em [docs/seguranca-local.md](docs/seguranca-local.md).
 
-- Senhas: ASP.NET Core Identity (hash próprio do framework), bloqueio após 5 tentativas.
+- Senhas: ASP.NET Core Identity (hash próprio do framework). Login com mensagem e tempo de resposta iguais para
+  e-mail inexistente, senha errada e bloqueio; 5 falhas bloqueiam só a origem (e-mail + IP) que errou, e um
+  limite maior por conta protege contra ataques distribuídos — terceiros não bloqueiam o dono da conta.
 - Recuperação de senha sem e-mail real: link só na caixa de saída local em Development; resposta igual para
   e-mails cadastrados ou não; token fora de respostas e logs.
 - Sessão: access token JWT de 15 minutos mantido só em memória no navegador; refresh token em
-  cookie `HttpOnly`, `Secure`, `SameSite=Strict`, com rotação, detecção de reuso e revogação.
-  No banco fica apenas o hash SHA-256 do refresh token.
+  cookie `HttpOnly`, `Secure`, `SameSite=Strict`, com rotação atômica, detecção de reuso e revogação.
+  No banco fica apenas o hash SHA-256 do refresh token. Logout, redefinição de senha e troca de organização
+  invalidam o access token **na hora** (o token carrega a sessão, conferida a cada requisição).
 - Multi-tenancy: a organização ativa vem do token e é revalidada no banco a cada requisição;
   filtros globais do EF Core e validação em `SaveChanges` impedem leitura/escrita fora dela.
 - As chaves do Data Protection ficam em `%LOCALAPPDATA%\PsicoSaaS\DataProtection-Keys`,
@@ -321,8 +348,8 @@ Resumo abaixo; detalhes e como verificar cada item em [docs/seguranca-local.md](
   computador ou o processo em execução.
 - Nome, telefone e e-mail de pacientes ficarão em texto simples para permitir busca e WhatsApp;
   são protegidos por autorização, não por criptografia.
-- Abrir o app em várias abas pode, raramente, provocar renovações simultâneas interpretadas
-  como reuso de token; nesse caso basta entrar novamente.
+- Várias abas renovando a sessão ao mesmo tempo: só uma renovação vence; as outras recebem 409 e repetem
+  automaticamente, sem derrubar a sessão.
 - Acessibilidade básica: link "Pular para o conteúdo" (primeiro Tab), item de menu ativo anunciado
   (`aria-current`), rótulos em formulários e mensagens de erro com `role="alert"`. Não houve auditoria
   formal de WCAG.

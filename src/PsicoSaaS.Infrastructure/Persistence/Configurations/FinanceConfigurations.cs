@@ -1,11 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Domain.Entities;
 
 namespace PsicoSaaS.Infrastructure.Persistence.Configurations;
 
 internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
 {
+    /// <summary>Índice único que impede duas cobranças ativas para a mesma consulta (regra RN-11).</summary>
+    public const string ActiveChargeIndex = UniqueConstraints.ActiveChargePerAppointment;
+
     public void Configure(EntityTypeBuilder<Charge> builder)
     {
         builder.ToTable("Charges");
@@ -23,6 +27,15 @@ internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
 
         builder.Ignore(c => c.Balance);
         builder.Ignore(c => c.IsOpen);
+        builder.Ignore(c => c.HasActivePayments);
+
+        // MySQL não tem índice parcial: a coluna gerada (virtual e indexada) guarda o AppointmentId só enquanto a cobrança
+        // conta como ativa (não cancelada) e fica NULL depois — o índice único aceita vários NULL.
+        // Assim a garantia vale também contra requisições concorrentes e gravações fora da aplicação.
+        builder.Property<Guid?>("ActiveAppointmentId")
+            .HasColumnType("char(36)")
+            .HasComputedColumnSql("(case when `Status` <> 'Cancelled' then `AppointmentId` else NULL end)", stored: true);
+        builder.HasIndex("OrganizationId", "ActiveAppointmentId").IsUnique().HasDatabaseName(ActiveChargeIndex);
 
         builder.HasIndex(c => new { c.OrganizationId, c.Status, c.DueDate });
         builder.HasIndex(c => new { c.OrganizationId, c.PatientId });

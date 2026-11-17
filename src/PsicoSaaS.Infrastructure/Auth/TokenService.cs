@@ -13,7 +13,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
 
     private readonly JsonWebTokenHandler _handler = new();
 
-    public (string Token, DateTime ExpiresAtUtc) CreateAccessToken(ApplicationUser user, Guid organizationId, Guid membershipId)
+    public (string Token, DateTime ExpiresAtUtc) CreateAccessToken(ApplicationUser user, Guid organizationId, Guid membershipId, Guid sessionId)
     {
         ArgumentNullException.ThrowIfNull(user);
 
@@ -39,6 +39,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
                 [AppClaimTypes.Email] = user.Email ?? string.Empty,
                 [AppClaimTypes.OrganizationId] = organizationId.ToString(),
                 [AppClaimTypes.MembershipId] = membershipId.ToString(),
+                [AppClaimTypes.SessionId] = sessionId.ToString(),
             },
         };
 

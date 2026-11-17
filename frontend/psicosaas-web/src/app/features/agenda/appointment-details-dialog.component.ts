@@ -61,6 +61,10 @@ export type AppointmentDetailsResult = { action: 'changed'; appointment: Appoint
             <mat-error>Informe o motivo (mínimo de 3 caracteres).</mat-error>
           }
         </mat-form-field>
+        <p class="details__note">
+          Uma cobrança pendente desta consulta será cancelada junto (fica no histórico). Se já houver pagamento,
+          o financeiro precisa estornar antes.
+        </p>
       }
     </mat-dialog-content>
 
@@ -108,6 +112,11 @@ export type AppointmentDetailsResult = { action: 'changed'; appointment: Appoint
     }
     .details__reason {
       width: 100%;
+    }
+    .details__note {
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
     }
     .details__actions {
       flex-wrap: wrap;

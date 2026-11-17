@@ -25,6 +25,9 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
             .IsFixedLength()
             .IsRequired();
         builder.Property(t => t.RevocationReason).HasMaxLength(RefreshToken.RevocationReasonMaxLength);
+        builder.Property(t => t.UserAgent).HasMaxLength(RefreshToken.UserAgentMaxLength);
+        builder.Property(t => t.IpAddress).HasMaxLength(RefreshToken.IpAddressMaxLength);
+        builder.Ignore(t => t.Session);
 
         builder.HasIndex(t => t.TokenHash).IsUnique();
         builder.HasIndex(t => t.FamilyId);

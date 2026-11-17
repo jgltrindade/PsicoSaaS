@@ -150,3 +150,15 @@ export function formatDateKey(dateKey: string, options: Intl.DateTimeFormatOptio
   const [year, month, day] = parseKey(dateKey);
   return new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, day)));
 }
+
+/** Data e hora (dd/mm/aaaa hh:mm) de um instante UTC, no fuso de São Paulo. */
+export function formatDateTime(instant: string | Date): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: SAO_PAULO_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(typeof instant === 'string' ? new Date(instant) : instant);
+}

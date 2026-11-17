@@ -11,6 +11,9 @@ using PsicoSaaS.Infrastructure.Seeding;
 var verifyProtectedData = args.Contains(ProtectedDataCommand.Switch);
 var builder = WebApplication.CreateBuilder(args.Where(a => a != ProtectedDataCommand.Switch).ToArray());
 
+// Não anuncia o servidor ("Server: Kestrel").
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
@@ -50,6 +53,7 @@ if (verifyProtectedData)
     return await ProtectedDataCommand.RunAsync(app.Services, Console.Out);
 }
 
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using PsicoSaaS.Application.Common;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Domain.Entities;
 using PsicoSaaS.Domain.Enums;
@@ -297,7 +298,7 @@ public sealed partial class DevelopmentDataSeeder(
             var actor = ownerByOrganization[appointment.OrganizationId];
             tenantContext.Set(new TenantInfo(appointment.OrganizationId, actor, Guid.Empty, new HashSet<OrganizationRole>()));
 
-            var dueDate = Common.BusinessCalendar.ToLocalDate(appointment.StartsAtUtc);
+            var dueDate = BusinessCalendar.ToLocalDate(appointment.StartsAtUtc);
             var charge = new Charge(appointment.OrganizationId, appointment.Id, appointment.PatientId, appointment.Price, dueDate,
                 $"Consulta de {dueDate:dd/MM/yyyy}", actor, now);
             var isIndividual = appointment.OrganizationId == organizations[IndividualOrganizationName];

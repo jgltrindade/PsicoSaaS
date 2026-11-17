@@ -91,4 +91,45 @@ public sealed class ChargeTests
     {
         Assert.Throws<BusinessRuleException>(() => NewCharge((decimal)amount));
     }
+
+    [Fact]
+    public void Unpaid_charge_follows_price_and_default_due_date_of_rescheduled_appointment()
+    {
+        var newDate = Today.AddDays(3);
+        var charge = new Charge(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 200m, Today, Charge.DefaultDescription(Today), Guid.NewGuid(), Now);
+
+        var adjustment = charge.FollowAppointmentChange(200m, 260m, Today, newDate, Now);
+
+        Assert.Equal(new ChargeAdjustment(AmountChanged: true, DueDateChanged: true, Cancelled: false), adjustment);
+        Assert.Equal((260m, newDate, "Consulta de 19/11/2026"), (charge.Amount, charge.DueDate, charge.Description));
+    }
+
+    [Fact]
+    public void Manual_values_paid_charges_and_closed_charges_are_not_touched()
+    {
+        var manual = NewCharge(amount: 180m, due: Today.AddDays(20));
+        Assert.Equal(ChargeAdjustment.None, manual.FollowAppointmentChange(200m, 300m, Today, Today.AddDays(2), Now));
+        Assert.Equal((180m, Today.AddDays(20)), (manual.Amount, manual.DueDate));
+
+        var partiallyPaid = NewCharge(amount: 200m);
+        partiallyPaid.RegisterPayment(50m, PaymentMethod.Pix, Today, null, Guid.NewGuid(), Now);
+        Assert.Equal(ChargeAdjustment.None, partiallyPaid.FollowAppointmentChange(200m, 300m, Today, Today.AddDays(2), Now));
+        Assert.True(partiallyPaid.HasActivePayments);
+
+        var cancelled = NewCharge(amount: 200m);
+        cancelled.Cancel("Erro de lançamento", Now);
+        Assert.Equal(ChargeAdjustment.None, cancelled.FollowAppointmentChange(200m, 300m, Today, Today.AddDays(2), Now));
+    }
+
+    [Fact]
+    public void Zero_price_cancels_an_unpaid_charge_with_reason()
+    {
+        var charge = NewCharge(amount: 150m);
+
+        var adjustment = charge.FollowAppointmentChange(150m, 0m, Today, Today, Now);
+
+        Assert.True(adjustment.Cancelled);
+        Assert.Equal(ChargeStatus.Cancelled, charge.Status);
+        Assert.Equal(Charge.CancelledZeroPriceReason, charge.StatusReason);
+    }
 }

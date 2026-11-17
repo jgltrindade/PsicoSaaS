@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using PsicoSaaS.Application.Abstractions;
 using PsicoSaaS.Application.Appointments;
+using PsicoSaaS.Application.Auditing;
 using PsicoSaaS.Application.Clinical;
 using PsicoSaaS.Application.Dashboard;
 using PsicoSaaS.Infrastructure.Dashboard;
@@ -96,6 +98,9 @@ public static class DependencyInjection
         services.AddSingleton<IClinicalDataProtector, ClinicalDataProtector>();
 
         services.AddScoped<IAuditLogger, AuditLogger>();
+        services.TryAddScoped<IClientContext, NullClientContext>();
+        services.AddScoped<ISecurityEventRecorder, SecurityEventRecorder>();
+        services.AddScoped<IAuditQueryService, AuditQueryService>();
 
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
@@ -103,8 +108,16 @@ public static class DependencyInjection
                 "Jwt:SigningKey ausente ou menor que 256 bits (Base64). Configure via 'dotnet user-secrets' (ver README).")
             .Validate(o => o.AccessTokenMinutes is > 0 and <= 60, "Jwt:AccessTokenMinutes deve estar entre 1 e 60.")
             .Validate(o => o.RefreshTokenDays is > 0 and <= 30, "Jwt:RefreshTokenDays deve estar entre 1 e 30.")
+            .Validate(o => o.SessionAbsoluteDays >= o.RefreshTokenDays && o.SessionAbsoluteDays <= 90, "Jwt:SessionAbsoluteDays deve ficar entre Jwt:RefreshTokenDays e 90.")
             .ValidateOnStart();
         services.AddSingleton<TokenService>();
+        services.AddMemoryCache();
+        services.AddOptions<LoginProtectionOptions>()
+            .Bind(configuration.GetSection(LoginProtectionOptions.SectionName))
+            .Validate(o => o.MaxFailuresPerSource is > 0 and <= 100 && o.MaxFailuresPerAccount >= o.MaxFailuresPerSource && o.WindowMinutes is > 0 and <= 1440,
+                "LoginProtection: limites inválidos.")
+            .ValidateOnStart();
+        services.AddScoped<PasswordAttemptGuard>();
         services.AddScoped<AuthService>();
         services.AddScoped<IAuthService>(sp => sp.GetRequiredService<AuthService>());
 
@@ -118,7 +131,11 @@ public static class DependencyInjection
         services.AddSingleton<IAudioStorage, LocalEncryptedAudioStorage>();
         services.AddSingleton<ITranscriptionService, DisabledTranscriptionService>();
         services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
-        services.AddScoped<IFinanceService, FinanceService>();
+        // Fase 2 da ADR-027: casos de uso em Application; aqui as implementações EF das portas.
+        services.AddScoped<EfFinanceStore>();
+        services.AddScoped<IChargeRepository>(sp => sp.GetRequiredService<EfFinanceStore>());
+        services.AddScoped<IFinanceQueries>(sp => sp.GetRequiredService<EfFinanceStore>());
+        services.AddScoped<IFinanceService, FinanceUseCases>();
         AddWhatsApp(services, configuration);
         services.AddScoped<ITeamService, TeamService>();
         services.AddOptions<InvitationOptions>()
@@ -151,9 +168,18 @@ public static class DependencyInjection
             services.AddSingleton<IWhatsAppGateway, DemoWhatsAppGateway>();
         }
 
-        services.AddScoped<IWhatsAppService, WhatsAppService>();
-        services.AddScoped<IOrganizationSettingsService, OrganizationSettingsService>();
-        services.AddScoped<IOrganizationUnitService, OrganizationUnitService>();
+        services.AddScoped<EfWhatsAppStore>();
+        services.AddScoped<IWhatsAppMessageRepository>(sp => sp.GetRequiredService<EfWhatsAppStore>());
+        services.AddScoped<IWhatsAppQueries>(sp => sp.GetRequiredService<EfWhatsAppStore>());
+        services.AddScoped<IOrganizationSettingsStore>(sp => sp.GetRequiredService<EfWhatsAppStore>());
+        services.AddScoped<IWhatsAppService, WhatsAppUseCases>();
+        services.AddScoped<IOrganizationSettingsService, OrganizationSettingsUseCases>();
+        // Piloto da ADR-027: caso de uso em Application; aqui só as implementações EF das portas.
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<EfOrganizationUnitStore>();
+        services.AddScoped<IOrganizationUnitRepository>(sp => sp.GetRequiredService<EfOrganizationUnitStore>());
+        services.AddScoped<IOrganizationUnitQueries>(sp => sp.GetRequiredService<EfOrganizationUnitStore>());
+        services.AddScoped<IOrganizationUnitService, OrganizationUnitUseCases>();
         services.AddScoped<IDashboardService, DashboardService>();
     }
 

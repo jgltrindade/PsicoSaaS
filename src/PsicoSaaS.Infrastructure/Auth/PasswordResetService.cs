@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Auditing;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Domain.Exceptions;
 using PsicoSaaS.Infrastructure.Email;
@@ -26,6 +27,8 @@ public sealed partial class PasswordResetService(
     IEmailDelivery emailDelivery,
     IOptions<PasswordResetOptions> options,
     IOptions<EmailOptions> emailOptions,
+    PasswordAttemptGuard passwordGuard,
+    ISecurityEventRecorder securityEvents,
     TimeProvider timeProvider,
     ILogger<PasswordResetService> logger) : IPasswordResetService
 {
@@ -35,7 +38,10 @@ public sealed partial class PasswordResetService(
     public async Task RequestResetAsync(ForgotPasswordRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        var email = request.Email.Trim();
+        var user = await userManager.FindByEmailAsync(email);
+        await securityEvents.RecordAsync(new SecurityEventEntry(
+            SecurityEventTypes.PasswordResetRequested, user?.Id, Email: email, Details: user is null ? "E-mail não cadastrado (nada enviado)." : null), cancellationToken);
         if (user is null)
         {
             LogResetRequestedForUnknownEmail(logger);
@@ -63,8 +69,12 @@ public sealed partial class PasswordResetService(
     public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var user = await userManager.FindByIdAsync(request.UserId!.Value.ToString())
-            ?? throw new BusinessRuleException("auth.reset-invalid", InvalidLinkMessage);
+        var user = await userManager.FindByIdAsync(request.UserId!.Value.ToString());
+        if (user is null)
+        {
+            await RecordFailureAsync(null, "Usuário do link não encontrado.", cancellationToken);
+            throw new BusinessRuleException("auth.reset-invalid", InvalidLinkMessage);
+        }
 
         string token;
         try
@@ -73,6 +83,7 @@ public sealed partial class PasswordResetService(
         }
         catch (FormatException)
         {
+            await RecordFailureAsync(user.Id, "Token em formato inválido.", cancellationToken);
             throw new BusinessRuleException("auth.reset-invalid", InvalidLinkMessage);
         }
 
@@ -80,6 +91,7 @@ public sealed partial class PasswordResetService(
         if (!result.Succeeded)
         {
             var invalidToken = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken));
+            await RecordFailureAsync(user.Id, invalidToken ? "Token inválido, expirado ou já usado." : "Nova senha fora da política.", cancellationToken);
             throw invalidToken
                 ? new BusinessRuleException("auth.reset-invalid", InvalidLinkMessage)
                 : new BusinessRuleException("auth.reset-password", string.Join(" ", result.Errors.Select(e => e.Description).Distinct()));
@@ -88,6 +100,7 @@ public sealed partial class PasswordResetService(
         // Quem redefiniu a senha comprovou posse do e-mail: libera um eventual bloqueio por tentativas.
         await userManager.SetLockoutEndDateAsync(user, null);
         await userManager.ResetAccessFailedCountAsync(user);
+        passwordGuard.ResetAccount(user.Email!);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var activeTokens = await db.RefreshTokens
@@ -100,7 +113,12 @@ public sealed partial class PasswordResetService(
 
         await db.SaveChangesAsync(cancellationToken);
         LogPasswordReset(logger, user.Id, activeTokens.Count);
+        await securityEvents.RecordAsync(new SecurityEventEntry(
+            SecurityEventTypes.PasswordResetCompleted, user.Id, Details: $"{activeTokens.Select(t => t.FamilyId).Distinct().Count()} sessão(ões) encerrada(s)."), cancellationToken);
     }
+
+    private Task RecordFailureAsync(Guid? userId, string details, CancellationToken cancellationToken) =>
+        securityEvents.RecordAsync(new SecurityEventEntry(SecurityEventTypes.PasswordResetFailed, userId, Details: details), cancellationToken);
 
     [LoggerMessage(EventId = 2101, Level = LogLevel.Information,
         Message = "Redefinição de senha solicitada para e-mail não cadastrado (resposta idêntica à de contas existentes).")]

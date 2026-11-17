@@ -106,7 +106,9 @@ function Get-MySqlScalar {
             -ArgumentList "--defaults-extra-file=`"$OptionFile`" --batch --skip-column-names -e `"$Sql`"" `
             -RedirectStandardOutput $out -RedirectStandardError $err
         if ($process.ExitCode -ne 0) { throw "mysql.exe falhou: $(Get-Content $err -Raw)" }
-        return (Get-Content $out -Raw).Trim()
+        $text = Get-Content $out -Raw
+        if ($null -eq $text) { return '' }  # consulta sem linhas
+        return $text.Trim()
     }
     finally {
         Remove-Item $out, $err -Force -ErrorAction SilentlyContinue

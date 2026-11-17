@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PsicoSaaS.Application.Abstractions;
+using PsicoSaaS.Application.Auditing;
 using PsicoSaaS.Application.Auth;
 using PsicoSaaS.Application.Team;
 using PsicoSaaS.Domain.Entities;
@@ -28,6 +29,8 @@ public sealed class InvitationAcceptanceService(
     TenantContext tenantContext,
     IAuditLogger auditLogger,
     AuthService authService,
+    PasswordAttemptGuard passwordGuard,
+    ISecurityEventRecorder securityEvents,
     TimeProvider timeProvider) : IInvitationAcceptanceService
 {
     private const string InvalidInvitation = "Convite inválido ou expirado. Peça um novo convite a quem convidou você.";
@@ -47,7 +50,7 @@ public sealed class InvitationAcceptanceService(
             accountExists);
     }
 
-    public async Task<AuthResult> AcceptAsync(AcceptInvitationRequest request, CancellationToken cancellationToken)
+    public async Task<AuthResult> AcceptAsync(AcceptInvitationRequest request, string? clientAddress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -58,7 +61,7 @@ public sealed class InvitationAcceptanceService(
         var existingUser = await userManager.FindByEmailAsync(pending.Email);
         if (existingUser is not null)
         {
-            await VerifyExistingUserAsync(existingUser, request.Password);
+            await VerifyExistingUserAsync(existingUser, request.Password, clientAddress);
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -106,21 +109,27 @@ public sealed class InvitationAcceptanceService(
         return user;
     }
 
-    /// <summary>Comprova a posse da conta existente; falhas contam para o bloqueio, como no login.</summary>
-    private async Task VerifyExistingUserAsync(ApplicationUser user, string password)
+    /// <summary>
+    /// Comprova a posse da conta existente com as mesmas regras do login (limite por origem e por conta).
+    /// Quem tem o link já sabe que a conta existe, então aqui as mensagens podem ser específicas.
+    /// </summary>
+    private async Task VerifyExistingUserAsync(ApplicationUser user, string password, string? clientAddress)
     {
-        if (await userManager.IsLockedOutAsync(user))
+        var check = await passwordGuard.CheckAsync(user, user.Email!, password, clientAddress);
+        if (check != PasswordCheckResult.Success)
         {
-            throw new BusinessRuleException("invitation.locked", "Conta temporariamente bloqueada por excesso de tentativas. Tente novamente mais tarde.");
+            await securityEvents.RecordAsync(new SecurityEventEntry(
+                SecurityEventTypes.InvitationAcceptFailed, user.Id, Email: user.Email,
+                Details: check == PasswordCheckResult.Blocked ? "Tentativa durante bloqueio." : "Senha incorreta ao aceitar convite."));
         }
 
-        if (!await userManager.CheckPasswordAsync(user, password))
+        switch (check)
         {
-            await userManager.AccessFailedAsync(user);
-            throw new BusinessRuleException("invitation.password", "Senha incorreta. Use a senha que você já utiliza no PsicoSaaS.");
+            case PasswordCheckResult.Blocked:
+                throw new BusinessRuleException("invitation.locked", "Muitas tentativas sem sucesso. Tente novamente em alguns minutos ou use \"Esqueci minha senha\".");
+            case PasswordCheckResult.Invalid:
+                throw new BusinessRuleException("invitation.password", "Senha incorreta. Use a senha que você já utiliza no PsicoSaaS.");
         }
-
-        await userManager.ResetAccessFailedCountAsync(user);
     }
 
     /// <summary>

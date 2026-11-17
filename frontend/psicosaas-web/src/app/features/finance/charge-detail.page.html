@@ -36,7 +36,7 @@
           <dd><a [routerLink]="['/pacientes', c.patientId]">{{ c.patientName }}</a> · {{ c.patientPhone | phone }}</dd>
           @if (c.statusReason) {
             <dt>Motivo</dt>
-            <dd>{{ c.statusReason }}</dd>
+            <dd data-testid="charge-status-reason">{{ c.statusReason }}</dd>
           }
         </dl>
       </mat-card-content>

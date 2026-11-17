@@ -39,6 +39,11 @@ public class Charge : ITenantOwned
     public const int DescriptionMaxLength = 300;
     public const int ReasonMaxLength = 500;
 
+    public const string CancelledWithAppointmentReason = "Cancelada automaticamente: a consulta foi cancelada.";
+    public const string CancelledZeroPriceReason = "Cancelada automaticamente: o valor da consulta passou a ser zero.";
+
+    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
     private readonly List<Payment> _payments = [];
 
     private Charge()
@@ -96,6 +101,13 @@ public class Charge : ITenantOwned
 
     public decimal Balance => IsClosed ? 0 : Amount - PaidAmount;
 
+    /// <summary>Já recebeu dinheiro e não foi estornada: alterações na consulta exigem ação do financeiro.</summary>
+    public bool HasActivePayments => Status is ChargeStatus.PartiallyPaid or ChargeStatus.Paid;
+
+    /// <summary>Descrição padrão gerada a partir da data da sessão (calendário local).</summary>
+    public static string DefaultDescription(DateOnly appointmentDate) =>
+        $"Consulta de {appointmentDate.ToString("dd/MM/yyyy", PtBr)}";
+
     /// <summary>Aceita novos pagamentos (pendente ou parcialmente paga).</summary>
     public bool IsOpen => Status is ChargeStatus.Pending or ChargeStatus.PartiallyPaid;
 
@@ -147,6 +159,52 @@ public class Charge : ITenantOwned
         UpdatedAtUtc = nowUtc;
     }
 
+    /// <summary>
+    /// Acompanha a remarcação da consulta enquanto a cobrança está pendente e sem pagamentos:
+    /// o valor segue o novo preço só se ainda era o preço anterior (valores ajustados à mão são
+    /// mantidos) e o vencimento segue a nova data só se ainda era a data anterior da sessão.
+    /// Preço zero cancela a cobrança. Com pagamentos, nada muda aqui (a consulta recusa a troca de preço).
+    /// </summary>
+    public ChargeAdjustment FollowAppointmentChange(decimal oldPrice, decimal newPrice, DateOnly oldDate, DateOnly newDate, DateTime nowUtc)
+    {
+        if (Status != ChargeStatus.Pending || PaidAmount > 0)
+        {
+            return ChargeAdjustment.None;
+        }
+
+        var amountChanged = false;
+        if (newPrice != oldPrice && Amount == decimal.Round(oldPrice, 2))
+        {
+            if (newPrice <= 0)
+            {
+                Cancel(CancelledZeroPriceReason, nowUtc);
+                return new ChargeAdjustment(AmountChanged: false, DueDateChanged: false, Cancelled: true);
+            }
+
+            EnsureValidAmount(newPrice);
+            Amount = decimal.Round(newPrice, 2);
+            amountChanged = true;
+        }
+
+        var dueDateChanged = false;
+        if (newDate != oldDate && DueDate == oldDate)
+        {
+            DueDate = newDate;
+            dueDateChanged = true;
+            if (Description == DefaultDescription(oldDate))
+            {
+                Description = DefaultDescription(newDate);
+            }
+        }
+
+        if (amountChanged || dueDateChanged)
+        {
+            UpdatedAtUtc = nowUtc;
+        }
+
+        return new ChargeAdjustment(amountChanged, dueDateChanged, Cancelled: false);
+    }
+
     /// <summary>Estorno simulado (registro manual): a cobrança deixa de contar como recebida.</summary>
     public void Refund(string reason, DateTime nowUtc)
     {
@@ -168,6 +226,14 @@ public class Charge : ITenantOwned
             throw new BusinessRuleException("charge.amount", "Informe um valor entre R$ 0,01 e R$ 100.000,00.");
         }
     }
+}
+
+/// <summary>O que mudou na cobrança ao acompanhar a consulta (para auditoria).</summary>
+public sealed record ChargeAdjustment(bool AmountChanged, bool DueDateChanged, bool Cancelled)
+{
+    public static ChargeAdjustment None { get; } = new(false, false, false);
+
+    public bool HasChanges => AmountChanged || DueDateChanged || Cancelled;
 }
 
 /// <summary>Pagamento lançado manualmente por usuário autorizado.</summary>

@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, firstValueFrom, map, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, map, shareReplay, switchMap, tap, throwError, timer } from 'rxjs';
 
 import {
   AuthResponse,
@@ -15,6 +15,9 @@ import {
 export const SKIP_AUTH_REFRESH = new HttpContextToken<boolean>(() => false);
 
 const AUTH_API = '/api/auth';
+
+/** Espera antes de repetir uma renovação que perdeu a disputa para outra aba (409). */
+export const REFRESH_RETRY_DELAY_MS = 150;
 
 /**
  * Sessão do usuário. O access token fica somente em memória (signal); o refresh token
@@ -56,13 +59,17 @@ export class AuthService {
   }
 
   /**
-   * Renova o access token pelo cookie de refresh. Chamadas simultâneas compartilham a mesma
-   * requisição, evitando rotações concorrentes que seriam interpretadas como reuso de token.
+   * Renova o access token pelo cookie de refresh. Chamadas simultâneas desta aba compartilham a mesma
+   * requisição. Se outra aba renovou no mesmo instante, a API responde 409 (sem encerrar a sessão) e o
+   * cookie já foi atualizado: tenta de novo uma única vez.
    */
   refresh(): Observable<AuthResponse> {
-    this.refreshInFlight ??= this.http
-      .post<AuthResponse>(`${AUTH_API}/refresh`, null, { context: skipRefresh() })
+    const request = () => this.http.post<AuthResponse>(`${AUTH_API}/refresh`, null, { context: skipRefresh() });
+    this.refreshInFlight ??= request()
       .pipe(
+        catchError((error: unknown) =>
+          isConflict(error) ? timer(REFRESH_RETRY_DELAY_MS).pipe(switchMap(() => request())) : throwError(() => error),
+        ),
         tap((response) => this.applyAuthResponse(response)),
         finalize(() => (this.refreshInFlight = null)),
         shareReplay({ bufferSize: 1, refCount: false }),
@@ -87,6 +94,16 @@ export class AuthService {
   acceptInvitation(request: { token: string; password: string; fullName: string | null }): Observable<Session> {
     return this.http
       .post<AuthResponse>('/api/invitations/accept', request, { context: skipRefresh() })
+      .pipe(map((response) => this.applyAuthResponse(response)));
+  }
+
+  /**
+   * Troca a senha. A API encerra todas as sessões (inclusive a atual) e devolve uma sessão nova para
+   * este navegador, que passa a ser usada imediatamente.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<Session> {
+    return this.http
+      .post<AuthResponse>(`${AUTH_API}/change-password`, { currentPassword, newPassword })
       .pipe(map((response) => this.applyAuthResponse(response)));
   }
 
@@ -123,6 +140,10 @@ export class AuthService {
     this.sessionState.set(response.session);
     return response.session;
   }
+}
+
+function isConflict(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { status?: number }).status === 409;
 }
 
 function skipRefresh(): HttpContext {

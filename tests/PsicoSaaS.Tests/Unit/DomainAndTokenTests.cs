@@ -68,12 +68,15 @@ public sealed class TokenServiceTests
         var organizationId = Guid.NewGuid();
         var membershipId = Guid.NewGuid();
 
-        var (token, expiresAt) = service.CreateAccessToken(user, organizationId, membershipId);
+        var sessionId = Guid.NewGuid();
+
+        var (token, expiresAt) = service.CreateAccessToken(user, organizationId, membershipId, sessionId);
         var jwt = new JsonWebToken(token);
 
         Assert.Equal(user.Id.ToString(), jwt.Subject);
         Assert.Equal(organizationId.ToString(), jwt.GetClaim(AppClaimTypes.OrganizationId).Value);
         Assert.Equal(membershipId.ToString(), jwt.GetClaim(AppClaimTypes.MembershipId).Value);
+        Assert.Equal(sessionId.ToString(), jwt.GetClaim(AppClaimTypes.SessionId).Value);
         Assert.False(jwt.TryGetClaim(AppClaimTypes.Role, out _));
         Assert.InRange(expiresAt, DateTime.UtcNow.AddMinutes(14), DateTime.UtcNow.AddMinutes(16));
     }

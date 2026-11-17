@@ -13,7 +13,11 @@ public sealed class JwtOptions
 
     public int AccessTokenMinutes { get; set; } = 15;
 
+    /// <summary>Expiração por inatividade da sessão (renovada a cada uso).</summary>
     public int RefreshTokenDays { get; set; } = 7;
+
+    /// <summary>Expiração absoluta da sessão, contada do login, mesmo com uso contínuo.</summary>
+    public int SessionAbsoluteDays { get; set; } = 30;
 
     /// <summary>
     /// Chave de assinatura em Base64. Nunca versionada: configure via User Secrets ou

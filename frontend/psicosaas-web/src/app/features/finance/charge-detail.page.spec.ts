@@ -91,4 +91,15 @@ describe('ChargeDetailPage', () => {
     expect(element.textContent).toContain('PIX');
     expect(element.textContent).toContain('Lançado por Rafael Souza');
   });
+
+  it('mostra o motivo de uma cobrança cancelada junto com a consulta', async () => {
+    await render(fakeCharge({ status: 'Cancelled', balance: 0, statusReason: 'Cancelada automaticamente: a consulta foi cancelada.' }));
+
+    expect(element.querySelector('[data-testid="charge-status-reason"]')?.textContent).toContain('consulta foi cancelada');
+  });
+
+  it('não exibe motivo quando não há', async () => {
+    await render(fakeCharge({}));
+    expect(element.querySelector('[data-testid="charge-status-reason"]')).toBeNull();
+  });
 });
