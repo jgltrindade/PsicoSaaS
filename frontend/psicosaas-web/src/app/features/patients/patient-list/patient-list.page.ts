@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -19,12 +21,37 @@ import { PATIENT_STATUS_LABELS } from '../../../shared/labels';
 import { PtBrPaginatorIntl } from '../../../shared/paginator-intl';
 import { PatientListItem, PatientStatus } from '../patients.models';
 import { PatientsService } from '../patients.service';
+import { PatientCardComponent } from './patient-card.component';
+
+export type PatientViewMode = 'table' | 'cards';
+
+/** Preferência local de cada navegador (não vai para a API). */
+export const PATIENT_VIEW_KEY = 'psicosaas.patients.view';
+
+function readViewPreference(): PatientViewMode {
+  try {
+    return localStorage.getItem(PATIENT_VIEW_KEY) === 'cards' ? 'cards' : 'table';
+  } catch {
+    return 'table';
+  }
+}
+
+function storeViewPreference(mode: PatientViewMode): void {
+  try {
+    localStorage.setItem(PATIENT_VIEW_KEY, mode);
+  } catch {
+    // Sem armazenamento (modo privado ou bloqueado): a escolha vale até sair da página.
+  }
+}
 
 @Component({
   selector: 'app-patient-list-page',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
+    MatButtonToggleModule,
+    PatientCardComponent,
     MatTableModule,
     MatPaginatorModule,
     MatFormFieldModule,
@@ -59,7 +86,12 @@ export class PatientListPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
+  /** Lista ou cards: troca só a apresentação dos itens já carregados (sem nova requisição). */
+  protected readonly viewMode = signal<PatientViewMode>(readViewPreference());
+
   protected readonly canCreate = computed(() => this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist', 'Psychologist'));
+  /** Os mesmos papéis que cadastram também editam (psicólogo vê só os vinculados); a API valida cada paciente. */
+  protected readonly canEdit = this.canCreate;
   protected readonly onlyAssigned = computed(
     () => this.auth.hasAnyRole('Psychologist') && !this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist', 'Financial'),
   );
@@ -79,6 +111,12 @@ export class PatientListPage implements OnInit {
     this.pageIndex.set(event.pageIndex);
     this.pageSize.set(event.pageSize);
     this.load();
+  }
+
+  protected onViewModeChange(event: MatButtonToggleChange): void {
+    const mode: PatientViewMode = event.value === 'cards' ? 'cards' : 'table';
+    this.viewMode.set(mode);
+    storeViewPreference(mode);
   }
 
   protected professionalNames(item: PatientListItem): string {

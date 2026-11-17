@@ -9,6 +9,61 @@
   flex: 1 1 280px;
 }
 
+.filters__view {
+  align-self: center;
+
+  .mat-icon {
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+}
+
+// Cards: painel com fundo levemente tingido e grade responsiva (1 coluna no celular).
+.cards-panel {
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards-empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.cards-paginator {
+  margin-top: 12px;
+
+  .mat-mdc-paginator {
+    background: transparent;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .filters__view-label {
+    display: none;
+  }
+
+  .filters__view .mat-icon {
+    margin-right: 0;
+  }
+
+  .cards-panel {
+    padding: 12px;
+  }
+}
+
 .table-container {
   overflow-x: auto;
   border: 1px solid var(--mat-sys-outline-variant);

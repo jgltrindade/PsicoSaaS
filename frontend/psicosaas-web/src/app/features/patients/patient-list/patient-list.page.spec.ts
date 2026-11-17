@@ -5,12 +5,14 @@ import { of } from 'rxjs';
 import { OrganizationRole } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PatientsService } from '../patients.service';
-import { PatientListPage } from './patient-list.page';
+import { PATIENT_VIEW_KEY, PatientListPage } from './patient-list.page';
 
 describe('PatientListPage', () => {
   const list = vi.fn();
 
-  async function render(roles: OrganizationRole[]) {
+  afterEach(() => localStorage.removeItem(PATIENT_VIEW_KEY));
+
+  async function renderFixture(roles: OrganizationRole[]) {
     list.mockReturnValue(
       of({
         items: [
@@ -42,10 +44,52 @@ describe('PatientListPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
-  beforeEach(() => list.mockReset());
+  async function render(roles: OrganizationRole[]) {
+    return (await renderFixture(roles)).nativeElement as HTMLElement;
+  }
+
+  beforeEach(() => {
+    list.mockReset();
+    localStorage.removeItem(PATIENT_VIEW_KEY);
+  });
+
+  it('alterna entre lista e cards sem nova requisição e lembra a escolha', async () => {
+    const fixture = await renderFixture(['Receptionist']);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('table')).not.toBeNull();
+    expect(element.querySelector('[data-testid="patient-cards"]')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="view-cards"] button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const cards = element.querySelectorAll('[data-testid="patient-card"]');
+    expect(cards.length).toBe(1);
+    expect(cards[0].textContent).toContain('Mariana Alves');
+    expect(cards[0].textContent).toContain('(11) 98765-0001');
+    expect(cards[0].textContent).toContain('Ana Ribeiro');
+    expect(element.querySelector('table')).toBeNull();
+    expect(element.querySelector('mat-paginator')).not.toBeNull();
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(PATIENT_VIEW_KEY)).toBe('cards');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="view-table"] button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('table')).not.toBeNull();
+    expect(localStorage.getItem(PATIENT_VIEW_KEY)).toBe('table');
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('abre direto em cards quando essa foi a última escolha', async () => {
+    localStorage.setItem(PATIENT_VIEW_KEY, 'cards');
+    const element = await render(['Psychologist']);
+
+    expect(element.querySelectorAll('[data-testid="patient-card"]').length).toBe(1);
+    expect(element.querySelector('table')).toBeNull();
+  });
 
   it('lista pacientes com telefone formatado e psicólogos vinculados', async () => {
     const element = await render(['Receptionist']);
