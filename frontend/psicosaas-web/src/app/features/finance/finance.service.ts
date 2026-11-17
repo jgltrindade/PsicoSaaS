@@ -64,12 +64,26 @@ export class FinanceService {
     return this.http.post<WhatsAppMessage>(`/api/charges/${chargeId}/send-whatsapp`, null);
   }
 
-  whatsAppMessages(query: { chargeId?: string; page: number; pageSize: number }): Observable<PagedResult<WhatsAppMessage>> {
+  whatsAppMessages(query: {
+    chargeId?: string;
+    page: number;
+    pageSize: number;
+    /** Histórico completo (inclui descartados); por padrão a API devolve só os ativos. */
+    includeDiscarded?: boolean;
+  }): Observable<PagedResult<WhatsAppMessage>> {
     let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
     if (query.chargeId) {
       params = params.set('chargeId', query.chargeId);
     }
+    if (query.includeDiscarded) {
+      params = params.set('includeDiscarded', true);
+    }
     return this.http.get<PagedResult<WhatsAppMessage>>('/api/whatsapp/messages', { params });
+  }
+
+  /** Descarta um lembrete não enviado pelo sistema; ele sai da cobrança e fica no histórico. */
+  discardWhatsAppMessage(messageId: string): Observable<WhatsAppMessage> {
+    return this.http.post<WhatsAppMessage>(`/api/whatsapp/messages/${messageId}/discard`, null);
   }
 
   billableAppointments(from: string, to: string): Observable<Appointment[]> {

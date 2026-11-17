@@ -21,8 +21,10 @@ public sealed class WhatsAppUseCasesTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private WhatsAppUseCases UseCases(params OrganizationRole[] roles) =>
-        new(_messages, _messages, _gateway, _unitOfWork, new FakeTenant(OrganizationId, Guid.NewGuid(), roles), _audit, new FixedClock(Now));
+    private WhatsAppUseCases UseCases(params OrganizationRole[] roles) => UseCasesAt(Now, roles);
+
+    private WhatsAppUseCases UseCasesAt(DateTimeOffset now, params OrganizationRole[] roles) =>
+        new(_messages, _messages, _gateway, _unitOfWork, new FakeTenant(OrganizationId, Guid.NewGuid(), roles), _audit, new FixedClock(now));
 
     private ChargeReminderSource Source(bool open = true, decimal balance = 150m, AppointmentStatus appointment = AppointmentStatus.Completed)
     {
@@ -108,6 +110,70 @@ public sealed class WhatsAppUseCasesTests
         Assert.Equal(1, _unitOfWork.Saves);
     }
 
+    [Fact]
+    public async Task Identical_reminder_is_refused_for_24_hours_without_calling_the_provider()
+    {
+        var source = Source();
+        await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+
+        await AssertCodeAsync("whatsapp.reminder-duplicated",
+            () => UseCasesAt(Now.AddHours(23), OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct));
+        Assert.Single(_messages.Messages);
+        Assert.Equal(1, _gateway.Calls);
+
+        // Um dia depois, o mesmo lembrete pode ser gerado de novo.
+        await UseCasesAt(Now.AddHours(25), OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+        Assert.Equal(2, _messages.Messages.Count);
+    }
+
+    [Fact]
+    public async Task New_reminder_is_allowed_when_content_changed_or_the_previous_failed()
+    {
+        var source = Source();
+        await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+
+        // Pagamento parcial muda o saldo: o texto muda e um novo lembrete é legítimo.
+        _messages.Sources.Add(source with { Balance = 50m });
+        await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+        Assert.Equal(2, _messages.Messages.Count);
+
+        // Falha do provedor não bloqueia nova tentativa com o mesmo texto.
+        var failing = Source();
+        _gateway.Result = new WhatsAppSendResult(WhatsAppMessageStatus.Failed, null, "Indisponível");
+        await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(failing.ChargeId, Ct);
+        _gateway.Result = new WhatsAppSendResult(WhatsAppMessageStatus.Simulated, null, null);
+        var retry = await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(failing.ChargeId, Ct);
+        Assert.Equal(WhatsAppMessageStatus.Simulated, retry.Status);
+    }
+
+    [Fact]
+    public async Task Unsent_reminder_can_be_discarded_and_then_generated_again()
+    {
+        var source = Source();
+        var first = await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+
+        var discarded = await UseCases(OrganizationRole.Owner).DiscardAsync(first.Id, Ct);
+
+        Assert.Equal(WhatsAppMessageStatus.Discarded, discarded.Status);
+        Assert.Contains("whatsapp.reminder-discarded", _audit.Actions);
+        await AssertCodeAsync("whatsapp.already-discarded", () => UseCases(OrganizationRole.Owner).DiscardAsync(first.Id, Ct));
+
+        var again = await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(source.ChargeId, Ct);
+        Assert.NotEqual(first.Id, again.Id);
+    }
+
+    [Fact]
+    public async Task Reminder_accepted_by_the_provider_cannot_be_discarded_and_access_is_checked()
+    {
+        _gateway.Result = new WhatsAppSendResult(WhatsAppMessageStatus.Submitted, "wamid.1", null);
+        var sent = await UseCases(OrganizationRole.Financial).SendChargeReminderAsync(Source().ChargeId, Ct);
+
+        await AssertCodeAsync("whatsapp.discard-submitted", () => UseCases(OrganizationRole.Financial).DiscardAsync(sent.Id, Ct));
+        await Assert.ThrowsAsync<NotFoundException>(() => UseCases(OrganizationRole.Financial).DiscardAsync(Guid.NewGuid(), Ct));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => UseCases(OrganizationRole.Receptionist).DiscardAsync(sent.Id, Ct));
+        Assert.Equal(WhatsAppMessageStatus.Submitted, _messages.Messages.Single().Status);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -136,8 +202,17 @@ public sealed class WhatsAppUseCasesTests
 
         public void Add(WhatsAppMessage message) => Messages.Add(message);
 
+        public Task<WhatsAppMessage?> FindAsync(Guid messageId, CancellationToken cancellationToken) =>
+            Task.FromResult(Messages.SingleOrDefault(m => m.Id == messageId));
+
         public Task<ChargeReminderSource?> GetReminderSourceAsync(Guid chargeId, CancellationToken cancellationToken) =>
-            Task.FromResult(Sources.SingleOrDefault(s => s.ChargeId == chargeId));
+            Task.FromResult(Sources.LastOrDefault(s => s.ChargeId == chargeId));
+
+        public Task<bool> HasRecentReminderAsync(Guid chargeId, string body, DateTime sinceUtc, CancellationToken cancellationToken) =>
+            Task.FromResult(Messages.Any(m => m.ChargeId == chargeId
+                && m.Status is WhatsAppMessageStatus.Simulated or WhatsAppMessageStatus.Submitted
+                && m.CreatedAtUtc >= sinceUtc
+                && m.Body == body));
 
         public Task<WhatsAppMessageDto?> GetMessageAsync(Guid messageId, CancellationToken cancellationToken) =>
             Task.FromResult(Messages.Where(m => m.Id == messageId).Select(ToDto).SingleOrDefault());

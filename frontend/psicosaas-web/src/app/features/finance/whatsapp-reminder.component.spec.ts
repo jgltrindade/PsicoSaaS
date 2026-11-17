@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { FinanceService } from './finance.service';
 import { WhatsAppMessage } from './whatsapp.models';
@@ -27,7 +28,7 @@ function message(overrides: Partial<WhatsAppMessage> = {}): WhatsAppMessage {
 }
 
 describe('WhatsAppReminderComponent', () => {
-  const service = { whatsAppMessages: vi.fn(), sendWhatsAppReminder: vi.fn() };
+  const service = { whatsAppMessages: vi.fn(), sendWhatsAppReminder: vi.fn(), discardWhatsAppMessage: vi.fn() };
   let fixture: ComponentFixture<WhatsAppReminderComponent>;
   let element: HTMLElement;
 
@@ -68,6 +69,53 @@ describe('WhatsAppReminderComponent', () => {
 
     expect(element.querySelector('[data-testid="whatsapp-status"]')?.textContent).toContain('Enviada ao provedor');
     expect(element.querySelector('[data-testid="wa-me-link"]')).toBeNull();
+  });
+
+  it('descarta lembrete não enviado após confirmação e o remove da cobrança', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    service.discardWhatsAppMessage.mockReturnValue(of(message({ status: 'Discarded', waMeLink: null })));
+    await render(true, [message({ id: 'w-1' }), message({ id: 'w-2', status: 'Failed', waMeLink: null, error: 'Falhou' })]);
+
+    expect(element.querySelectorAll('[data-testid="discard-whatsapp"]').length).toBe(2);
+    element.querySelector<HTMLButtonElement>('[data-testid="discard-whatsapp"]')!.click();
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(service.discardWhatsAppMessage).toHaveBeenCalledWith('w-1');
+    expect(element.querySelectorAll('[data-testid="whatsapp-status"]').length).toBe(1);
+    confirmSpy.mockRestore();
+  });
+
+  it('sem confirmação nada é descartado; enviada ao provedor não pode ser descartada', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await render(false, [message(), message({ id: 'w-3', provider: 'MetaCloud', status: 'Submitted', waMeLink: null })]);
+
+    expect(element.querySelectorAll('[data-testid="discard-whatsapp"]').length).toBe(1);
+    element.querySelector<HTMLButtonElement>('[data-testid="discard-whatsapp"]')!.click();
+    expect(service.discardWhatsAppMessage).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('mostra o motivo quando a API recusa um lembrete repetido', async () => {
+    service.sendWhatsAppReminder.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              code: 'whatsapp.reminder-duplicated',
+              detail: 'Já existe um lembrete igual para esta cobrança nas últimas 24 horas.',
+            },
+          }),
+      ),
+    );
+    await render(true, [message()]);
+
+    element.querySelector<HTMLButtonElement>('[data-testid="send-whatsapp"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Já existe um lembrete igual');
+    expect(element.querySelectorAll('[data-testid="whatsapp-status"]').length).toBe(1);
   });
 
   it('sem saldo em aberto não oferece novo lembrete', async () => {

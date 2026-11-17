@@ -22,6 +22,14 @@ public sealed class WhatsAppController(IWhatsAppService whatsAppService) : Contr
     public async Task<ActionResult<WhatsAppMessageDto>> SendChargeReminder(Guid id, CancellationToken cancellationToken) =>
         Ok(await whatsAppService.SendChargeReminderAsync(id, cancellationToken));
 
+    /// <summary>Descarta um lembrete que o sistema não enviou (simulado ou com falha). Ele continua no histórico.</summary>
+    [HttpPost("api/whatsapp/messages/{id:guid}/discard")]
+    [ProducesResponseType<WhatsAppMessageDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<WhatsAppMessageDto>> Discard(Guid id, CancellationToken cancellationToken) =>
+        Ok(await whatsAppService.DiscardAsync(id, cancellationToken));
+
     [HttpGet("api/whatsapp/messages")]
     [ProducesResponseType<PagedResult<WhatsAppMessageDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<WhatsAppMessageDto>>> List([FromQuery] WhatsAppMessageQuery query, CancellationToken cancellationToken) =>

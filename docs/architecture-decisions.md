@@ -225,6 +225,12 @@ implementação e como divergências entre a especificação e o prompt foram re
   Demo. A versão da Graph API não é fixada no código. Token apenas em variável de ambiente/User Secrets.
 - **Status visível (RN-12):** `Simulated` (Demo), `Submitted` (aceita pela API — não significa entregue/lida) ou
   `Failed`. A tela de Configurações mostra o modo em uso.
+- **Sem lembretes repetidos (17/11/2026):** um lembrete com o mesmo texto da mesma cobrança não é gerado de novo em
+  24 h se o anterior foi simulado ou enviado (`whatsapp.reminder-duplicated`); mudou saldo/vencimento/instruções,
+  o anterior falhou ou foi descartado → permitido. Lembretes que o sistema não enviou (`Simulated`/`Failed`) podem
+  ser **descartados** (`Discarded`, auditoria `whatsapp.reminder-discarded`): saem da cobrança, continuam no
+  histórico e perdem o link `wa.me`. Mensagem `Submitted` já chegou ao paciente e não é descartável. A checagem não
+  usa trava: dois cliques simultâneos ainda poderiam gerar dois registros (o botão fica desabilitado durante o envio).
 - **Conteúdo:** montado pelo `ChargeMessageComposer` a partir de campos estruturados — primeiro nome, nome da
   organização, data da consulta, saldo atual, vencimento e instruções de pagamento da organização. A descrição livre
   da cobrança **não** entra (poderia conter informação clínica digitada por engano). Nenhum dado clínico é acessado.

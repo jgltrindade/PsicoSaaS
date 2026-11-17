@@ -159,3 +159,33 @@ public sealed class WhatsAppGatewayTests
         }
     }
 }
+
+public sealed class WhatsAppMessageDiscardTests
+{
+    private static WhatsAppMessage NewMessage() => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "5511987654321",
+        WhatsAppProvider.Demo, WhatsAppMessageKind.ChargeReminder, "Olá!", Guid.NewGuid(), DateTime.UtcNow);
+
+    [Fact]
+    public void Simulated_or_failed_reminders_can_be_discarded_once()
+    {
+        var simulated = NewMessage();
+        simulated.Discard();
+        Assert.Equal(WhatsAppMessageStatus.Discarded, simulated.Status);
+        Assert.Equal("whatsapp.already-discarded", Assert.Throws<PsicoSaaS.Domain.Exceptions.BusinessRuleException>(simulated.Discard).Code);
+
+        var failed = NewMessage();
+        failed.MarkFailed("Indisponível");
+        failed.Discard();
+        Assert.Equal(WhatsAppMessageStatus.Discarded, failed.Status);
+    }
+
+    [Fact]
+    public void Reminder_accepted_by_the_provider_cannot_be_discarded()
+    {
+        var submitted = NewMessage();
+        submitted.MarkSubmitted("wamid.1", DateTime.UtcNow);
+
+        Assert.Equal("whatsapp.discard-submitted", Assert.Throws<PsicoSaaS.Domain.Exceptions.BusinessRuleException>(submitted.Discard).Code);
+        Assert.Equal(WhatsAppMessageStatus.Submitted, submitted.Status);
+    }
+}

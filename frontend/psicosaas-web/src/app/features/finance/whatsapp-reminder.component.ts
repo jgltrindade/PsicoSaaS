@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { toApiError } from '../../core/http/api-error';
 import { dateKeyOf, formatDateKey, timeOf } from '../../core/time/sao-paulo-time';
 import { FinanceService } from './finance.service';
-import { WHATSAPP_STATUS_LABELS, WhatsAppMessage } from './whatsapp.models';
+import { WHATSAPP_STATUS_LABELS, WhatsAppMessage, canDiscardWhatsAppMessage } from './whatsapp.models';
 
 /**
  * Lembrete de cobrança por WhatsApp. No modo Demo, a mensagem é apenas registrada como simulada e o
@@ -38,14 +38,28 @@ import { WHATSAPP_STATUS_LABELS, WhatsAppMessage } from './whatsapp.models';
             <small class="muted">{{ formatInstant(message.createdAtUtc) }} · {{ message.createdByName }} · +{{ message.toPhone }}</small>
           </header>
           <p class="reminder__body">{{ message.body }}</p>
-          @if (message.waMeLink) {
-            <a mat-flat-button [href]="message.waMeLink" target="_blank" rel="noopener noreferrer" data-testid="wa-me-link">
-              <mat-icon>open_in_new</mat-icon> Abrir no WhatsApp para enviar
-            </a>
-          }
           @if (message.error) {
             <p class="page-error">{{ message.error }}</p>
           }
+          <div class="reminder__actions">
+            @if (message.waMeLink) {
+              <a mat-flat-button [href]="message.waMeLink" target="_blank" rel="noopener noreferrer" data-testid="wa-me-link">
+                <mat-icon>open_in_new</mat-icon> Abrir no WhatsApp para enviar
+              </a>
+            }
+            @if (canDiscard(message)) {
+              <button
+                mat-button
+                type="button"
+                class="reminder__discard"
+                [disabled]="discardingId() === message.id"
+                (click)="discard(message)"
+                data-testid="discard-whatsapp"
+              >
+                <mat-icon>delete_outline</mat-icon> Descartar
+              </button>
+            }
+          </div>
         </article>
       } @empty {
         <p class="muted">Nenhum lembrete gerado para esta cobrança.</p>
@@ -75,6 +89,15 @@ import { WHATSAPP_STATUS_LABELS, WhatsAppMessage } from './whatsapp.models';
     .reminder__body {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+    .reminder__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .reminder__discard {
+      --mat-button-text-label-text-color: var(--mat-sys-error);
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);
@@ -107,7 +130,9 @@ export class WhatsAppReminderComponent implements OnInit {
   protected readonly statusLabels = WHATSAPP_STATUS_LABELS;
   protected readonly messages = signal<WhatsAppMessage[]>([]);
   protected readonly sending = signal(false);
+  protected readonly discardingId = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly canDiscard = canDiscardWhatsAppMessage;
 
   ngOnInit(): void {
     this.finance.whatsAppMessages({ chargeId: this.chargeId(), page: 1, pageSize: 10 }).subscribe({
@@ -129,6 +154,26 @@ export class WhatsAppReminderComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.sending.set(false);
+        this.errorMessage.set(toApiError(error).userMessage);
+      },
+    });
+  }
+
+  /** Remove o lembrete da cobrança; o registro continua em Financeiro → Mensagens de WhatsApp. */
+  protected discard(message: WhatsAppMessage): void {
+    if (!confirm('Descartar este lembrete? Ele não foi enviado pelo sistema e continuará no histórico de mensagens como descartado.')) {
+      return;
+    }
+
+    this.discardingId.set(message.id);
+    this.errorMessage.set(null);
+    this.finance.discardWhatsAppMessage(message.id).subscribe({
+      next: () => {
+        this.discardingId.set(null);
+        this.messages.update((list) => list.filter((m) => m.id !== message.id));
+      },
+      error: (error: unknown) => {
+        this.discardingId.set(null);
         this.errorMessage.set(toApiError(error).userMessage);
       },
     });

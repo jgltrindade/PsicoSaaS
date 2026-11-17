@@ -12,6 +12,18 @@ public sealed class EfWhatsAppStore(AppDbContext db) : IWhatsAppMessageRepositor
 {
     public void Add(WhatsAppMessage message) => db.WhatsAppMessages.Add(message);
 
+    public Task<WhatsAppMessage?> FindAsync(Guid messageId, CancellationToken cancellationToken) =>
+        db.WhatsAppMessages.SingleOrDefaultAsync(m => m.Id == messageId, cancellationToken);
+
+    public Task<bool> HasRecentReminderAsync(Guid chargeId, string body, DateTime sinceUtc, CancellationToken cancellationToken) =>
+        db.WhatsAppMessages.AnyAsync(
+            m => m.ChargeId == chargeId
+                && m.Kind == WhatsAppMessageKind.ChargeReminder
+                && (m.Status == WhatsAppMessageStatus.Simulated || m.Status == WhatsAppMessageStatus.Submitted)
+                && m.CreatedAtUtc >= sinceUtc
+                && m.Body == body,
+            cancellationToken);
+
     public Task<ChargeReminderSource?> GetReminderSourceAsync(Guid chargeId, CancellationToken cancellationToken) =>
         (from charge in db.Charges
          join appointment in db.Appointments on charge.AppointmentId equals appointment.Id
@@ -50,6 +62,11 @@ public sealed class EfWhatsAppStore(AppDbContext db) : IWhatsAppMessageRepositor
         if (query.PatientId is { } patientId)
         {
             messages = messages.Where(m => m.PatientId == patientId);
+        }
+
+        if (!query.IncludeDiscarded)
+        {
+            messages = messages.Where(m => m.Status != WhatsAppMessageStatus.Discarded);
         }
 
         var total = await messages.CountAsync(cancellationToken);
@@ -91,7 +108,10 @@ public sealed class EfWhatsAppStore(AppDbContext db) : IWhatsAppMessageRepositor
                     m.Kind,
                     m.Status,
                     m.Body,
-                    m.Provider == WhatsAppProvider.Demo ? ChargeMessageComposer.WaMeLink(m.ToPhone, m.Body) : null,
+                    // Link de envio manual só para lembrete Demo ativo (descartado não deve ser enviado).
+                    m.Provider == WhatsAppProvider.Demo && m.Status != WhatsAppMessageStatus.Discarded
+                        ? ChargeMessageComposer.WaMeLink(m.ToPhone, m.Body)
+                        : null,
                     m.ProviderMessageId,
                     m.Error,
                     r.AuthorName,

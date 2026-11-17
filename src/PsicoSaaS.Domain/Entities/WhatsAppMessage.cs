@@ -1,4 +1,5 @@
 using PsicoSaaS.Domain.Common;
+using PsicoSaaS.Domain.Exceptions;
 
 namespace PsicoSaaS.Domain.Entities;
 
@@ -12,12 +13,14 @@ public enum WhatsAppProvider
 /// Simulated: modo Demo (nada foi enviado; o usuário abre o link wa.me e envia manualmente).
 /// Submitted: aceito pela API oficial do provedor (não significa entregue/lido).
 /// Failed: o provedor recusou ou não respondeu.
+/// Discarded: lembrete não enviado (simulado ou com falha) descartado por um usuário; fica só no histórico.
 /// </summary>
 public enum WhatsAppMessageStatus
 {
     Simulated = 1,
     Submitted = 2,
     Failed = 3,
+    Discarded = 4,
 }
 
 public enum WhatsAppMessageKind
@@ -113,5 +116,25 @@ public class WhatsAppMessage : ITenantOwned
     {
         Status = WhatsAppMessageStatus.Failed;
         Error = error.Length > ErrorMaxLength ? error[..ErrorMaxLength] : error;
+    }
+
+    /// <summary>
+    /// Descarta um lembrete que o sistema não enviou (simulado no modo Demo ou com falha). O registro não é
+    /// apagado: continua no histórico como descartado. Mensagem aceita pelo provedor já chegou ao paciente.
+    /// </summary>
+    public void Discard()
+    {
+        switch (Status)
+        {
+            case WhatsAppMessageStatus.Discarded:
+                throw new BusinessRuleException("whatsapp.already-discarded", "Este lembrete já foi descartado.");
+            case WhatsAppMessageStatus.Submitted:
+                throw new BusinessRuleException(
+                    "whatsapp.discard-submitted",
+                    "Este lembrete já foi enviado ao paciente pelo provedor e não pode ser descartado.");
+            default:
+                Status = WhatsAppMessageStatus.Discarded;
+                break;
+        }
     }
 }

@@ -175,5 +175,6 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | POST | `/charges/{id}/refund` | Estorno simulado (com pagamentos) |
 | GET | `/finance/summary?startDate=&endDate=` | Recebido, faturado, em aberto e vencido |
 | GET | `/finance/billable-appointments?startDate=&endDate=` | Consultas sem cobrança ativa |
-| POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`); recusado para consulta cancelada (`whatsapp.appointment-cancelled`) |
-| GET | `/whatsapp/messages` | Histórico de mensagens (paginado) |
+| POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`); recusado para consulta cancelada (`whatsapp.appointment-cancelled`) e quando já existe lembrete com o mesmo texto nas últimas 24 h, simulado ou enviado (`whatsapp.reminder-duplicated`) |
+| POST | `/whatsapp/messages/{id}/discard` | Descarta lembrete não enviado pelo sistema (`Simulated` ou `Failed`) → `Discarded`; enviado ao provedor é recusado (`whatsapp.discard-submitted`) |
+| GET | `/whatsapp/messages?chargeId=&patientId=&includeDiscarded=false` | Histórico de mensagens (paginado); descartadas só com `includeDiscarded=true` |

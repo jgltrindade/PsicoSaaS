@@ -92,6 +92,9 @@ public sealed class WhatsAppMessageQuery
 
     public Guid? PatientId { get; init; }
 
+    /// <summary>Inclui lembretes descartados (histórico completo). Padrão: só os ativos.</summary>
+    public bool IncludeDiscarded { get; init; }
+
     public int? Page { get; init; }
 
     public int? PageSize { get; init; }
@@ -103,6 +106,9 @@ public interface IWhatsAppService
     WhatsAppProvider ActiveProvider { get; }
 
     Task<WhatsAppMessageDto> SendChargeReminderAsync(Guid chargeId, CancellationToken cancellationToken);
+
+    /// <summary>Descarta um lembrete não enviado pelo sistema (simulado ou com falha); fica no histórico.</summary>
+    Task<WhatsAppMessageDto> DiscardAsync(Guid messageId, CancellationToken cancellationToken);
 
     Task<PagedResult<WhatsAppMessageDto>> ListAsync(WhatsAppMessageQuery query, CancellationToken cancellationToken);
 }

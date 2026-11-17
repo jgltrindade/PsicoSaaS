@@ -320,6 +320,10 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   sobreposição de consultas permitida só por configuração do servidor (`Scheduling:AllowOverlappingAppointments`,
   padrão desligado, exibida em Configurações) e `IPaymentGateway` como ponto de extensão sem implementação (teste de
   arquitetura impede confirmação bancária simulada). `dotnet test` 268/268, frontend 119/119.
+- ✅ **Lembretes de WhatsApp repetidos (17/11/2026):** mesmo texto para a mesma cobrança é recusado por 24 h
+  (`whatsapp.reminder-duplicated`); lembretes não enviados pelo sistema podem ser descartados
+  (`POST /api/whatsapp/messages/{id}/discard`, status `Discarded`, mantidos no histórico). Sem migration.
+  `dotnet test` 275/275, frontend 136/136.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

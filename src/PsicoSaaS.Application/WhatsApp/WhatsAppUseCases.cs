@@ -22,6 +22,9 @@ public sealed class WhatsAppUseCases(
     IAuditLogger auditLogger,
     TimeProvider timeProvider) : IWhatsAppService
 {
+    /// <summary>Janela em que um lembrete com o mesmo texto não é gerado de novo para a mesma cobrança.</summary>
+    public static readonly TimeSpan DuplicateWindow = TimeSpan.FromHours(24);
+
     public WhatsAppProvider ActiveProvider => gateway.Provider;
 
     public async Task<WhatsAppMessageDto> SendChargeReminderAsync(Guid chargeId, CancellationToken cancellationToken)
@@ -50,9 +53,19 @@ public sealed class WhatsAppUseCases(
             source.DueDate,
             source.PaymentInstructions));
         var toPhone = ChargeMessageComposer.ToInternationalPhone(source.PatientPhone);
+        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Mesmo texto (saldo, vencimento e instruções iguais) há menos de 24 h: não duplica o lembrete nem
+        // reenvia ao paciente. Se algo mudou, se o anterior falhou ou foi descartado, um novo é permitido.
+        if (await queries.HasRecentReminderAsync(chargeId, body, nowUtc - DuplicateWindow, cancellationToken))
+        {
+            throw new BusinessRuleException(
+                "whatsapp.reminder-duplicated",
+                "Já existe um lembrete igual para esta cobrança nas últimas 24 horas. Use o lembrete existente ou descarte-o para gerar outro.");
+        }
 
         var message = new WhatsAppMessage(tenant.OrganizationId, source.PatientId, chargeId, toPhone, gateway.Provider,
-            WhatsAppMessageKind.ChargeReminder, body, tenant.UserId, timeProvider.GetUtcNow().UtcDateTime);
+            WhatsAppMessageKind.ChargeReminder, body, tenant.UserId, nowUtc);
         messages.Add(message);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -76,6 +89,21 @@ public sealed class WhatsAppUseCases(
 
         return await queries.GetMessageAsync(message.Id, cancellationToken)
             ?? throw new InvalidOperationException("Mensagem gravada não encontrada.");
+    }
+
+    public async Task<WhatsAppMessageDto> DiscardAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        EnsureFinanceAccess();
+        var message = await messages.FindAsync(messageId, cancellationToken)
+            ?? throw new NotFoundException("Lembrete não encontrado.");
+
+        message.Discard();
+        auditLogger.Record("whatsapp.reminder-discarded", nameof(WhatsAppMessage), message.Id.ToString(),
+            new { message.ChargeId, Provider = message.Provider.ToString() });
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await queries.GetMessageAsync(message.Id, cancellationToken)
+            ?? throw new InvalidOperationException("Mensagem descartada não encontrada.");
     }
 
     public Task<PagedResult<WhatsAppMessageDto>> ListAsync(WhatsAppMessageQuery query, CancellationToken cancellationToken)

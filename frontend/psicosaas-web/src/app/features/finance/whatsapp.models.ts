@@ -1,5 +1,10 @@
 export type WhatsAppProvider = 'Demo' | 'MetaCloud';
-export type WhatsAppMessageStatus = 'Simulated' | 'Submitted' | 'Failed';
+export type WhatsAppMessageStatus = 'Simulated' | 'Submitted' | 'Failed' | 'Discarded';
+
+/** Lembretes que o sistema não enviou ao paciente (podem ser descartados). */
+export function canDiscardWhatsAppMessage(message: Pick<WhatsAppMessage, 'status'>): boolean {
+  return message.status === 'Simulated' || message.status === 'Failed';
+}
 
 export interface WhatsAppMessage {
   id: string;
@@ -25,6 +30,7 @@ export const WHATSAPP_STATUS_LABELS: Readonly<Record<WhatsAppMessageStatus, stri
   Simulated: 'Simulada (modo demonstração)',
   Submitted: 'Enviada ao provedor',
   Failed: 'Falhou',
+  Discarded: 'Descartada',
 };
 
 export const WHATSAPP_PROVIDER_LABELS: Readonly<Record<WhatsAppProvider, string>> = {

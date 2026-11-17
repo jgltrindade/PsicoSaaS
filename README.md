@@ -247,6 +247,10 @@ No detalhe de uma cobrança em aberto, "Gerar lembrete de cobrança" monta uma m
 Pagamentos são sempre lançados manualmente: não há gateway de pagamento nem confirmação bancária simulada.
 `IPaymentGateway` existe apenas como ponto de extensão para uma integração futura ([ADR-028](docs/architecture-decisions.md)).
 
+Um lembrete igual (mesmo saldo, vencimento e instruções) não é gerado de novo para a mesma cobrança dentro de 24 horas.
+Lembretes que o sistema não enviou (simulados ou com falha) podem ser **descartados** no detalhe da cobrança: saem
+dali e ficam no histórico como "Descartada". Mensagens já enviadas ao paciente pela API da Meta não são descartáveis.
+
 O histórico fica em **Financeiro → Mensagens de WhatsApp**. Automação do WhatsApp Web ou APIs não oficiais não são
 usadas. Detalhes em [ADR-014](docs/architecture-decisions.md).
 

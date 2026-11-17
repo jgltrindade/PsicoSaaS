@@ -102,6 +102,41 @@ public sealed class WhatsAppTests(PsicoSaaSApiFactory factory)
     }
 
     [MySqlFact]
+    public async Task Identical_reminder_is_blocked_and_unsent_one_can_be_discarded()
+    {
+        var setup = await CreateSetupAsync();
+        var financial = setup.Clinic.Financial;
+        var first = await ReadAsync<WhatsAppMessageDto>(await SendAsync(financial, setup.Charge.Id));
+
+        var duplicate = await SendAsync(financial, setup.Charge.Id);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, duplicate.StatusCode);
+        Assert.Contains("whatsapp.reminder-duplicated", await duplicate.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+
+        // Recepção não descarta; outro tenant não enxerga a mensagem.
+        var otherTenant = await RegisterAsync(_client);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await _client.SendAsync(HttpMethod.Post, $"/api/whatsapp/messages/{first.Id}/discard", setup.Clinic.Receptionist.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.SendAsync(HttpMethod.Post, $"/api/whatsapp/messages/{first.Id}/discard", otherTenant.AccessToken)).StatusCode);
+
+        var discarded = await ReadAsync<WhatsAppMessageDto>(
+            await _client.SendAsync(HttpMethod.Post, $"/api/whatsapp/messages/{first.Id}/discard", financial.AccessToken));
+        Assert.Equal(WhatsAppMessageStatus.Discarded, discarded.Status);
+        Assert.Null(discarded.WaMeLink);
+
+        // Some da cobrança, continua no histórico completo, e um novo lembrete pode ser gerado.
+        var active = await ReadAsync<PagedResult<WhatsAppMessageDto>>(await _client.SendAsync(HttpMethod.Get,
+            $"/api/whatsapp/messages?chargeId={setup.Charge.Id}", financial.AccessToken));
+        Assert.Empty(active.Items);
+        var all = await ReadAsync<PagedResult<WhatsAppMessageDto>>(await _client.SendAsync(HttpMethod.Get,
+            $"/api/whatsapp/messages?chargeId={setup.Charge.Id}&includeDiscarded=true", financial.AccessToken));
+        Assert.Equal(WhatsAppMessageStatus.Discarded, Assert.Single(all.Items).Status);
+
+        var again = await ReadAsync<WhatsAppMessageDto>(await SendAsync(financial, setup.Charge.Id));
+        Assert.NotEqual(first.Id, again.Id);
+    }
+
+    [MySqlFact]
     public async Task Only_finance_roles_send_or_list_messages_and_other_tenants_get_404()
     {
         var setup = await CreateSetupAsync();

@@ -21,11 +21,20 @@ public sealed record ChargeReminderSource(
 public interface IWhatsAppMessageRepository
 {
     void Add(WhatsAppMessage message);
+
+    /// <summary>Mensagem da organização ativa, para alteração (de outra organização = inexistente).</summary>
+    Task<WhatsAppMessage?> FindAsync(Guid messageId, CancellationToken cancellationToken);
 }
 
 public interface IWhatsAppQueries
 {
     Task<ChargeReminderSource?> GetReminderSourceAsync(Guid chargeId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Há lembrete da cobrança com exatamente este texto, criado desde <paramref name="sinceUtc"/>, que conta como
+    /// gerado (simulado ou enviado ao provedor; falhas e descartados não contam)?
+    /// </summary>
+    Task<bool> HasRecentReminderAsync(Guid chargeId, string body, DateTime sinceUtc, CancellationToken cancellationToken);
 
     Task<WhatsAppMessageDto?> GetMessageAsync(Guid messageId, CancellationToken cancellationToken);
 

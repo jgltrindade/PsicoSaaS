@@ -136,7 +136,7 @@ export class WhatsAppHistoryPage implements OnInit {
 
   private load(): void {
     this.loading.set(true);
-    this.finance.whatsAppMessages({ page: this.pageIndex() + 1, pageSize: 20 }).subscribe({
+    this.finance.whatsAppMessages({ page: this.pageIndex() + 1, pageSize: 20, includeDiscarded: true }).subscribe({
       next: (result) => {
         this.messages.set(result.items);
         this.total.set(result.totalCount);
