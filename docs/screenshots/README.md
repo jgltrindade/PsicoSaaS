@@ -1,0 +1,29 @@
+# Capturas de tela
+
+Telas do PsicoSaaS rodando localmente, com **dados exclusivamente fictícios** (seed de demonstração).
+Desktop em 1440 × 900 e celular em 390 × 844, ambos com densidade 2× (PNG).
+
+| Arquivo | Tela |
+|---|---|
+| `01-login-consultorio.png` | Login com ilustração de consultório (uma de 8, sorteada a cada acesso) |
+| `02-login-noite.png` | Login com a ilustração "sessão ao entardecer" |
+| `03-painel-clinica.png` | Painel da proprietária da clínica: consultas do dia, próximos 7 dias e financeiro do mês |
+| `04-agenda-semana.png` | Agenda semanal com consultas de vários psicólogos |
+| `05-agenda-mes.png` | Agenda mensal |
+| `06-pacientes-lista.png` | Pacientes em lista |
+| `07-pacientes-cards.png` | Pacientes em cards (alternância sem recarregar) |
+| `08-financeiro.png` | Financeiro: resumo do mês e cobranças |
+| `09-cobranca-pagamentos-whatsapp.png` | Cobrança parcialmente paga com lembrete por WhatsApp (modo Demo) |
+| `10-mensagens-whatsapp.png` | Histórico de mensagens de WhatsApp |
+| `11-equipe.png` | Equipe, papéis e convites |
+| `12-configuracoes.png` | Configurações: organização, WhatsApp, agenda e unidades |
+| `13-auditoria.png` | Auditoria de acessos e operações |
+| `14-minha-conta.png` | Minha conta: sessões ativas e troca de senha |
+| `15-menu-recolhido.png` | Barra lateral recolhida (trilho de ícones) |
+| `16-painel-psicologa.png` | Painel da psicóloga (apenas os próprios atendimentos) |
+| `17-paciente-detalhe.png` | Detalhe do paciente com consultas e prontuário (visível ao psicólogo vinculado) |
+| `18-atendimento-prontuario-audio.png` | Atendimento: registro clínico finalizado com adendo e áudio criptografado |
+| `19-celular-login.png` | Login no celular |
+| `20-celular-painel.png` | Painel no celular |
+| `21-celular-pacientes-cards.png` | Pacientes em cards no celular |
+| `22-celular-agenda-dia.png` | Agenda do dia no celular |

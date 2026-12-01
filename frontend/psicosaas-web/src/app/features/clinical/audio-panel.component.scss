@@ -18,6 +18,11 @@
   font: var(--mat-sys-body-small);
 }
 
+// Sem isso o texto longo espreme o ícone no flex e só aparece a borda do glifo.
+.audio__notice .mat-icon {
+  flex: none;
+}
+
 .audio__controls {
   display: flex;
   flex-wrap: wrap;
