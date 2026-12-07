@@ -466,6 +466,33 @@ implementação e como divergências entre a especificação e o prompt foram re
   interface, para que nenhuma confirmação bancária simulada entre sem a integração real (webhook assinado e
   idempotente, referência do provedor na auditoria, lançamento manual mantido).
 
+## ADR-029 — Mapa mental do paciente
+
+- **Status:** aceita (07/12/2026) — nova área na página do paciente (proposta 1 dos mock-ups, com modo ampliado da proposta 3).
+- **Escopo:** quadro simples, no estilo de um canvas: blocos de nota, tema central, áudio, imagem e trecho de
+  registro, com conexões entre eles. Um mapa por paciente, compartilhado pelos psicólogos vinculados.
+- **Acesso:** mesma regra do prontuário — política `ClinicalAccess` (papel Psicólogo, senão 403) e vínculo ativo com o
+  paciente (senão 404, sem revelar a existência). Quem não tem o papel Psicólogo (administração, recepção,
+  financeiro) não vê o mapa nem a aba.
+- **Armazenamento:** o documento inteiro (blocos e conexões) é um JSON criptografado com o mesmo propósito do texto
+  clínico (`PsicoSaaS.ClinicalText.v1`) em `PatientMindMaps.ContentProtected`. Não há colunas por bloco: o mapa é
+  sempre lido e salvo inteiro, e nenhum texto clínico fica em claro no banco. Imagens (PNG, JPEG ou WebP, conferidos
+  pelos bytes iniciais; até 5 MB) ficam em `MindMapImages`, criptografadas com um propósito próprio
+  (`PsicoSaaS.ClinicalAttachment.v1`). Áudios e registros **não são copiados**: o bloco guarda só o id, validado
+  contra os áudios não excluídos e os registros finalizados do mesmo paciente; o trecho citado faz parte do JSON
+  criptografado.
+- **Concorrência:** `Version` é token de concorrência. O cliente envia a versão que leu; versão diferente → 409 e a
+  tela recarrega a versão do servidor. O salvamento é automático (1 s após a última alteração).
+- **Limites:** 200 blocos, 400 conexões, título até 120 e texto até 2.000 caracteres, cores de uma lista fechada,
+  ids `[A-Za-z0-9_-]{1,40}`, sem conexões duplicadas (em qualquer sentido) nem apontando para blocos inexistentes.
+- **Auditoria:** `clinical.mindmap.viewed`, `clinical.mindmap.updated` (só contagens), `clinical.mindmap.image-uploaded`
+  e `clinical.mindmap.image-viewed`. Ouvir um áudio pelo mapa usa o endpoint de áudio de sempre, já auditado.
+- **Arquitetura:** segue o ADR-027 desde o início — `MindMapUseCases` em Application com `IMindMapRepository`,
+  `IMindMapQueries`, `IPatientClinicalAccess` e `IUnitOfWork`; `EfMindMapStore` em Infrastructure.
+- **Alternativas descartadas:** tabelas normalizadas por bloco/conexão (mais migrations e consultas, e cada texto
+  precisaria ser criptografado separadamente, sem ganho para um mapa que é sempre carregado inteiro); imagens no
+  disco como os áudios (o limite de 5 MB e o volume esperado permitem manter tudo no banco e no backup do MySQL).
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

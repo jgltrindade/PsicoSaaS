@@ -145,3 +145,14 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Mapa mental ampliado: diálogo de tela cheia, sem cantos nem margens. */
+.mm-fullscreen-panel {
+  --mat-dialog-container-shape: 0;
+  --mat-dialog-container-max-width: 100vw;
+  --mat-dialog-container-small-max-width: 100vw;
+
+  .mat-mdc-dialog-surface {
+    overflow: hidden;
+  }
+}

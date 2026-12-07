@@ -8,121 +8,181 @@
 }
 
 @if (patient(); as p) {
-  <header class="page-header">
-    <div>
-      <a mat-button routerLink="/pacientes" class="back-link"><mat-icon>arrow_back</mat-icon> Pacientes</a>
-      <h1 class="page-header__title">{{ p.fullName }}</h1>
-      <span class="status-badge" [class.status-badge--inactive]="p.status === 'Inactive'">{{ statusLabels[p.status] }}</span>
-    </div>
-    @if (p.permissions.canEdit) {
-      <div class="page-header__actions">
-        <a mat-stroked-button [routerLink]="['/pacientes', p.id, 'editar']" data-testid="edit-patient">
+  <a mat-button routerLink="/pacientes" class="back-link"><mat-icon>arrow_back</mat-icon> Pacientes</a>
+
+  <section class="patient-card" aria-label="Dados do paciente" data-testid="patient-card">
+    <div class="patient-card__identity">
+      <span class="patient-card__avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="patient-card__heading">
+        <h1 class="patient-card__name">{{ p.fullName }}</h1>
+        <div class="patient-card__meta">
+          <span class="status-badge" [class.status-badge--inactive]="p.status === 'Inactive'">{{ statusLabels[p.status] }}</span>
+          @if (age() !== null) {
+            <span>{{ age() }} anos</span>
+          }
+        </div>
+      </div>
+      @if (p.permissions.canEdit) {
+        <a mat-stroked-button [routerLink]="['/pacientes', p.id, 'editar']" class="patient-card__edit" data-testid="edit-patient">
           <mat-icon>edit</mat-icon> Editar
         </a>
+      }
+    </div>
+
+    <dl class="patient-card__data">
+      <div>
+        <dt>Telefone</dt>
+        <dd><a [href]="'tel:+55' + p.phone">{{ p.phone | phone }}</a></dd>
+      </div>
+      <div>
+        <dt>E-mail</dt>
+        <dd>{{ p.email ?? 'Não informado' }}</dd>
+      </div>
+      <div>
+        <dt>Psicólogos responsáveis</dt>
+        <dd>
+          @for (professional of p.professionals; track professional.userId) {
+            <span class="professional">
+              {{ professional.fullName }}
+              @if (p.permissions.canManageAssignments) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="professional__unlink"
+                  [disabled]="updatingAssignments()"
+                  [attr.aria-label]="'Encerrar vínculo com ' + professional.fullName"
+                  (click)="unassign(professional)"
+                >
+                  <mat-icon>link_off</mat-icon>
+                </button>
+              }
+            </span>
+          } @empty {
+            <span class="muted">Nenhum psicólogo vinculado</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Nascimento</dt>
+        <dd>{{ p.birthDate ? (p.birthDate | dateOnly) : 'Não informada' }}</dd>
+      </div>
+      <div>
+        <dt>CPF</dt>
+        <dd>{{ p.cpf ? (p.cpf | cpf) : 'Não informado' }}</dd>
+      </div>
+      <div>
+        <dt>Contato de emergência</dt>
+        <dd>
+          @if (p.emergencyContactName || p.emergencyContactPhone) {
+            {{ p.emergencyContactName ?? '' }}{{ p.emergencyContactName && p.emergencyContactPhone ? ' · ' : '' }}{{
+              p.emergencyContactPhone ? (p.emergencyContactPhone | phone) : ''
+            }}
+          } @else {
+            Não informado
+          }
+        </dd>
+      </div>
+    </dl>
+
+    @if (p.permissions.canManageAssignments && availableProfessionals().length > 0) {
+      <div class="assign-row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="assign-row__field">
+          <mat-label>Vincular psicólogo</mat-label>
+          <mat-select [formControl]="professionalControl">
+            @for (professional of availableProfessionals(); track professional.userId) {
+              <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="button" [disabled]="!professionalControl.value || updatingAssignments()" (click)="assign()">Vincular</button>
+        <span class="muted">O vínculo define o acesso ao prontuário e ao mapa mental.</span>
       </div>
     }
-  </header>
+  </section>
 
-  <div class="detail-grid">
-    <mat-card appearance="outlined">
-      <mat-card-header><mat-card-title>Dados pessoais</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <dl class="detail-list">
-          <dt>Data de nascimento</dt>
-          <dd>
-            @if (p.birthDate) {
-              {{ p.birthDate | dateOnly }} ({{ age() }} anos)
-            } @else {
-              Não informada
-            }
-          </dd>
-          <dt>CPF</dt>
-          <dd>{{ p.cpf ? (p.cpf | cpf) : 'Não informado' }}</dd>
-        </dl>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined">
-      <mat-card-header><mat-card-title>Contato</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <dl class="detail-list">
-          <dt>Telefone</dt>
-          <dd><a [href]="'tel:+55' + p.phone">{{ p.phone | phone }}</a></dd>
-          <dt>E-mail</dt>
-          <dd>{{ p.email ?? 'Não informado' }}</dd>
-          <dt>Contato de emergência</dt>
-          <dd>
-            @if (p.emergencyContactName || p.emergencyContactPhone) {
-              {{ p.emergencyContactName ?? '' }} {{ p.emergencyContactPhone ? (p.emergencyContactPhone | phone) : '' }}
-            } @else {
-              Não informado
-            }
-          </dd>
-        </dl>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>Psicólogos responsáveis</mat-card-title>
-        <mat-card-subtitle>O vínculo define o acesso ao prontuário.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        @if (p.professionals.length === 0) {
-          <p class="muted">Nenhum psicólogo vinculado.</p>
-        } @else {
-          <mat-list>
-            @for (professional of p.professionals; track professional.userId) {
-              <mat-list-item>
-                <mat-icon matListItemIcon aria-hidden="true">psychology</mat-icon>
-                <span matListItemTitle>{{ professional.fullName }}</span>
-                @if (p.permissions.canManageAssignments) {
-                  <button
-                    mat-icon-button
-                    matListItemMeta
-                    type="button"
-                    [disabled]="updatingAssignments()"
-                    [attr.aria-label]="'Encerrar vínculo com ' + professional.fullName"
-                    (click)="unassign(professional)"
-                  >
-                    <mat-icon>link_off</mat-icon>
-                  </button>
-                }
-              </mat-list-item>
-            }
-          </mat-list>
+  @if (p.permissions.canAccessClinical) {
+    <section class="clinical-band" aria-labelledby="prontuario-titulo" data-testid="clinical-card">
+      <div class="clinical-band__header">
+        <div class="clinical-band__title">
+          <h2 id="prontuario-titulo">Prontuário</h2>
+          <span class="clinical-band__badge"><mat-icon aria-hidden="true">lock</mat-icon> Sigiloso · só psicólogos vinculados</span>
+        </div>
+        @if (pendingAppointment(); as pending) {
+          <a mat-flat-button [routerLink]="['/atendimentos', pending.id]" data-testid="register-encounter">
+            <mat-icon>edit_note</mat-icon> Registrar atendimento de {{ formatShortDate(pending.startsAtUtc) }}
+          </a>
         }
+      </div>
 
-        @if (p.permissions.canManageAssignments && availableProfessionals().length > 0) {
-          <div class="assign-row">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="assign-row__field">
-              <mat-label>Vincular psicólogo</mat-label>
-              <mat-select [formControl]="professionalControl">
-                @for (professional of availableProfessionals(); track professional.userId) {
-                  <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button mat-flat-button type="button" [disabled]="!professionalControl.value || updatingAssignments()" (click)="assign()">
-              Vincular
-            </button>
+      <div class="clinical-band__body">
+        <article class="latest-record" data-testid="latest-record">
+          @if (latestRecord(); as latest) {
+            <div class="latest-record__meta">
+              <strong>Último registro · {{ formatRecordDate(latest) }}</strong>
+              <span class="status-badge" [class.status-badge--inactive]="latest.status === 'Draft'">{{ clinicalStatusLabels[latest.status] }}</span>
+              @if (latest.addendaCount > 0) {
+                <span class="muted">{{ latest.addendaCount }} adendo(s)</span>
+              }
+            </div>
+            @if (latestExcerpt(); as excerpt) {
+              <p class="latest-record__text">{{ excerpt }}</p>
+            }
+            @if (latest.appointmentId) {
+              <a [routerLink]="['/atendimentos', latest.appointmentId]" class="latest-record__link">Abrir atendimento →</a>
+            }
+          } @else {
+            <p class="muted">Nenhum registro clínico ainda. Abra o atendimento pela agenda (ou pelo botão acima) para registrar.</p>
+          }
+        </article>
+
+        <div class="clinical-band__side">
+          <div class="clinical-stats">
+            <div><strong>{{ clinicalRecords().length }}</strong><span>registros</span></div>
+            <div><strong>{{ draftCount() }}</strong><span>rascunhos</span></div>
+            <div><strong>{{ audioCount() }}</strong><span>áudios</span></div>
           </div>
-        }
-      </mat-card-content>
-    </mat-card>
+          @for (record of olderRecords(); track record.id) {
+            @if (record.appointmentId) {
+              <a class="record-row" [routerLink]="['/atendimentos', record.appointmentId]">
+                <span>{{ formatRecordDate(record) }} · {{ record.authorName }}</span>
+                <span class="muted">{{ clinicalStatusLabels[record.status] }}{{ record.addendaCount > 0 ? ' · ' + record.addendaCount + ' adendo(s)' : '' }}</span>
+              </a>
+            } @else {
+              <div class="record-row">
+                <span>{{ formatRecordDate(record) }} · {{ record.authorName }}</span>
+                <span class="muted">{{ clinicalStatusLabels[record.status] }}</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </section>
+  }
 
-    <mat-card appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>Consultas</mat-card-title>
+  <mat-tab-group class="patient-tabs" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" data-testid="patient-tabs">
+    @if (p.permissions.canAccessClinical) {
+      <mat-tab label="Mapa mental">
+        <ng-template matTabContent>
+          <div class="tab-body">
+            <app-mind-map-canvas (expand)="openExpandedMap()" />
+            <p class="muted tab-note">
+              Arraste os blocos, ligue ideias e anexe imagens, áudios e trechos dos atendimentos. Mesmo sigilo do prontuário:
+              só psicólogos vinculados veem o mapa, que é salvo automaticamente e criptografado.
+            </p>
+          </div>
+        </ng-template>
+      </mat-tab>
+    }
+
+    <mat-tab [label]="'Consultas · ' + appointmentsTotal()">
+      <div class="tab-body">
         @if (appointmentsTotal() > appointments().length) {
-          <mat-card-subtitle>Exibindo as {{ appointments().length }} mais recentes de {{ appointmentsTotal() }}.</mat-card-subtitle>
+          <p class="muted">Exibindo as {{ appointments().length }} mais recentes de {{ appointmentsTotal() }}.</p>
         }
-      </mat-card-header>
-      <mat-card-content>
         @if (appointments().length === 0) {
           <p class="muted">Nenhuma consulta registrada.</p>
         } @else {
-          <ul class="appointment-list">
+          <ul class="row-list">
             @for (appointment of appointments(); track appointment.id) {
               <li>
                 <span>{{ formatAppointment(appointment) }} · {{ appointment.professionalName }}</span>
@@ -134,28 +194,25 @@
           </ul>
         }
         @if (canSchedule()) {
-          <button mat-stroked-button type="button" class="schedule-button" (click)="scheduleAppointment()" data-testid="schedule-appointment">
+          <button mat-stroked-button type="button" (click)="scheduleAppointment()" data-testid="schedule-appointment">
             <mat-icon>event</mat-icon> Agendar consulta
           </button>
         } @else if (p.status === 'Active' && p.professionals.length === 0) {
           <p class="muted">Vincule um psicólogo para poder agendar.</p>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </mat-tab>
 
     @if (canSeeFinance()) {
-      <mat-card appearance="outlined" data-testid="finance-card">
-        <mat-card-header>
-          <mat-card-title>Financeiro</mat-card-title>
+      <mat-tab label="Financeiro">
+        <div class="tab-body" data-testid="finance-card">
           @if (chargesTotal() > charges().length) {
-            <mat-card-subtitle>Exibindo as {{ charges().length }} cobranças mais recentes de {{ chargesTotal() }}.</mat-card-subtitle>
+            <p class="muted">Exibindo as {{ charges().length }} cobranças mais recentes de {{ chargesTotal() }}.</p>
           }
-        </mat-card-header>
-        <mat-card-content>
           @if (charges().length === 0) {
             <p class="muted">Nenhuma cobrança para este paciente.</p>
           } @else {
-            <ul class="appointment-list">
+            <ul class="row-list">
               @for (charge of charges(); track charge.id) {
                 <li>
                   <a [routerLink]="['/financeiro/cobrancas', charge.id]">{{ charge.dueDate | dateOnly }} · {{ charge.amount | currency }}</a>
@@ -166,44 +223,14 @@
               }
             </ul>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </mat-tab>
     }
 
-    @if (p.permissions.canAccessClinical) {
-      <mat-card appearance="outlined" class="clinical-card" data-testid="clinical-card">
-        <mat-card-header>
-          <mat-card-title>Prontuário</mat-card-title>
-          <mat-card-subtitle>Visível apenas a psicólogos vinculados. Rascunhos, apenas ao autor.</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          @if (clinicalRecords().length === 0) {
-            <p class="muted">Nenhum registro clínico. Abra o atendimento a partir da agenda para registrar.</p>
-          } @else {
-            <ul class="appointment-list">
-              @for (record of clinicalRecords(); track record.id) {
-                <li>
-                  @if (record.appointmentId) {
-                    <a [routerLink]="['/atendimentos', record.appointmentId]">{{ formatRecordDate(record) }} · {{ record.authorName }}</a>
-                  } @else {
-                    <span>{{ formatRecordDate(record) }} · {{ record.authorName }}</span>
-                  }
-                  <span class="status-badge" [class.status-badge--inactive]="record.status === 'Draft'">
-                    {{ clinicalStatusLabels[record.status] }}{{ record.addendaCount > 0 ? ' · ' + record.addendaCount + ' adendo(s)' : '' }}
-                  </span>
-                </li>
-              }
-            </ul>
-          }
-        </mat-card-content>
-      </mat-card>
-    }
-
-    <mat-card appearance="outlined">
-      <mat-card-header><mat-card-title>Observações administrativas</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <p class="notes">{{ p.administrativeNotes ?? 'Sem observações.' }}</p>
-      </mat-card-content>
-    </mat-card>
-  </div>
+    <mat-tab label="Observações">
+      <div class="tab-body">
+        <p class="notes">{{ p.administrativeNotes ?? 'Sem observações administrativas.' }}</p>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
 }

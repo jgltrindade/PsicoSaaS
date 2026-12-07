@@ -54,6 +54,10 @@ public sealed class AppDbContext : IdentityUserContext<ApplicationUser, Guid>
 
     public DbSet<AudioRecording> AudioRecordings => Set<AudioRecording>();
 
+    public DbSet<PatientMindMap> PatientMindMaps => Set<PatientMindMap>();
+
+    public DbSet<MindMapImage> MindMapImages => Set<MindMapImage>();
+
     public DbSet<Charge> Charges => Set<Charge>();
 
     public DbSet<Payment> Payments => Set<Payment>();

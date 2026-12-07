@@ -47,6 +47,7 @@ public sealed class ArchitectureTests
         typeof(PsicoSaaS.Application.Finance.IFinanceService),
         typeof(PsicoSaaS.Application.WhatsApp.IWhatsAppService),
         typeof(PsicoSaaS.Application.WhatsApp.IOrganizationSettingsService),
+        typeof(PsicoSaaS.Application.MindMaps.IMindMapService),
     };
 
     [Theory]

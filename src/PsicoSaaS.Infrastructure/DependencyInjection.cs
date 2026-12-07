@@ -11,7 +11,9 @@ using PsicoSaaS.Application.Appointments;
 using PsicoSaaS.Application.Auditing;
 using PsicoSaaS.Application.Clinical;
 using PsicoSaaS.Application.Dashboard;
+using PsicoSaaS.Application.MindMaps;
 using PsicoSaaS.Infrastructure.Dashboard;
+using PsicoSaaS.Infrastructure.MindMaps;
 using PsicoSaaS.Infrastructure.Appointments;
 using PsicoSaaS.Application.Finance;
 using PsicoSaaS.Infrastructure.Clinical;
@@ -133,6 +135,12 @@ public static class DependencyInjection
         services.AddSingleton<IAudioStorage, LocalEncryptedAudioStorage>();
         services.AddSingleton<ITranscriptionService, DisabledTranscriptionService>();
         services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
+        // Mapa mental (ADR-029): casos de uso em Application; aqui as implementações EF das portas.
+        services.AddScoped<EfMindMapStore>();
+        services.AddScoped<IMindMapRepository>(sp => sp.GetRequiredService<EfMindMapStore>());
+        services.AddScoped<IMindMapQueries>(sp => sp.GetRequiredService<EfMindMapStore>());
+        services.AddScoped<IPatientClinicalAccess>(sp => sp.GetRequiredService<EfMindMapStore>());
+        services.AddScoped<IMindMapService, MindMapUseCases>();
         // Fase 2 da ADR-027: casos de uso em Application; aqui as implementações EF das portas.
         services.AddScoped<EfFinanceStore>();
         services.AddScoped<IChargeRepository>(sp => sp.GetRequiredService<EfFinanceStore>());

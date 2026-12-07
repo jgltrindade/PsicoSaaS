@@ -53,4 +53,6 @@ public static class UniqueConstraints
 
     /// <summary>Nome de unidade único na organização.</summary>
     public const string UnitNamePerOrganization = "IX_OrganizationUnits_OrganizationId_Name";
+
+    public const string MindMapPerPatient = "UX_PatientMindMaps_OrganizationId_PatientId";
 }

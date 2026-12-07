@@ -1,0 +1,206 @@
+<div class="mm" [class.mm--expanded]="layout() === 'expanded'">
+  <div class="mm__bar">
+    <div class="mm__tools" role="toolbar" aria-label="Ferramentas do mapa">
+      <button mat-stroked-button type="button" (click)="addNote()" [disabled]="store.isFull()" data-testid="mm-add-note">
+        <mat-icon>sticky_note_2</mat-icon> <span class="mm__label">Nota</span>
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        class="mm__toggle"
+        [class.is-active]="connectMode()"
+        [attr.aria-pressed]="connectMode()"
+        (click)="toggleConnect()"
+        [disabled]="store.nodes().length < 2"
+        data-testid="mm-connect"
+      >
+        <mat-icon>share</mat-icon> <span class="mm__label">Conectar</span>
+      </button>
+      <button mat-stroked-button type="button" [matMenuTriggerFor]="audioMenu" [disabled]="audios().length === 0 || store.isFull()" data-testid="mm-add-audio">
+        <mat-icon>graphic_eq</mat-icon> <span class="mm__label">Áudio</span>
+      </button>
+      <button mat-stroked-button type="button" (click)="chooseImage(fileInput)" [disabled]="uploading() || store.isFull()" data-testid="mm-add-image">
+        <mat-icon>image</mat-icon> <span class="mm__label">{{ uploading() ? 'Enviando…' : 'Imagem' }}</span>
+      </button>
+      <input #fileInput type="file" class="mm__file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true" (change)="uploadImage($event)" />
+      <button mat-stroked-button type="button" [matMenuTriggerFor]="recordMenu" [disabled]="records().length === 0 || store.isFull()" data-testid="mm-add-excerpt">
+        <mat-icon>format_quote</mat-icon> <span class="mm__label">Trecho</span>
+      </button>
+    </div>
+
+    <div class="mm__view">
+      <span class="mm__status" role="status" data-testid="mm-status">{{ statusLabel() }}</span>
+      <button mat-icon-button type="button" aria-label="Diminuir zoom" (click)="zoomBy(1 / 1.2)"><mat-icon>remove</mat-icon></button>
+      <span class="mm__zoom" aria-live="polite">{{ zoomLabel() }}</span>
+      <button mat-icon-button type="button" aria-label="Aumentar zoom" (click)="zoomBy(1.2)"><mat-icon>add</mat-icon></button>
+      <button mat-button type="button" (click)="fit()" matTooltip="Enquadrar todos os blocos">Centralizar</button>
+      @if (layout() === 'inline') {
+        <button mat-flat-button type="button" (click)="expand.emit()" data-testid="mm-expand"><mat-icon>open_in_full</mat-icon> Ampliar</button>
+      }
+    </div>
+  </div>
+
+  <mat-menu #audioMenu="matMenu">
+    @for (audio of audios(); track audio.id) {
+      <button mat-menu-item type="button" (click)="addAudio(audio)">
+        <mat-icon>graphic_eq</mat-icon>
+        <span>{{ formatDate(audio.appointmentStartsAtUtc) }}{{ audio.durationSeconds !== null ? ' · ' + formatDuration(audio.durationSeconds) : '' }} · {{ audio.authorName }}</span>
+      </button>
+    }
+  </mat-menu>
+  <mat-menu #recordMenu="matMenu">
+    @for (record of records(); track record.id) {
+      <button mat-menu-item type="button" (click)="addExcerpt(record)">
+        <mat-icon>description</mat-icon>
+        <span>Registro de {{ formatDate(record.appointmentStartsAtUtc ?? record.createdAtUtc) }} · {{ record.authorName }}</span>
+      </button>
+    }
+  </mat-menu>
+
+  <!-- Área do mapa: avisos e painéis ficam sobrepostos, sem deslocar o mapa. -->
+  <div class="mm__stage">
+  @if (store.message(); as message) {
+    <p class="page-error mm__message" role="alert">{{ message }}</p>
+  }
+  @if (connectMode()) {
+    <p class="mm__hint" role="status">
+      {{ connectSource() ? 'Agora clique no bloco que será ligado ao selecionado.' : 'Clique no primeiro bloco e depois no segundo para conectá-los.' }}
+      Esc ou "Conectar" encerra.
+    </p>
+  }
+
+  <div
+    #viewport
+    class="mm__viewport"
+    tabindex="0"
+    aria-label="Área do mapa mental. Tab percorre os blocos; setas movem o bloco focado; Delete remove."
+    [class.is-connecting]="connectMode()"
+    [style.background-position]="gridPosition()"
+    [style.background-size]="gridSize()"
+    (pointerdown)="onViewportPointerDown($event)"
+    (wheel)="onWheel($event)"
+    (keydown)="onViewportKeydown($event)"
+    (dragover)="onDragOver($event)"
+    (drop)="onDrop($event)"
+    data-testid="mm-viewport"
+  >
+    <div class="mm__world" [style.transform]="transform()">
+      <svg class="mm__edges" aria-hidden="true">
+        @for (edge of edgePaths(); track edge.id) {
+          <path class="mm__edge" [class.is-selected]="edge.selected" [attr.d]="edge.d" />
+          <path class="mm__edge-hit" [attr.d]="edge.d" (click)="onEdgeClick($event, edge.id)" (pointerdown)="$event.stopPropagation()" />
+        }
+      </svg>
+
+      @for (node of store.nodes(); track node.id) {
+        <div
+          [class]="'mm__node mm__node--' + node.kind + (node.color ? ' mm__node--' + node.color : '')"
+          [class.is-selected]="store.selectedNodeId() === node.id"
+          [class.is-connect-source]="connectSource() === node.id"
+          [style.left.px]="node.x"
+          [style.top.px]="node.y"
+          [style.width.px]="widths[node.kind]"
+          tabindex="0"
+          role="group"
+          [attr.aria-label]="nodeAriaLabel(node)"
+          (pointerdown)="onNodePointerDown($event, node)"
+          (focus)="store.select(node.id)"
+          (keydown)="onNodeKeydown($event, node)"
+          data-testid="mm-node"
+        >
+          <span class="mm__node-kind">{{ kindLabels[node.kind] }}</span>
+          @switch (node.kind) {
+            @case ('audio') {
+              @if (node.title) {
+                <strong class="mm__node-title">{{ node.title }}</strong>
+              }
+              @if (store.audioUrl(node.audioId!); as src) {
+                <audio class="mm__audio" controls [src]="src">Seu navegador não reproduz áudio.</audio>
+              } @else {
+                <button mat-stroked-button type="button" class="mm__play" (click)="store.loadAudio(node.audioId!)">
+                  <mat-icon>play_arrow</mat-icon> Ouvir
+                </button>
+              }
+            }
+            @case ('image') {
+              @if (store.imageUrl(node.imageId!); as src) {
+                <img class="mm__image" [src]="src" [alt]="node.title ?? 'Imagem anexada ao mapa'" draggable="false" />
+              } @else {
+                <div class="mm__image mm__image--loading">Carregando imagem…</div>
+              }
+              @if (node.title) {
+                <span class="mm__node-caption">{{ node.title }}</span>
+              }
+            }
+            @case ('excerpt') {
+              @if (node.title) {
+                <span class="mm__node-caption">{{ node.title }}</span>
+              }
+              <blockquote class="mm__quote">“{{ node.text }}”</blockquote>
+            }
+            @default {
+              @if (node.title) {
+                <strong class="mm__node-title">{{ node.title }}</strong>
+              }
+              @if (node.text) {
+                <p class="mm__node-text">{{ node.text }}</p>
+              }
+            }
+          }
+        </div>
+      }
+    </div>
+
+    @if (store.status() !== 'loading' && store.nodes().length === 0) {
+      <div class="mm__empty">
+        <strong>Mapa vazio</strong>
+        <span>Comece com uma nota, ligue ideias e anexe áudios, imagens e trechos dos atendimentos.</span>
+      </div>
+    }
+  </div>
+
+  @if (store.selectedNode(); as node) {
+    <aside class="mm__panel" aria-label="Bloco selecionado" data-testid="mm-panel">
+      <header class="mm__panel-header">
+        <strong>{{ kindLabels[node.kind] }}</strong>
+        <button mat-icon-button type="button" aria-label="Fechar edição do bloco" (click)="store.select(null)"><mat-icon>close</mat-icon></button>
+      </header>
+      @if (node.kind !== 'excerpt') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ node.kind === 'audio' || node.kind === 'image' ? 'Legenda' : 'Título' }}</mat-label>
+          <input matInput [value]="node.title ?? ''" [attr.maxlength]="limits.maxTitle" (input)="setTitle(node, $any($event.target).value)" data-testid="mm-title" />
+        </mat-form-field>
+      }
+      @if (node.kind === 'note' || node.kind === 'focus' || node.kind === 'excerpt') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ node.kind === 'excerpt' ? 'Trecho' : 'Texto' }}</mat-label>
+          <textarea matInput rows="4" [value]="node.text ?? ''" [attr.maxlength]="limits.maxText" (input)="setText(node, $any($event.target).value)"></textarea>
+        </mat-form-field>
+      }
+      @if (node.kind === 'note' || node.kind === 'focus') {
+        <div class="mm__colors" role="group" aria-label="Cor do bloco">
+          @for (color of colors; track color.value) {
+            <button
+              type="button"
+              [class]="'mm__swatch mm__node--' + color.value"
+              [attr.aria-label]="color.label"
+              [attr.aria-pressed]="node.color === color.value"
+              (click)="setColor(node, color.value)"
+            ></button>
+          }
+        </div>
+        <button mat-button type="button" (click)="toggleFocus(node)">
+          <mat-icon>{{ node.kind === 'focus' ? 'star' : 'star_outline' }}</mat-icon>
+          {{ node.kind === 'focus' ? 'Deixar de ser tema central' : 'Tornar tema central' }}
+        </button>
+      }
+      <button mat-button type="button" class="mm__danger" (click)="removeSelected()" data-testid="mm-remove"><mat-icon>delete_outline</mat-icon> Remover bloco</button>
+    </aside>
+  } @else if (store.selectedEdgeId(); as edgeId) {
+    <aside class="mm__panel" aria-label="Conexão selecionada">
+      <strong>Conexão selecionada</strong>
+      <button mat-button type="button" class="mm__danger" (click)="store.removeEdge(edgeId)" data-testid="mm-remove-edge"><mat-icon>link_off</mat-icon> Remover conexão</button>
+    </aside>
+  }
+  </div>
+</div>

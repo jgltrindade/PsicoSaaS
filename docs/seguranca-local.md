@@ -117,9 +117,11 @@ Conferência: `powershell -ExecutionPolicy Bypass -File scripts/check-security-h
 
 ## 5. Criptografia de dados clínicos
 
-- Texto do prontuário, adendos e suas justificativas, e bytes de áudio são criptografados com
-  **ASP.NET Core Data Protection** antes de chegar ao MySQL ou ao disco (purposes
-  `PsicoSaaS.ClinicalText.v1` e `PsicoSaaS.AudioFile.v1`).
+- Texto do prontuário, adendos e suas justificativas, o mapa mental do paciente (JSON inteiro), as imagens
+  do mapa e os bytes de áudio são criptografados com **ASP.NET Core Data Protection** antes de chegar ao MySQL
+  ou ao disco (purposes `PsicoSaaS.ClinicalText.v1`, `PsicoSaaS.ClinicalAttachment.v1` e
+  `PsicoSaaS.AudioFile.v1`). As imagens do mapa ficam no banco (até 5 MB, PNG/JPEG/WebP conferidos pelos bytes)
+  e entram no `database.sql` do backup.
 - O key ring fica em `%LOCALAPPDATA%\PsicoSaaS\DataProtection-Keys` (pasta própria, não a pasta do ASP.NET
   compartilhada com outros apps), com as chaves cifradas por **Windows DPAPI** e vinculadas ao usuário Windows
   que executa a API (`SetApplicationName("PsicoSaaS")`).
@@ -153,7 +155,7 @@ Conferência: `powershell -ExecutionPolicy Bypass -File scripts/check-security-h
 - `scripts/restore-local-data.ps1`: confere os SHA-256, recusa sobrescrever dados sem `-Force` (e, com `-Force`,
   move os arquivos atuais para `_antes-da-restauracao-*`), importa o banco, copia chaves e áudios e roda
   `--verify-protected-data` contra o resultado.
-- `dotnet run --project src/PsicoSaaS.Api -- --verify-protected-data`: abre todos os registros, adendos e áudios
+- `dotnet run --project src/PsicoSaaS.Api -- --verify-protected-data`: abre todos os registros, adendos, mapas mentais, imagens do mapa e áudios
   com as chaves/pastas configuradas e informa apenas contagens (saída 0 = íntegro, 2 = falha).
 - **Limite da DPAPI:** o backup só é restaurável pelo mesmo usuário Windows (as chaves estão cifradas para ele).
   Para levar os dados a outra máquina/usuário seria preciso proteger o key ring com certificado

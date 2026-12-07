@@ -324,6 +324,12 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   (`whatsapp.reminder-duplicated`); lembretes não enviados pelo sistema podem ser descartados
   (`POST /api/whatsapp/messages/{id}/discard`, status `Discarded`, mantidos no histórico). Sem migration.
   `dotnet test` 275/275, frontend 136/136.
+- ✅ **Página do paciente e mapa mental (07/12/2026):** dados pessoais e contato num só card, prontuário em destaque
+  (último registro, rascunhos e áudios) e abas Mapa mental, Consultas, Financeiro e Observações. Mapa mental com
+  notas, tema central, áudios, imagens e trechos de registros, conexões, zoom, salvamento automático e modo ampliado
+  em tela cheia com o prontuário ao lado (arrastar ou "Adicionar"). Documento e imagens criptografados, acesso só
+  de psicólogo vinculado, versão para concorrência (ADR-029). Migration `AddPatientMindMaps`.
+  `dotnet test` 302/302, frontend 153/153.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

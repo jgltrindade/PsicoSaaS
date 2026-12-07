@@ -12,9 +12,14 @@ public sealed record ProtectedDataReport(
     int AddendaUnreadable,
     int AudioFiles,
     int AudioMissing,
-    int AudioUnreadable)
+    int AudioUnreadable,
+    int MindMaps = 0,
+    int MindMapsUnreadable = 0,
+    int MindMapImages = 0,
+    int MindMapImagesUnreadable = 0)
 {
-    public bool IsHealthy => RecordsUnreadable == 0 && AddendaUnreadable == 0 && AudioMissing == 0 && AudioUnreadable == 0;
+    public bool IsHealthy => RecordsUnreadable == 0 && AddendaUnreadable == 0 && AudioMissing == 0 && AudioUnreadable == 0
+        && MindMapsUnreadable == 0 && MindMapImagesUnreadable == 0;
 }
 
 /// <summary>
@@ -67,7 +72,40 @@ public sealed class ProtectedDataVerifier(AppDbContext db, IClinicalDataProtecto
             }
         }
 
-        return new ProtectedDataReport(records.Count, recordsUnreadable, addenda.Count, addendaUnreadable, audioKeys.Count, audioMissing, audioUnreadable);
+        var mindMaps = await db.PatientMindMaps
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .AsNoTracking()
+            .Select(m => m.ContentProtected)
+            .ToListAsync(cancellationToken);
+        var mindMapsUnreadable = mindMaps.Count(value => !CanOpen(value));
+
+        // Uma imagem por vez: até 5 MB cada, não carrega todas na memória.
+        var imageIds = await db.MindMapImages
+            .IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .AsNoTracking()
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken);
+        var imagesUnreadable = 0;
+        foreach (var id in imageIds)
+        {
+            var content = await db.MindMapImages
+                .IgnoreQueryFilters([AppDbContext.TenantFilter])
+                .AsNoTracking()
+                .Where(i => i.Id == id)
+                .Select(i => i.ContentProtected)
+                .SingleAsync(cancellationToken);
+            try
+            {
+                _ = protector.UnprotectAttachment(content);
+            }
+            catch (ProtectedContentUnreadableException)
+            {
+                imagesUnreadable++;
+            }
+        }
+
+        return new ProtectedDataReport(records.Count, recordsUnreadable, addenda.Count, addendaUnreadable, audioKeys.Count, audioMissing, audioUnreadable,
+            mindMaps.Count, mindMapsUnreadable, imageIds.Count, imagesUnreadable);
     }
 
     private bool CanOpen(string protectedValue)

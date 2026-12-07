@@ -163,6 +163,19 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | GET | `/audio/{id}` | Reprodução (bytes descriptografados, `no-store`) |
 | DELETE | `/audio/{id}` | Exclusão pelo autor (apaga o arquivo; metadados marcados como excluídos) |
 
+### Mapa mental (`ClinicalAccess`, ADR-029)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/patients/{patientId}/mind-map` | Mapa do paciente `{ version, nodes, edges, updatedAtUtc, updatedByName }` (versão 0 se ainda não existir) |
+| PUT | `/patients/{patientId}/mind-map` | Salva o mapa inteiro `{ version, nodes, edges }` (até 2 MB); 409 se a versão mudou, 422 com `mindmap.*` se inválido |
+| GET | `/patients/{patientId}/mind-map/material` | Registros finalizados, áudios e imagens do paciente que podem entrar no mapa |
+| POST | `/patients/{patientId}/mind-map/images` | `multipart/form-data`: `file` (PNG, JPEG ou WebP, até 5 MB; outro formato → 422 `mindmap.image-format`) |
+| GET | `/mind-map-images/{id}` | Imagem descriptografada (`no-store`, leitura auditada) |
+
+Tipos de bloco (`kind`): `focus`, `note`, `audio` (`audioId`), `image` (`imageId`), `excerpt` (`recordId` + `text`).
+Cores: `yellow`, `blue`, `green`, `pink`, `gray`.
+
 ## Financeiro (`FinanceAccess`)
 
 | Método | Rota | Descrição |

@@ -1,14 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -26,31 +25,45 @@ import { FinanceService } from '../../finance/finance.service';
 import { ageFromDateOnly } from '../../../shared/brazilian-formats';
 import { CpfPipe, DateOnlyPipe, PhonePipe } from '../../../shared/format.pipes';
 import { PATIENT_STATUS_LABELS } from '../../../shared/labels';
+import { MindMapCanvasComponent } from '../../mind-map/mind-map-canvas.component';
+import { MindMapExpandedData, MindMapExpandedDialogComponent } from '../../mind-map/mind-map-expanded.dialog';
+import { MindMapStore } from '../../mind-map/mind-map.store';
 import { PatientDetail, Professional } from '../patients.models';
 import { PatientsService } from '../patients.service';
 
+/** Tamanho do trecho do último registro exibido na faixa do prontuário. */
+const EXCERPT_LENGTH = 320;
+
+/**
+ * Página do paciente: cartão único com dados e contato, faixa do prontuário em destaque (só psicólogo
+ * vinculado) e abas para mapa mental, consultas, financeiro e observações. O mapa pode ser ampliado
+ * para a tela toda, com o prontuário ao lado.
+ */
 @Component({
   selector: 'app-patient-detail-page',
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    MatCardModule,
     MatButtonModule,
     MatIconModule,
-    MatListModule,
     MatFormFieldModule,
     MatSelectModule,
     MatProgressBarModule,
+    MatTabsModule,
+    MindMapCanvasComponent,
     PhonePipe,
     CpfPipe,
     DateOnlyPipe,
     CurrencyPipe,
   ],
+  providers: [MindMapStore],
   templateUrl: './patient-detail.page.html',
   styleUrl: './patient-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PatientDetailPage implements OnInit {
+  private readonly injector = inject(Injector);
+  private readonly mindMap = inject(MindMapStore);
   private readonly patients = inject(PatientsService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly appointmentsService = inject(AppointmentsService);
@@ -92,6 +105,32 @@ export class PatientDetailPage implements OnInit {
   });
 
   protected readonly age = computed(() => ageFromDateOnly(this.patient()?.birthDate));
+  protected readonly initials = computed(() => {
+    const parts = (this.patient()?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toLocaleUpperCase('pt-BR');
+  });
+
+  /** Faixa do prontuário: registro mais recente (com trecho), os anteriores e contagens. */
+  protected readonly latestRecord = computed(() => this.clinicalRecords()[0] ?? null);
+  protected readonly latestExcerpt = signal<string | null>(null);
+  protected readonly olderRecords = computed(() => this.clinicalRecords().slice(1, 4));
+  protected readonly draftCount = computed(() => this.clinicalRecords().filter((r) => r.status === 'Draft').length);
+  protected readonly audioCount = computed(() => this.mindMap.material()?.audios.length ?? 0);
+
+  /** Consulta mais recente do próprio psicólogo, já iniciada e ainda sem registro. */
+  protected readonly pendingAppointment = computed(() => {
+    const recorded = new Set(this.clinicalRecords().map((r) => r.appointmentId));
+    const now = Date.now();
+    return (
+      this.appointments().find(
+        (a) =>
+          a.permissions.canAccessClinical &&
+          (a.status === 'Scheduled' || a.status === 'Confirmed' || a.status === 'Completed') &&
+          Date.parse(a.startsAtUtc) <= now &&
+          !recorded.has(a.id),
+      ) ?? null
+    );
+  });
   protected readonly availableProfessionals = computed(() => {
     const assigned = new Set(this.patient()?.professionals.map((p) => p.userId));
     return this.allProfessionals().filter((p) => !assigned.has(p.userId));
@@ -112,7 +151,13 @@ export class PatientDetailPage implements OnInit {
           });
         }
         if (patient.permissions.canAccessClinical) {
-          this.clinical.listForPatient(patient.id).subscribe({ next: (records) => this.clinicalRecords.set(records) });
+          this.mindMap.load(patient.id);
+          this.clinical.listForPatient(patient.id).subscribe({
+            next: (records) => {
+              this.clinicalRecords.set(records);
+              this.loadLatestExcerpt();
+            },
+          });
         }
         if (patient.permissions.canManageAssignments) {
           this.patients.professionals().subscribe({ next: (list) => this.allProfessionals.set(list) });
@@ -146,6 +191,32 @@ export class PatientDetailPage implements OnInit {
     return formatDateKey(dateKeyOf(instant), { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
+  protected formatShortDate(instant: string): string {
+    return formatDateKey(dateKeyOf(instant), { day: '2-digit', month: '2-digit' });
+  }
+
+  /** Mapa mental em tela cheia (proposta 3), compartilhando o mesmo estado da página. */
+  protected openExpandedMap(): void {
+    const patient = this.patient();
+    if (!patient) {
+      return;
+    }
+
+    this.dialog.open<MindMapExpandedDialogComponent, MindMapExpandedData>(MindMapExpandedDialogComponent, {
+      data: { patient },
+      injector: this.injector,
+      width: '100vw',
+      height: '100vh',
+      maxWidth: '100vw',
+      maxHeight: '100vh',
+      panelClass: 'mm-fullscreen-panel',
+      ariaLabel: `Mapa mental de ${patient.fullName}`,
+    })
+      // Fechado pelo botão ou pelo Esc: salva na hora o que estiver pendente.
+      .afterClosed()
+      .subscribe(() => this.mindMap.flush());
+  }
+
   protected scheduleAppointment(): void {
     const patient = this.patient();
     if (!patient) {
@@ -164,6 +235,23 @@ export class PatientDetailPage implements OnInit {
           this.loadAppointments();
         }
       });
+  }
+
+  /** Trecho do registro mais recente (a leitura do conteúdo é auditada pela API). */
+  private loadLatestExcerpt(): void {
+    const latest = this.latestRecord();
+    if (!latest) {
+      this.latestExcerpt.set(null);
+      return;
+    }
+
+    this.clinical.get(latest.id).subscribe({
+      next: (record) => {
+        const text = record.content.replace(/\s+/g, ' ').trim();
+        this.latestExcerpt.set(text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()}…` : text);
+      },
+      error: () => this.latestExcerpt.set(null),
+    });
   }
 
   private loadAppointments(): void {

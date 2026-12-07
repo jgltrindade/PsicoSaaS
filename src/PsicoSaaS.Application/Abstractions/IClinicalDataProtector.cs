@@ -14,6 +14,11 @@ public interface IClinicalDataProtector
     byte[] ProtectBytes(byte[] value);
 
     byte[] UnprotectBytes(byte[] protectedValue);
+
+    /// <summary>Anexos clínicos que não são áudio (imagens do mapa mental), com purpose próprio.</summary>
+    byte[] ProtectAttachment(byte[] value);
+
+    byte[] UnprotectAttachment(byte[] protectedValue);
 }
 
 /// <summary>

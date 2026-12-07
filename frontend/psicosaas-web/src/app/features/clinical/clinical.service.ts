@@ -16,6 +16,11 @@ export class ClinicalService {
     return this.http.get<ClinicalRecordSummary[]>(`/api/patients/${patientId}/clinical-records`);
   }
 
+  /** Registro completo (leitura auditada pela API). */
+  get(id: string): Observable<ClinicalRecord> {
+    return this.http.get<ClinicalRecord>(`/api/clinical-records/${id}`);
+  }
+
   /** Registro da consulta ou null (204) quando ainda não existe. */
   getForAppointment(appointmentId: string): Observable<ClinicalRecord | null> {
     return this.http

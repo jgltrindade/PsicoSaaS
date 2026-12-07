@@ -14,9 +14,11 @@ public sealed partial class ClinicalDataProtector : IClinicalDataProtector
 {
     public const string ClinicalTextPurpose = "PsicoSaaS.ClinicalText.v1";
     public const string AudioFilePurpose = "PsicoSaaS.AudioFile.v1";
+    public const string AttachmentPurpose = "PsicoSaaS.ClinicalAttachment.v1";
 
     private readonly IDataProtector _textProtector;
     private readonly IDataProtector _audioProtector;
+    private readonly IDataProtector _attachmentProtector;
     private readonly ILogger<ClinicalDataProtector> _logger;
 
     public ClinicalDataProtector(IDataProtectionProvider provider, ILogger<ClinicalDataProtector> logger)
@@ -24,7 +26,28 @@ public sealed partial class ClinicalDataProtector : IClinicalDataProtector
         ArgumentNullException.ThrowIfNull(provider);
         _textProtector = provider.CreateProtector(ClinicalTextPurpose);
         _audioProtector = provider.CreateProtector(AudioFilePurpose);
+        _attachmentProtector = provider.CreateProtector(AttachmentPurpose);
         _logger = logger;
+    }
+
+    public byte[] ProtectAttachment(byte[] value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return _attachmentProtector.Protect(value);
+    }
+
+    public byte[] UnprotectAttachment(byte[] protectedValue)
+    {
+        ArgumentNullException.ThrowIfNull(protectedValue);
+        try
+        {
+            return _attachmentProtector.Unprotect(protectedValue);
+        }
+        catch (CryptographicException ex)
+        {
+            LogUnprotectFailed(_logger, AttachmentPurpose);
+            throw new ProtectedContentUnreadableException(ex);
+        }
     }
 
     public string ProtectText(string value)

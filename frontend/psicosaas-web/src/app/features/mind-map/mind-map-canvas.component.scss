@@ -1,0 +1,413 @@
+:host {
+  display: block;
+}
+
+.mm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mm__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mm__tools,
+.mm__view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mm__toggle.is-active {
+  --mat-button-outlined-container-color: var(--mat-sys-primary-container);
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-primary-container);
+  --mat-button-outlined-outline-color: var(--mat-sys-primary);
+}
+
+.mm__file {
+  display: none;
+}
+
+.mm__status {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mm__zoom {
+  min-width: 44px;
+  text-align: center;
+  font: var(--mat-sys-label-large);
+}
+
+.mm__stage {
+  position: relative;
+}
+
+// Avisos sobre o mapa (não empurram o mapa para baixo).
+.mm__message,
+.mm__hint {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 3;
+  max-width: min(560px, calc(100% - 24px));
+  margin: 0;
+  transform: translateX(-50%);
+  box-shadow: var(--mat-sys-level1);
+}
+
+.mm__hint {
+  padding: 8px 12px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  pointer-events: none;
+}
+
+.mm__viewport {
+  position: relative;
+  height: 560px;
+  overflow: hidden;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background-color: var(--mat-sys-surface-container-lowest);
+  background-image: radial-gradient(var(--mat-sys-outline-variant) 1px, transparent 1px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &.is-connecting {
+    cursor: crosshair;
+  }
+}
+
+.mm__world {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
+.mm__edges {
+  position: absolute;
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+}
+
+.mm__edge {
+  fill: none;
+  stroke: var(--mat-sys-outline);
+  stroke-width: 2;
+
+  &.is-selected {
+    stroke: var(--mat-sys-primary);
+    stroke-width: 3;
+  }
+}
+
+.mm__edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.mm__node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  box-shadow: var(--mat-sys-level1);
+  cursor: grab;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border: 2px solid var(--mat-sys-primary);
+    padding: 9px 11px;
+  }
+
+  &.is-connect-source {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+  }
+}
+
+.mm__node--focus {
+  background: var(--mat-sys-primary);
+  border-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  text-align: center;
+
+  .mm__node-kind {
+    color: inherit;
+    opacity: 0.85;
+  }
+}
+
+.mm__node--excerpt {
+  border-style: dashed;
+  border-color: var(--mat-sys-outline);
+}
+
+// Cores das notas (o tema central mantém a cor primária).
+.mm__node--note.mm__node--yellow,
+.mm__swatch.mm__node--yellow {
+  background: #fff6d6;
+  border-color: #e3cf8a;
+}
+
+.mm__node--note.mm__node--blue,
+.mm__swatch.mm__node--blue {
+  background: #e3ecff;
+  border-color: #a9bff0;
+}
+
+.mm__node--note.mm__node--green,
+.mm__swatch.mm__node--green {
+  background: #e2f3e4;
+  border-color: #a6cfac;
+}
+
+.mm__node--note.mm__node--pink,
+.mm__swatch.mm__node--pink {
+  background: #fde7ee;
+  border-color: #eeb3c5;
+}
+
+.mm__node--note.mm__node--gray,
+.mm__swatch.mm__node--gray {
+  background: #eeeff3;
+  border-color: #c4c6d0;
+}
+
+.mm__node-kind {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mm__node-title {
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+}
+
+.mm__node-text {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mm__node-caption {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mm__quote {
+  margin: 0;
+  font-style: italic;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mm__audio {
+  width: 100%;
+  height: 36px;
+}
+
+.mm__play {
+  align-self: flex-start;
+}
+
+.mm__image {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: var(--app-radius-sm);
+  background: var(--mat-sys-surface-container);
+}
+
+.mm__image--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 90px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.mm__empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+  pointer-events: none;
+}
+
+.mm__panel {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  width: 280px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+  box-shadow: var(--mat-sys-level2);
+}
+
+.mm__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mm__colors {
+  display: flex;
+  gap: 8px;
+}
+
+.mm__swatch {
+  width: 32px;
+  height: 32px;
+  border: 1px solid;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.mm__danger {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+  align-self: flex-start;
+}
+
+// Modo ampliado (proposta 3): mapa ocupa a área; ferramentas na lateral, zoom embaixo.
+.mm--expanded {
+  height: 100%;
+  gap: 0;
+
+  .mm__bar {
+    display: contents;
+  }
+
+  .mm__tools {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    z-index: 2;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--app-radius);
+    background: var(--mat-sys-surface-container-lowest);
+    box-shadow: var(--mat-sys-level1);
+  }
+
+  .mm__view {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 2;
+    padding: 4px 8px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--app-radius);
+    background: var(--mat-sys-surface-container-lowest);
+  }
+
+  .mm__stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mm__viewport {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .mm__panel {
+    top: 16px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .mm__viewport {
+    height: 460px;
+  }
+
+  // Só os ícones nas ferramentas; o texto continua disponível para leitores de tela.
+  .mm__tools .mat-mdc-button-base {
+    min-width: 48px;
+    padding-inline: 12px;
+
+    .mat-icon {
+      margin: 0;
+    }
+  }
+
+  .mm__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mm__panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

@@ -4,7 +4,7 @@ namespace PsicoSaaS.Api.Maintenance;
 
 /// <summary>
 /// <c>dotnet run --project src/PsicoSaaS.Api -- --verify-protected-data</c>: confere se todos os
-/// registros clínicos, adendos e áudios podem ser abertos com o key ring e as pastas configurados.
+/// registros clínicos, adendos, áudios, mapas mentais e suas imagens podem ser abertos com o key ring e as pastas configurados.
 /// Imprime apenas contagens. Código de saída 0 = íntegro; 2 = há conteúdo ilegível ou ausente.
 /// </summary>
 internal static class ProtectedDataCommand
@@ -23,6 +23,8 @@ internal static class ProtectedDataCommand
         await output.WriteLineAsync($"Registros clínicos: {report.Records} (ilegíveis: {report.RecordsUnreadable})");
         await output.WriteLineAsync($"Adendos:            {report.Addenda} (ilegíveis: {report.AddendaUnreadable})");
         await output.WriteLineAsync($"Áudios:             {report.AudioFiles} (ausentes: {report.AudioMissing}, ilegíveis: {report.AudioUnreadable})");
+        await output.WriteLineAsync($"Mapas mentais:      {report.MindMaps} (ilegíveis: {report.MindMapsUnreadable})");
+        await output.WriteLineAsync($"Imagens dos mapas:  {report.MindMapImages} (ilegíveis: {report.MindMapImagesUnreadable})");
         await output.WriteLineAsync(report.IsHealthy
             ? "RESULTADO: OK — todo o conteúdo protegido pode ser aberto."
             : "RESULTADO: FALHA — há conteúdo que não pode ser aberto com este key ring/pasta (veja docs/seguranca-local.md).");
