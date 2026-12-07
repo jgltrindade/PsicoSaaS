@@ -1,0 +1,479 @@
+:host {
+  --warn-text: #7a4f00;
+  --muted: var(--mat-sys-on-surface-variant);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// Superfícies com contorno (mesma linguagem da página do paciente).
+.home-day,
+.home-panel,
+.home-card,
+.home-next,
+.home-week__day {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.home-header,
+.home-day__head,
+.home-finance__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.home-header {
+  align-items: flex-end;
+}
+
+.home-header__title {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+}
+
+.home-header__subtitle {
+  margin: 4px 0 0;
+}
+
+.home-header__subtitle,
+.home-day__stats,
+.home-muted,
+.home-rail__time,
+.home-card__details,
+.home-attention__reason,
+.home-week__weekday,
+.home-week__count,
+.home-next__meta,
+.home-next__facts dt,
+.home-search label,
+.home-panel__numbers span,
+.home-finance__title,
+.home-finance__tile :is(span, small) {
+  color: var(--muted);
+}
+
+.home-header__drafts,
+.home-card__details--attention,
+.home-finance__overdue,
+.home-attention__item--draft .home-attention__reason {
+  color: var(--warn-text);
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.home-main,
+.home-aside,
+.home-day,
+.home-panel,
+.home-finance,
+.home-rail,
+.home-attention,
+.home-search,
+.home-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-main,
+.home-aside {
+  gap: 16px;
+}
+
+.home-day,
+.home-panel,
+.home-finance {
+  padding: 16px 20px;
+}
+
+.home-day__title,
+.home-panel__title,
+.home-finance__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.home-day__title {
+  font: var(--mat-sys-title-large);
+}
+
+.home-week {
+  display: flex;
+  gap: 8px;
+}
+
+.home-week__arrow.mat-mdc-button-base {
+  min-width: 44px;
+  height: auto;
+  padding: 0;
+
+  .mat-icon {
+    margin: 0;
+  }
+}
+
+.home-week__days {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.home-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+
+  &.is-selected {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary);
+
+    &,
+    span {
+      color: var(--mat-sys-on-primary);
+    }
+  }
+}
+
+.home-week__weekday,
+.home-week__count {
+  font: var(--mat-sys-label-small);
+  white-space: nowrap;
+}
+
+.home-week__number,
+.home-rail__time,
+.home-card__name,
+.home-next__band-title {
+  font: var(--mat-sys-title-medium);
+}
+
+.home-empty {
+  margin: 0;
+  padding: 24px;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  color: var(--muted);
+  text-align: center;
+}
+
+.home-rail,
+.home-attention {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-rail__item {
+  display: flex;
+  gap: 16px;
+}
+
+.home-rail__time {
+  flex: none;
+  width: 52px;
+  padding-top: 18px;
+
+  &.is-next {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.home-card,
+.home-next__patient,
+.home-next__identity,
+.home-next__band,
+.home-next__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.home-card {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 20px;
+}
+
+.home-card--attention {
+  border-color: #e3b98f;
+}
+
+.home-card--cancelled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--mat-sys-outline);
+}
+
+.home-card__struck {
+  text-decoration: line-through;
+}
+
+.home-card__body {
+  flex: 1 1 200px;
+  gap: 0;
+}
+
+.home-card__name,
+.home-next__name,
+.home-attention__item {
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+}
+
+.home-card__details,
+.home-attention__reason {
+  font: var(--mat-sys-body-small);
+}
+
+.home-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-high);
+  font: var(--mat-sys-label-large);
+}
+
+.home-avatar--attention {
+  background: #ffdcbe;
+  color: #2e1500;
+}
+
+.home-avatar--large {
+  width: 52px;
+  height: 52px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-title-medium);
+}
+
+.home-chip,
+.home-next__pill {
+  padding: 2px 8px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-high);
+  font: var(--mat-sys-label-medium);
+}
+
+.home-chip--Confirmed {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.home-chip--NoShow {
+  background: #ffdbcb;
+  color: #5b1a00;
+}
+
+.home-next {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 2px solid var(--mat-sys-primary);
+}
+
+.home-next__patient {
+  padding: 18px 20px;
+}
+
+.home-next__identity {
+  flex: 1 1 240px;
+  flex-wrap: nowrap;
+}
+
+.home-next__label {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-primary);
+  text-transform: uppercase;
+}
+
+.home-next__name {
+  font: var(--mat-sys-headline-small);
+}
+
+.home-next__meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.home-next__facts {
+  flex: 2 1 320px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+
+  dt {
+    font: var(--mat-sys-label-medium);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.home-next__band,
+.home-next__actions {
+  padding: 14px 20px;
+  border-top: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 55%, var(--mat-sys-surface));
+}
+
+.home-next__band-title,
+.home-next__pill {
+  color: var(--mat-sys-on-primary-container);
+}
+
+.home-next__pill {
+  padding: 4px 10px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.home-next__spacer {
+  flex: 1;
+}
+
+.home-search {
+  gap: 4px;
+
+  label {
+    font: var(--mat-sys-label-medium);
+  }
+
+  input {
+    padding: 10px 12px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: var(--app-radius);
+    background: var(--mat-sys-surface-container-lowest);
+    color: var(--mat-sys-on-surface);
+    font: inherit;
+  }
+}
+
+.home-panel__numbers {
+  display: flex;
+  gap: 24px;
+
+  strong {
+    display: block;
+    font: var(--mat-sys-headline-small);
+  }
+
+  span {
+    font: var(--mat-sys-label-medium);
+  }
+}
+
+.home-attention {
+  gap: 6px;
+}
+
+.home-attention__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container);
+}
+
+.home-attention__item--draft {
+  background: #fff3e0;
+}
+
+.home-finance {
+  grid-column: 1 / -1;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.home-finance__title {
+  font: var(--mat-sys-title-small);
+}
+
+.home-finance__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-finance__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+
+  span,
+  small {
+    font: var(--mat-sys-label-medium);
+  }
+
+  strong {
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+// Container queries: o menu lateral ocupa parte da janela, então vale a largura do conteúdo.
+@container (max-width: 879.98px) {
+  .home-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 639.98px) {
+  .home-week__unit {
+    display: none;
+  }
+
+  .home-rail__item {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .home-rail__time {
+    width: auto;
+    padding-top: 0;
+  }
+
+  .home-next__facts,
+  .home-finance__tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 419.98px) {
+  .home-week__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

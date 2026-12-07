@@ -1,0 +1,238 @@
+<header class="home-header">
+  <div>
+    <h1 class="home-header__title">Olá, {{ firstName() }}</h1>
+    <p class="home-header__subtitle" data-testid="dashboard-today">
+      {{ todayLabel() }}
+      @if (summary(); as s) {
+        @if (s.activePatients !== null) {
+          · {{ s.activePatients }} {{ s.activePatients === 1 ? 'paciente ativo' : 'pacientes ativos' }}
+        }
+        @if (s.pendingClinicalDrafts) {
+          · <span class="home-header__drafts" data-testid="kpi-drafts">{{ s.pendingClinicalDrafts }} {{ s.pendingClinicalDrafts === 1 ? 'registro' : 'registros' }} para finalizar</span>
+        }
+      }
+    </p>
+  </div>
+  @if (canSchedule()) {
+    <button mat-flat-button type="button" (click)="newAppointment()" data-testid="new-appointment">
+      <mat-icon>add</mat-icon> Nova consulta
+    </button>
+  }
+</header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando página inicial" />
+}
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+}
+
+<div class="home-layout">
+  <div class="home-main">
+    <section class="home-day" aria-labelledby="home-day-title">
+      <div class="home-day__head">
+        <h2 id="home-day-title" class="home-day__title">Atendimentos · {{ selectedLabel() }}</h2>
+        <span class="home-day__stats" data-testid="day-stats">
+          {{ dayStats().total }} {{ dayStats().total === 1 ? 'consulta' : 'consultas' }}
+          @if (dayStats().completed) {
+            · {{ dayStats().completed }} {{ dayStats().completed === 1 ? 'concluída' : 'concluídas' }}
+          }
+          @if (dayStats().upcoming) {
+            · {{ dayStats().upcoming }} a seguir
+          }
+          · <a routerLink="/agenda">Abrir agenda</a>
+        </span>
+      </div>
+      <div class="home-week">
+        <button mat-stroked-button type="button" class="home-week__arrow" aria-label="Semana anterior" (click)="shiftWeek(-1)" [disabled]="loadingDay()">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <div class="home-week__days" role="group" aria-label="Escolha o dia" data-testid="week-days">
+          @for (d of weekDays(); track d.date) {
+            <button
+              type="button"
+              class="home-week__day"
+              [class.is-selected]="d.selected"
+              [attr.aria-pressed]="d.selected"
+              [attr.aria-label]="d.weekday + ' ' + d.dayNumber + (d.isToday ? ', hoje' : '') + ': ' + d.count + (d.count === 1 ? ' consulta' : ' consultas')"
+              (click)="selectDay(d.date)"
+            >
+              <span class="home-week__weekday">{{ d.isToday ? 'Hoje' : d.weekday }}</span>
+              <span class="home-week__number">{{ d.dayNumber }}</span>
+              <span class="home-week__count" aria-hidden="true">{{ d.count }}<span class="home-week__unit"> {{ d.count === 1 ? 'consulta' : 'consultas' }}</span></span>
+            </button>
+          }
+        </div>
+        <button mat-stroked-button type="button" class="home-week__arrow" aria-label="Próxima semana" (click)="shiftWeek(1)" [disabled]="loadingDay()">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+      @if (loadingDay()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Carregando atendimentos do dia" />
+      }
+    </section>
+
+    @if (dayError(); as message) {
+      <p class="page-error" role="alert">{{ message }}</p>
+    }
+
+    @if (day(); as d) {
+      @if (d.appointments.length === 0) {
+        <p class="home-empty" data-testid="day-empty">Nenhuma consulta neste dia.</p>
+      } @else {
+        <ol class="home-rail" [attr.aria-label]="'Atendimentos de ' + selectedLabel()" data-testid="day-appointments">
+          @for (item of d.appointments; track item.appointment.id) {
+            @let a = item.appointment;
+            <li class="home-rail__item">
+              <span class="home-rail__time" [class.is-next]="isNext(item)">{{ time(a) }}</span>
+
+              @if (a.status === 'Cancelled') {
+                <div class="home-card home-card--cancelled">
+                  <span class="home-card__struck">{{ a.patientName }}</span>
+                  <span>· cancelada{{ a.cancellationReason ? ': ' + a.cancellationReason : '' }}</span>
+                </div>
+              } @else if (isNext(item) && next(); as n) {
+                <article class="home-next" data-testid="next-appointment">
+                  <div class="home-next__patient">
+                    <div class="home-next__identity">
+                      <span class="home-avatar home-avatar--large" aria-hidden="true">{{ initials(a.patientName) }}</span>
+                      <div>
+                        <div class="home-next__label">{{ nextLabel() }}</div>
+                        <a class="home-next__name" [routerLink]="['/pacientes', a.patientId]">{{ a.patientName }}</a>
+                        <div class="home-next__meta">
+                          <span class="home-chip home-chip--{{ a.status }}">{{ statusLabels[a.status] }}</span>
+                          @if (age(n.patientBirthDate); as years) {
+                            <span>{{ years }} anos</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <dl class="home-next__facts">
+                      <div>
+                        <dt>Modalidade</dt>
+                        <dd>{{ modalityLabels[a.modality] }}{{ a.unitName ? ' · ' + a.unitName : '' }}</dd>
+                      </div>
+                      <div>
+                        <dt>Telefone</dt>
+                        <dd><a [href]="'tel:+55' + n.patientPhone">{{ formatPhone(n.patientPhone) }}</a></dd>
+                      </div>
+                      <div>
+                        <dt>{{ showProfessional() ? 'Psicólogo(a)' : 'Paciente desde' }}</dt>
+                        <dd>
+                          {{ showProfessional() ? a.professionalName : monthYear(n.patientSinceUtc) }} · {{ n.sessionNumber }}ª sessão
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                  @if (n.clinical; as clinical) {
+                    <div class="home-next__band" data-testid="next-clinical">
+                      <strong class="home-next__band-title">Prontuário</strong>
+                      <span class="home-next__pill">
+                        @if (clinical.lastRecordAtUtc) {
+                          Último registro {{ shortDate(clinical.lastRecordAtUtc) }} · {{ clinical.lastRecordStatus === 'Draft' ? 'rascunho' : 'finalizado' }}
+                        } @else {
+                          Nenhum registro ainda
+                        }
+                      </span>
+                      <span class="home-next__pill">
+                        {{ clinical.recordCount }} {{ clinical.recordCount === 1 ? 'registro' : 'registros' }} ·
+                        {{ clinical.audioCount }} {{ clinical.audioCount === 1 ? 'áudio' : 'áudios' }}
+                      </span>
+                      <span class="home-next__spacer"></span>
+                      <a mat-button [routerLink]="['/pacientes', a.patientId]">Mapa mental</a>
+                      <a mat-flat-button [routerLink]="['/atendimentos', a.id]">Iniciar atendimento</a>
+                    </div>
+                  } @else if (seesPatients()) {
+                    <div class="home-next__actions">
+                      <a mat-stroked-button [routerLink]="['/pacientes', a.patientId]">Ver paciente</a>
+                    </div>
+                  }
+                </article>
+              } @else {
+                <div class="home-card" [class.home-card--attention]="item.recordStatus === 'Draft'">
+                  <span class="home-avatar" [class.home-avatar--attention]="item.recordStatus === 'Draft'" aria-hidden="true">{{ initials(a.patientName) }}</span>
+                  <div class="home-card__body">
+                    @if (seesPatients()) {
+                      <a class="home-card__name" [routerLink]="['/pacientes', a.patientId]">{{ a.patientName }}</a>
+                    } @else {
+                      <span class="home-card__name">{{ a.patientName }}</span>
+                    }
+                    <span class="home-card__details" [class.home-card__details--attention]="item.recordStatus === 'Draft'">{{ details(item) }}</span>
+                  </div>
+                  <span class="home-chip home-chip--{{ a.status }}">{{ statusLabels[a.status] }}</span>
+                  @if (a.permissions.canAccessClinical) {
+                    <a mat-stroked-button [routerLink]="['/atendimentos', a.id]" [attr.aria-label]="(item.recordStatus === 'Draft' ? 'Finalizar registro de ' : 'Abrir atendimento de ') + a.patientName">
+                      {{ item.recordStatus === 'Draft' ? 'Finalizar registro' : 'Abrir atendimento' }}
+                    </a>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      }
+    }
+  </div>
+
+  @if (summary(); as s) {
+    @if (s.activePatients !== null) {
+      <aside class="home-aside">
+        <section class="home-panel" aria-labelledby="home-patients-title" data-testid="dashboard-patients">
+          <h2 id="home-patients-title" class="home-panel__title">{{ isPsychologistOnly() ? 'Meus pacientes' : 'Pacientes' }}</h2>
+          <form class="home-search" role="search" (submit)="searchPatients($event, searchInput.value)">
+            <label for="home-search-input">Buscar paciente</label>
+            <input #searchInput id="home-search-input" type="search" placeholder="Nome ou telefone" />
+          </form>
+          <div class="home-panel__numbers">
+            <div><strong data-testid="kpi-patients">{{ s.activePatients }}</strong><span>ativos</span></div>
+            <div><strong data-testid="kpi-without-return">{{ s.patientsWithoutReturn ?? 0 }}</strong><span>sem retorno</span></div>
+          </div>
+          <a routerLink="/pacientes" class="home-panel__link">Ver todos os pacientes →</a>
+        </section>
+
+        <section class="home-panel" aria-labelledby="home-attention-title" data-testid="dashboard-attention">
+          <h2 id="home-attention-title" class="home-panel__title">Precisam de atenção</h2>
+          @if (s.attention?.length) {
+            <ul class="home-attention">
+              @for (item of s.attention; track item.patientId) {
+                <li>
+                  <a class="home-attention__item" [class.home-attention__item--draft]="item.reason === 'draft'" [routerLink]="attentionLink(item)">
+                    <span>{{ item.patientName }}</span>
+                    <span class="home-attention__reason">{{ attentionLabel(item) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="home-muted">Nenhum paciente pendente.</p>
+          }
+        </section>
+      </aside>
+    }
+
+    @if (s.finance; as finance) {
+      <section class="home-finance" aria-labelledby="home-finance-title" data-testid="dashboard-finance">
+        <div class="home-finance__head">
+          <h2 id="home-finance-title" class="home-finance__title">Financeiro do mês</h2>
+          <a routerLink="/financeiro">Abrir financeiro</a>
+        </div>
+        <div class="home-finance__tiles">
+          <div class="home-finance__tile">
+            <span>Recebido</span>
+            <strong>{{ finance.receivedInPeriod | currency }}</strong>
+          </div>
+          <div class="home-finance__tile">
+            <span>Em aberto</span>
+            <strong>{{ finance.openBalance | currency }}</strong>
+            <small>{{ finance.openCharges }} {{ finance.openCharges === 1 ? 'cobrança' : 'cobranças' }}</small>
+          </div>
+          <div class="home-finance__tile">
+            <span>Em atraso</span>
+            <strong [class.home-finance__overdue]="finance.overdueCharges > 0">{{ finance.overdueBalance | currency }}</strong>
+            <small>{{ finance.overdueCharges }} {{ finance.overdueCharges === 1 ? 'cobrança' : 'cobranças' }}</small>
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

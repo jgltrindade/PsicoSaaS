@@ -93,11 +93,21 @@ nunca aparece em respostas HTTP nem em logs, vale 60 minutos e é de uso único 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/dashboard/summary` | autenticado | Resumo recortado pelo papel |
+| GET | `/dashboard/day?date=&weekStart=` | autenticado | Dia escolhido na página inicial (padrão: hoje), faixa de 7 dias e próximo atendimento |
 
 Resposta: `today`, `todayAppointments` (mesma visibilidade da agenda), `upcomingAppointments` (próximos
 7 dias, agendadas/confirmadas), `activePatients` (`null` para quem não vê pacientes),
-`pendingClinicalDrafts` (só psicólogo; apenas contagem, sem conteúdo) e `finance` (resumo do mês; `null`
-sem papel financeiro).
+`pendingClinicalDrafts` (só psicólogo; apenas contagem, sem conteúdo), `finance` (resumo do mês; `null`
+sem papel financeiro), `patientsWithoutReturn` (pacientes ativos visíveis sem consulta agendada/confirmada no
+futuro; `null` para quem não vê pacientes) e `attention` (até 6 pacientes; `reason`: `draft`, só para o
+psicólogo; `no-show`, falta nos últimos 30 dias sem nova consulta; `inactive`, 30 dias sem consulta).
+
+`/dashboard/day` (datas `yyyy-MM-dd` em America/Sao_Paulo, até 366 dias de hoje, senão **422**
+`dashboard.date-range`): `date`, `weekStart`, `week` (7 dias com `activeAppointments`, sem canceladas),
+`appointments` (consultas do dia com a visibilidade da agenda, mais `recordStatus` — só nas consultas do próprio
+psicólogo —, `isFirstSession` e `patientHasUpcoming`) e `next` (primeira consulta agendada/confirmada do dia que
+ainda não terminou: nascimento, telefone, paciente desde, número da sessão e `clinical` com data e situação do último
+registro e contagens de registros e áudios, apenas para o próprio psicólogo; nunca conteúdo clínico).
 
 ## Equipe (`/team`)
 

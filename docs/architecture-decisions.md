@@ -493,6 +493,24 @@ implementação e como divergências entre a especificação e o prompt foram re
   precisaria ser criptografado separadamente, sem ganho para um mapa que é sempre carregado inteiro); imagens no
   disco como os áudios (o limite de 5 MB e o volume esperado permitem manter tudo no banco e no backup do MySQL).
 
+## ADR-030 — Página inicial centrada em atendimentos e pacientes
+
+- **Status:** aceita (07/12/2026) — proposta 6 dos mock-ups (complementa o ADR-015).
+- **Decisão:** a página inicial passa a mostrar **um dia escolhido** numa faixa de 7 dias, com os atendimentos em
+  cards de paciente e o próximo atendimento em destaque; pacientes e pendências ficam ao lado e o financeiro do mês,
+  discreto, no fim. Novo endpoint `GET /api/dashboard/day`; `/summary` ganha `patientsWithoutReturn` e `attention`
+  (campos novos, contrato compatível).
+- **Mesmas regras de visibilidade:** consultas e contagens da semana vêm de `IAppointmentService.ListAsync`; pacientes,
+  de `PatientVisibility`. Situação do registro, contagens de registros e de áudios e data do último registro só
+  aparecem quando a consulta é **do próprio psicólogo** (`CanAccessClinical`). Nenhum texto clínico sai do endpoint.
+  Pendências de rascunho só para o psicólogo; financeiro continua só para papéis financeiros.
+- **Limites:** datas a até 366 dias de hoje (senão 422 `dashboard.date-range`); a faixa tem sempre 7 dias a partir de
+  `weekStart`; até 6 pacientes em "Precisam de atenção" (rascunho, falta sem nova consulta, 30 dias sem consulta).
+- **Frontend:** a página recarrega ao trocar de organização (a rota `/` reaproveita o componente) e cancela a
+  requisição anterior a cada nova carga, para nunca exibir dados de outra organização ou de outro dia. O nome do
+  psicólogo só aparece em clínicas, para quem não é apenas psicólogo.
+- **Arquitetura:** o painel continua em Infrastructure com `AppDbContext` (fora das fases já migradas do ADR-027).
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

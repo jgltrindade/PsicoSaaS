@@ -11,7 +11,7 @@ import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/materi
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, merge } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -71,6 +71,7 @@ export class PatientListPage implements OnInit {
   private readonly patients = inject(PatientsService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly statusLabels = PATIENT_STATUS_LABELS;
   protected readonly columns = ['fullName', 'phone', 'professionals', 'status'];
@@ -97,6 +98,12 @@ export class PatientListPage implements OnInit {
   );
 
   ngOnInit(): void {
+    // A busca rápida da página inicial chega como ?busca=; aplicada antes de assinar, não dispara carga extra.
+    const initialSearch = this.route.snapshot.queryParamMap.get('busca')?.trim();
+    if (initialSearch) {
+      this.searchControl.setValue(initialSearch, { emitEvent: false });
+    }
+
     merge(this.searchControl.valueChanges.pipe(debounceTime(300), distinctUntilChanged()), this.statusControl.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {

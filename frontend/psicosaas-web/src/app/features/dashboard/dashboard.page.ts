@@ -1,238 +1,264 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
-import { formatDateKey, timeOf } from '../../core/time/sao-paulo-time';
-import { ORGANIZATION_TYPE_LABELS, formatRoles } from '../../shared/labels';
-import { APPOINTMENT_STATUS_LABELS, Appointment, MODALITY_LABELS } from '../agenda/agenda.models';
-import { DashboardService, DashboardSummary } from './dashboard.service';
+import { addDays, dateKeyOf, formatDateKey, timeOf } from '../../core/time/sao-paulo-time';
+import { ageFromDateOnly, formatPhone } from '../../shared/brazilian-formats';
+import { APPOINTMENT_STATUS_LABELS, Appointment, AppointmentStatus, MODALITY_LABELS } from '../agenda/agenda.models';
+import { AppointmentFormDialogComponent, AppointmentFormDialogData } from '../agenda/appointment-form-dialog.component';
+import {
+  DashboardAppointment,
+  DashboardAttentionItem,
+  DashboardDay,
+  DashboardService,
+  DashboardSummary,
+} from './dashboard.service';
+
+const WEEK_LENGTH = 7;
+const CLOCK_REFRESH_MS = 60_000;
 
 /**
- * Página inicial por papel: agenda do dia para todos (psicólogo vê só a própria), contagens de
- * pacientes e rascunhos clínicos (sem conteúdo) e, para papéis financeiros, o resumo do mês.
+ * Página inicial: atendimentos do dia escolhido (faixa de 7 dias), em cards de paciente com o próximo
+ * atendimento em destaque; pacientes e pendências ao lado; financeiro discreto no fim (só papéis financeiros).
+ * Dados clínicos se limitam à situação e às contagens do prontuário, e só para quem tem acesso clínico.
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, CurrencyPipe, MatCardModule, MatButtonModule, MatProgressBarModule],
-  template: `
-    <header class="page-header">
-      <div>
-        <h1 class="page-header__title">Olá, {{ firstName() }}</h1>
-        <p class="page-header__subtitle">
-          {{ session()?.activeOrganization?.name }} · {{ organizationType() }} · {{ roles() }}
-        </p>
-      </div>
-    </header>
-
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Carregando painel" />
-    }
-    @if (errorMessage(); as message) {
-      <p class="page-error" role="alert">{{ message }}</p>
-    }
-
-    @if (summary(); as s) {
-      <p class="today" data-testid="dashboard-today">{{ todayLabel() }}</p>
-
-      <section class="kpis" aria-label="Indicadores">
-        <mat-card appearance="outlined" class="kpi">
-          <span class="kpi__label">Consultas hoje</span>
-          <strong class="kpi__value" data-testid="kpi-today">{{ activeToday() }}</strong>
-          <a class="kpi__link" routerLink="/agenda">Abrir agenda</a>
-        </mat-card>
-        <mat-card appearance="outlined" class="kpi">
-          <span class="kpi__label">Próximos 7 dias</span>
-          <strong class="kpi__value" data-testid="kpi-upcoming">{{ s.upcomingAppointments }}</strong>
-          <span class="kpi__hint">consultas agendadas ou confirmadas</span>
-        </mat-card>
-        @if (s.activePatients !== null) {
-          <mat-card appearance="outlined" class="kpi">
-            <span class="kpi__label">{{ isPsychologistOnly() ? 'Meus pacientes ativos' : 'Pacientes ativos' }}</span>
-            <strong class="kpi__value" data-testid="kpi-patients">{{ s.activePatients }}</strong>
-            <a class="kpi__link" routerLink="/pacientes">Ver pacientes</a>
-          </mat-card>
-        }
-        @if (s.pendingClinicalDrafts !== null) {
-          <mat-card appearance="outlined" class="kpi" [class.kpi--attention]="s.pendingClinicalDrafts > 0">
-            <span class="kpi__label">Prontuários em rascunho</span>
-            <strong class="kpi__value" data-testid="kpi-drafts">{{ s.pendingClinicalDrafts }}</strong>
-            <span class="kpi__hint">finalize os registros dos atendimentos</span>
-          </mat-card>
-        }
-      </section>
-
-      @if (s.finance; as finance) {
-        <section class="finance" aria-labelledby="finance-title" data-testid="dashboard-finance">
-          <h2 id="finance-title" class="section-title">Financeiro do mês</h2>
-          <div class="kpis">
-            <mat-card appearance="outlined" class="kpi">
-              <span class="kpi__label">Recebido</span>
-              <strong class="kpi__value">{{ finance.receivedInPeriod | currency }}</strong>
-            </mat-card>
-            <mat-card appearance="outlined" class="kpi">
-              <span class="kpi__label">Em aberto</span>
-              <strong class="kpi__value">{{ finance.openBalance | currency }}</strong>
-              <span class="kpi__hint">{{ finance.openCharges }} cobrança(s)</span>
-            </mat-card>
-            <mat-card appearance="outlined" class="kpi" [class.kpi--attention]="finance.overdueCharges > 0">
-              <span class="kpi__label">Em atraso</span>
-              <strong class="kpi__value">{{ finance.overdueBalance | currency }}</strong>
-              <span class="kpi__hint">{{ finance.overdueCharges }} cobrança(s)</span>
-            </mat-card>
-          </div>
-          <a mat-stroked-button routerLink="/financeiro">Abrir financeiro</a>
-        </section>
-      }
-
-      <section aria-labelledby="today-title">
-        <h2 id="today-title" class="section-title">Agenda de hoje</h2>
-        @if (s.todayAppointments.length === 0) {
-          <p class="muted">Nenhuma consulta para hoje.</p>
-        } @else {
-          <ul class="appointments" data-testid="today-appointments">
-            @for (appointment of s.todayAppointments; track appointment.id) {
-              <li class="appointment" [class.appointment--cancelled]="appointment.status === 'Cancelled'">
-                <span class="appointment__time">{{ time(appointment) }}</span>
-                <div class="appointment__body">
-                  <strong>{{ appointment.patientName }}</strong>
-                  <span class="muted">
-                    {{ appointment.professionalName }} · {{ modalityLabels[appointment.modality] }}
-                    @if (appointment.unitName) {
-                      · {{ appointment.unitName }}
-                    }
-                  </span>
-                </div>
-                <span class="appointment__status">{{ statusLabels[appointment.status] }}</span>
-                @if (appointment.permissions.canAccessClinical && appointment.status !== 'Cancelled') {
-                  <a mat-button [routerLink]="['/atendimentos', appointment.id]" [attr.aria-label]="'Abrir atendimento de ' + appointment.patientName">
-                    Abrir atendimento
-                  </a>
-                }
-              </li>
-            }
-          </ul>
-        }
-      </section>
-    }
-  `,
-  styles: `
-    .today {
-      margin: 0 0 16px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .today::first-letter {
-      text-transform: uppercase;
-    }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .kpi {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 16px;
-    }
-    .kpi--attention {
-      border-color: var(--mat-sys-tertiary);
-    }
-    .kpi__label {
-      font: var(--mat-sys-label-large);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .kpi__value {
-      font: var(--mat-sys-headline-medium);
-    }
-    .kpi__hint {
-      font: var(--mat-sys-body-small);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .kpi__link {
-      font: var(--mat-sys-label-large);
-      color: var(--mat-sys-primary);
-    }
-    .finance {
-      margin-bottom: 24px;
-    }
-    .section-title {
-      margin: 8px 0 12px;
-      font: var(--mat-sys-title-large);
-    }
-    .appointments {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .appointment {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
-    }
-    .appointment--cancelled .appointment__body strong {
-      text-decoration: line-through;
-    }
-    .appointment__time {
-      min-width: 3.5rem;
-      font: var(--mat-sys-title-medium);
-    }
-    .appointment__body {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 220px;
-    }
-    .appointment__status {
-      font: var(--mat-sys-label-medium);
-      padding: 2px 10px;
-      border-radius: var(--app-radius);
-      background: var(--mat-sys-surface-container-high);
-    }
-    .muted {
-      color: var(--mat-sys-on-surface-variant);
-    }
-  `,
+  imports: [RouterLink, CurrencyPipe, MatButtonModule, MatIconModule, MatProgressBarModule],
+  templateUrl: './dashboard.page.html',
+  styleUrl: './dashboard.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dashboard = inject(DashboardService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly statusLabels = APPOINTMENT_STATUS_LABELS;
   protected readonly modalityLabels = MODALITY_LABELS;
-  protected readonly session = this.auth.session;
-  protected readonly summary = signal<DashboardSummary | null>(null);
-  protected readonly loading = signal(true);
-  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly formatPhone = formatPhone;
 
-  protected readonly firstName = computed(() => this.session()?.user.fullName.split(' ')[0] ?? '');
-  protected readonly roles = computed(() => formatRoles(this.session()?.activeOrganization.roles ?? []));
-  protected readonly organizationType = computed(() => {
-    const type = this.session()?.activeOrganization.type;
-    return type ? ORGANIZATION_TYPE_LABELS[type] : '';
-  });
+  protected readonly summary = signal<DashboardSummary | null>(null);
+  protected readonly day = signal<DashboardDay | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly loadingDay = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly dayError = signal<string | null>(null);
+  /** Relógio para "em 40 min"; atualizado a cada minuto. */
+  protected readonly now = signal(new Date());
+
+  protected readonly firstName = computed(() => this.auth.session()?.user.fullName.split(' ')[0] ?? '');
   protected readonly isPsychologistOnly = computed(
-    () => this.auth.hasAnyRole('Psychologist') && !this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist'),
+    () => this.auth.hasAnyRole('Psychologist') && !this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist', 'Financial'),
   );
+  /** Nome do profissional só ajuda numa clínica com vários psicólogos; no consultório individual é sempre o mesmo. */
+  protected readonly showProfessional = computed(
+    () => !this.isPsychologistOnly() && this.auth.session()?.activeOrganization?.type === 'Clinic',
+  );
+  protected readonly canSchedule = computed(() => this.auth.hasAnyRole('Owner', 'ClinicAdmin', 'Receptionist', 'Psychologist'));
+  protected readonly seesPatients = computed(() => this.summary()?.activePatients != null);
+
+  protected readonly todayKey = computed(() => this.summary()?.today ?? dateKeyOf(this.now()));
   protected readonly todayLabel = computed(() => {
-    const today = this.summary()?.today;
-    return today ? formatDateKey(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const label = formatDateKey(this.todayKey(), { weekday: 'long', day: 'numeric', month: 'long' });
+    return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
   });
-  /** Canceladas aparecem na lista (contexto), mas não contam como consultas do dia. */
-  protected readonly activeToday = computed(
-    () => this.summary()?.todayAppointments.filter((a) => a.status !== 'Cancelled').length ?? 0,
+
+  protected readonly selectedLabel = computed(() => {
+    const date = this.day()?.date;
+    if (!date) {
+      return '';
+    }
+    const label = formatDateKey(date, { weekday: 'long', day: 'numeric' }).replace('-feira', '');
+    return date === this.todayKey() ? `hoje, ${label}` : label;
+  });
+
+  protected readonly weekDays = computed(() =>
+    (this.day()?.week ?? []).map((d) => ({
+      date: d.date,
+      weekday: shortWeekday(d.date),
+      dayNumber: Number(d.date.slice(8, 10)),
+      count: d.activeAppointments,
+      selected: d.date === this.day()?.date,
+      isToday: d.date === this.todayKey(),
+    })),
   );
+
+  protected readonly dayStats = computed(() => {
+    const appointments = (this.day()?.appointments ?? []).map((a) => a.appointment);
+    const active = appointments.filter((a) => a.status !== 'Cancelled');
+    return {
+      total: active.length,
+      completed: active.filter((a) => a.status === 'Completed').length,
+      upcoming: active.filter((a) => a.status === 'Scheduled' || a.status === 'Confirmed').length,
+    };
+  });
+
+  protected readonly next = computed(() => this.day()?.next ?? null);
+  protected readonly nextLabel = computed(() => {
+    const day = this.day();
+    const next = day?.appointments.find((a) => a.appointment.id === day.next?.appointmentId);
+    if (!day || !next) {
+      return '';
+    }
+    if (day.date !== this.todayKey()) {
+      return 'Próxima do dia';
+    }
+    const minutes = Math.round((new Date(next.appointment.startsAtUtc).getTime() - this.now().getTime()) / 60_000);
+    if (minutes <= 0) {
+      return 'Em andamento';
+    }
+    return minutes < 60 ? `Próxima · em ${minutes} min` : `Próxima · às ${timeOf(next.appointment.startsAtUtc)}`;
+  });
+
+  /** Requisições em curso: uma nova carga cancela a anterior (troca rápida de dia ou de organização). */
+  private summaryRequest?: Subscription;
+  private dayRequest?: Subscription;
+
+  private readonly organizationId = computed(() => this.auth.session()?.activeOrganization?.id);
+
+  constructor() {
+    // Trocar de organização no menu navega para "/", e a rota reaproveita esta página: sem recarregar, ficariam
+    // na tela dados (inclusive financeiros) da organização anterior. Por isso a carga acompanha a organização ativa.
+    effect(() => {
+      this.organizationId();
+      untracked(() => this.reload());
+    });
+  }
 
   ngOnInit(): void {
-    this.dashboard.summary().subscribe({
+    const timer = setInterval(() => this.now.set(new Date()), CLOCK_REFRESH_MS);
+    this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      this.summaryRequest?.unsubscribe();
+      this.dayRequest?.unsubscribe();
+    });
+  }
+
+  protected selectDay(date: string): void {
+    if (date !== this.day()?.date) {
+      this.loadDay(date, this.day()?.weekStart);
+    }
+  }
+
+  /** Avança ou volta 7 dias; seleciona hoje se estiver na nova faixa, senão o primeiro dia. */
+  protected shiftWeek(direction: 1 | -1): void {
+    const current = this.day();
+    if (!current) {
+      return;
+    }
+    const weekStart = addDays(current.weekStart, direction * WEEK_LENGTH);
+    const today = this.todayKey();
+    const containsToday = today >= weekStart && today <= addDays(weekStart, WEEK_LENGTH - 1);
+    this.loadDay(containsToday ? today : weekStart, weekStart);
+  }
+
+  protected newAppointment(): void {
+    const data: AppointmentFormDialogData = { date: this.day()?.date ?? this.todayKey() };
+    this.dialog
+      .open<AppointmentFormDialogComponent, AppointmentFormDialogData, Appointment>(AppointmentFormDialogComponent, { data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.loadSummary();
+          this.loadDay(this.day()?.date, this.day()?.weekStart);
+        }
+      });
+  }
+
+  protected searchPatients(event: Event, term: string): void {
+    event.preventDefault();
+    const search = term.trim();
+    void this.router.navigate(['/pacientes'], search ? { queryParams: { busca: search } } : {});
+  }
+
+  protected time(appointment: Appointment): string {
+    return timeOf(appointment.startsAtUtc);
+  }
+
+  protected initials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toLocaleUpperCase('pt-BR');
+  }
+
+  protected age(birthDate: string | null): number | null {
+    return ageFromDateOnly(birthDate);
+  }
+
+  protected isNext(item: DashboardAppointment): boolean {
+    return item.appointment.id === this.day()?.next?.appointmentId;
+  }
+
+  protected isActive(status: AppointmentStatus): boolean {
+    return status === 'Scheduled' || status === 'Confirmed';
+  }
+
+  /** Linha de detalhes do card: modalidade, unidade, profissional, prontuário e retorno. */
+  protected details(item: DashboardAppointment): string {
+    const a = item.appointment;
+    const parts: string[] = [this.modalityLabels[a.modality]];
+    if (a.unitName) {
+      parts.push(a.unitName);
+    }
+    if (this.showProfessional()) {
+      parts.push(a.professionalName);
+    }
+    if (item.recordStatus) {
+      parts.push(item.recordStatus === 'Draft' ? 'registro em rascunho' : 'registro finalizado');
+    }
+    if (this.isActive(a.status) && item.isFirstSession) {
+      parts.push('1ª consulta');
+    }
+    if (a.status === 'NoShow' && !item.patientHasUpcoming) {
+      parts.push('sem próxima consulta');
+    }
+    return parts.join(' · ');
+  }
+
+  protected shortDate(utc: string | null): string {
+    return utc ? formatDateKey(dateKeyOf(utc), { day: '2-digit', month: '2-digit' }) : '';
+  }
+
+  protected monthYear(utc: string): string {
+    return formatDateKey(dateKeyOf(utc), { month: '2-digit', year: 'numeric' });
+  }
+
+  protected attentionLabel(item: DashboardAttentionItem): string {
+    switch (item.reason) {
+      case 'draft':
+        return 'registro em rascunho';
+      case 'no-show':
+        return `faltou em ${this.shortDate(item.referenceUtc)} · sem retorno`;
+      default:
+        return item.referenceUtc ? `sem consulta desde ${this.shortDate(item.referenceUtc)}` : 'sem consulta há 30 dias';
+    }
+  }
+
+  protected attentionLink(item: DashboardAttentionItem): string[] {
+    return item.reason === 'draft' && item.appointmentId ? ['/atendimentos', item.appointmentId] : ['/pacientes', item.patientId];
+  }
+
+  private reload(): void {
+    this.summary.set(null);
+    this.day.set(null);
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.loadSummary();
+    this.loadDay();
+  }
+
+  private loadSummary(): void {
+    this.summaryRequest?.unsubscribe();
+    this.summaryRequest = this.dashboard.summary().subscribe({
       next: (summary) => {
         this.summary.set(summary);
         this.loading.set(false);
@@ -244,7 +270,25 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  protected time(appointment: Appointment): string {
-    return timeOf(appointment.startsAtUtc);
+  private loadDay(date?: string, weekStart?: string): void {
+    this.loadingDay.set(true);
+    this.dayError.set(null);
+    this.dayRequest?.unsubscribe();
+    this.dayRequest = this.dashboard.day(date, weekStart).subscribe({
+      next: (day) => {
+        this.day.set(day);
+        this.loadingDay.set(false);
+      },
+      error: (error: unknown) => {
+        this.loadingDay.set(false);
+        this.dayError.set(toApiError(error).userMessage);
+      },
+    });
   }
+}
+
+/** "seg", "ter"... com inicial maiúscula. */
+function shortWeekday(date: string): string {
+  const label = formatDateKey(date, { weekday: 'short' }).replace('.', '');
+  return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
 }

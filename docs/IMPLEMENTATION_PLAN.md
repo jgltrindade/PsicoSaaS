@@ -330,6 +330,11 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   em tela cheia com o prontuário ao lado (arrastar ou "Adicionar"). Documento e imagens criptografados, acesso só
   de psicólogo vinculado, versão para concorrência (ADR-029). Migration `AddPatientMindMaps`.
   `dotnet test` 302/302, frontend 153/153.
+- ✅ **Nova página inicial (07/12/2026):** proposta 6 dos mock-ups — faixa de 7 dias com contagem de consultas,
+  atendimentos do dia em cards de paciente, próximo atendimento em destaque com resumo do prontuário (só para o
+  próprio psicólogo), busca rápida de pacientes (`/pacientes?busca=`), pacientes sem retorno, "Precisam de atenção"
+  e financeiro do mês discreto no fim. `GET /api/dashboard/day` e campos novos em `/summary` (ADR-030); a página
+  recarrega ao trocar de organização. Sem migration. `dotnet test` 305/305, frontend 158/158.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

@@ -13,4 +13,14 @@ public sealed class DashboardController(IDashboardService dashboardService) : Co
     [ProducesResponseType<DashboardSummaryDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<DashboardSummaryDto>> Summary(CancellationToken cancellationToken) =>
         Ok(await dashboardService.GetSummaryAsync(cancellationToken));
+
+    /// <summary>Consultas de um dia (padrão: hoje) e a contagem dos 7 dias a partir de <paramref name="weekStart"/>.</summary>
+    [HttpGet("day")]
+    [ProducesResponseType<DashboardDayDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<DashboardDayDto>> Day(
+        [FromQuery(Name = "date")] DateOnly? day,
+        [FromQuery] DateOnly? weekStart,
+        CancellationToken cancellationToken) =>
+        Ok(await dashboardService.GetDayAsync(day, weekStart, cancellationToken));
 }

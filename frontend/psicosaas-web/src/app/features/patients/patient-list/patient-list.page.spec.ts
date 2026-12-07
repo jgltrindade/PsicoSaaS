@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 
 import { OrganizationRole } from '../../../core/auth/auth.models';
@@ -113,5 +114,23 @@ describe('PatientListPage', () => {
   it('informa ao psicólogo que a lista contém apenas pacientes vinculados', async () => {
     const element = await render(['Psychologist']);
     expect(element.textContent).toContain('Exibindo apenas pacientes vinculados a você.');
+  });
+
+  it('aplica a busca vinda da página inicial (?busca=) já na primeira carga', async () => {
+    list.mockReturnValue(of({ items: [], page: 1, pageSize: 20, totalCount: 0 }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pacientes', component: PatientListPage }]),
+        { provide: PatientsService, useValue: { list } },
+        { provide: AuthService, useValue: { hasAnyRole: () => false } },
+      ],
+    });
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/pacientes?busca=Mariana', PatientListPage);
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'Mariana' }));
+    expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('input[type="search"], input')?.value).toBe('Mariana');
   });
 });

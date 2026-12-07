@@ -18,7 +18,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 - Áudio do atendimento gravado no navegador ou enviado como arquivo, liberado só após confirmar a autorização do paciente.
 - Página do paciente com dados e contato num só card, prontuário em destaque e **mapa mental**: notas em blocos, conexões, imagens, áudios e trechos dos registros, com modo em tela cheia e salvamento automático criptografado.
 - Acesso clínico **apenas aos pacientes vinculados**. Administração, recepção e financeiro não abrem prontuários nem áudios.
-- Painel com as consultas do dia e os prontuários ainda em rascunho.
+- Página inicial com os atendimentos do dia escolhido numa faixa de 7 dias, o próximo atendimento em destaque (contato, número da sessão e resumo do prontuário) e os pacientes que precisam de atenção.
 
 **Para a clínica (proprietário, administração e recepção)**
 - Pacientes em lista ou em cards, com busca, situação e psicólogos vinculados.
