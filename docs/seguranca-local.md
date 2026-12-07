@@ -117,7 +117,7 @@ Conferência: `powershell -ExecutionPolicy Bypass -File scripts/check-security-h
 
 ## 5. Criptografia de dados clínicos
 
-- Texto do prontuário, adendos e suas justificativas, o mapa mental do paciente (JSON inteiro), as imagens
+- Texto do prontuário, o campo "Para a próxima sessão", adendos e suas justificativas, o mapa mental do paciente (JSON inteiro), as imagens
   do mapa e os bytes de áudio são criptografados com **ASP.NET Core Data Protection** antes de chegar ao MySQL
   ou ao disco (purposes `PsicoSaaS.ClinicalText.v1`, `PsicoSaaS.ClinicalAttachment.v1` e
   `PsicoSaaS.AudioFile.v1`). As imagens do mapa ficam no banco (até 5 MB, PNG/JPEG/WebP conferidos pelos bytes)

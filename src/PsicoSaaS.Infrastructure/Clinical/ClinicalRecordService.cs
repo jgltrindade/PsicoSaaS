@@ -113,7 +113,8 @@ public sealed class ClinicalRecordService(
             request.AppointmentId,
             CurrentUserId,
             protector.ProtectText(request.Content),
-            UtcNow);
+            UtcNow,
+            ProtectOptional(request.NextSessionNotes));
 
         db.ClinicalRecords.Add(record);
         auditLogger.Record("clinical.record.created", nameof(ClinicalRecord), record.Id.ToString());
@@ -122,12 +123,12 @@ public sealed class ClinicalRecordService(
         return await ToDtoAsync(record, cancellationToken);
     }
 
-    public async Task<ClinicalRecordDto> UpdateDraftAsync(Guid id, string content, CancellationToken cancellationToken)
+    public async Task<ClinicalRecordDto> UpdateDraftAsync(Guid id, string content, string? nextSessionNotes, CancellationToken cancellationToken)
     {
         var record = await LoadRecordAsync(id, cancellationToken);
         EnsureAuthor(record);
 
-        record.UpdateDraft(protector.ProtectText(content), UtcNow);
+        record.UpdateDraft(protector.ProtectText(content), ProtectOptional(nextSessionNotes), UtcNow);
         auditLogger.Record("clinical.record.updated", nameof(ClinicalRecord), record.Id.ToString());
         await db.SaveChangesAsync(cancellationToken);
 
@@ -164,6 +165,62 @@ public sealed class ClinicalRecordService(
         await db.SaveChangesAsync(cancellationToken);
 
         return await ToDtoAsync(record, cancellationToken);
+    }
+
+    public async Task<ClinicalSessionContextDto> GetSessionContextAsync(Guid appointmentId, CancellationToken cancellationToken)
+    {
+        var appointment = await LoadAppointmentAsync(appointmentId, cancellationToken);
+        await EnsureClinicalAccessAsync(appointment.PatientId, cancellationToken);
+
+        var completedBefore = await db.Appointments.CountAsync(
+            a => a.PatientId == appointment.PatientId
+                 && a.ProfessionalUserId == appointment.ProfessionalUserId
+                 && a.Status == AppointmentStatus.Completed
+                 && a.StartsAtUtc < appointment.StartsAtUtc,
+            cancellationToken);
+
+        var nextAppointmentAt = await db.Appointments
+            .Where(a => a.PatientId == appointment.PatientId
+                        && a.ProfessionalUserId == appointment.ProfessionalUserId
+                        && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed)
+                        && a.StartsAtUtc > appointment.StartsAtUtc)
+            .OrderBy(a => a.StartsAtUtc)
+            .Select(a => (DateTime?)a.StartsAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Sessão de referência: a data da consulta do registro, ou a criação para registros avulsos.
+        var previous = await (
+                from record in db.ClinicalRecords
+                join author in db.Users on record.AuthorUserId equals author.Id
+                join other in db.Appointments on record.AppointmentId equals (Guid?)other.Id into others
+                from other in others.DefaultIfEmpty()
+                let sessionAt = other != null ? other.StartsAtUtc : record.CreatedAtUtc
+                where record.PatientId == appointment.PatientId
+                      && record.Status == ClinicalRecordStatus.Finalized
+                      && record.AppointmentId != appointmentId
+                      && sessionAt < appointment.StartsAtUtc
+                orderby sessionAt descending
+                select new { record.Id, record.AppointmentId, SessionAtUtc = sessionAt, AuthorName = author.FullName, record.NextSessionNotesProtected })
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (previous is null)
+        {
+            return new ClinicalSessionContextDto(completedBefore + 1, null, nextAppointmentAt);
+        }
+
+        string? notes = null;
+        if (previous.NextSessionNotesProtected is { } protectedNotes)
+        {
+            notes = protector.UnprotectText(protectedNotes);
+            auditLogger.Record("clinical.record.next-session-viewed", nameof(ClinicalRecord), previous.Id.ToString());
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new ClinicalSessionContextDto(
+            completedBefore + 1,
+            new ClinicalPreviousSessionDto(previous.Id, previous.AppointmentId, previous.SessionAtUtc, previous.AuthorName, notes),
+            nextAppointmentAt);
     }
 
     public async Task<IReadOnlyList<AudioRecordingDto>> ListAudioAsync(Guid appointmentId, CancellationToken cancellationToken)
@@ -328,6 +385,10 @@ public sealed class ClinicalRecordService(
         }
     }
 
+    /// <summary>Texto opcional: vazio vira <c>null</c> (nada é gravado); senão, protegido como o texto clínico.</summary>
+    private string? ProtectOptional(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : protector.ProtectText(text.Trim());
+
     private void EnsureAuthor(ClinicalRecord record)
     {
         if (record.AuthorUserId != CurrentUserId)
@@ -354,6 +415,7 @@ public sealed class ClinicalRecordService(
             names.GetValueOrDefault(record.AuthorUserId, string.Empty),
             record.Status,
             protector.UnprotectText(record.ContentProtected),
+            record.NextSessionNotesProtected is { } notes ? protector.UnprotectText(notes) : null,
             record.CreatedAtUtc,
             record.UpdatedAtUtc,
             record.FinalizedAtUtc,

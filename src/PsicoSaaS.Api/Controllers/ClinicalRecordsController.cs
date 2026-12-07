@@ -51,6 +51,13 @@ public sealed class ClinicalRecordsController(IClinicalRecordService clinicalSer
         return record is null ? NoContent() : Ok(record);
     }
 
+    /// <summary>Número da sessão e "Para lembrar" (último registro finalizado antes desta consulta).</summary>
+    [HttpGet("api/appointments/{appointmentId:guid}/clinical-context")]
+    [ProducesResponseType<ClinicalSessionContextDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ClinicalSessionContextDto>> SessionContext(Guid appointmentId, CancellationToken cancellationToken) =>
+        Ok(await clinicalService.GetSessionContextAsync(appointmentId, cancellationToken));
+
     [HttpPut("api/clinical-records/{id:guid}")]
     [ProducesResponseType<ClinicalRecordDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -58,7 +65,7 @@ public sealed class ClinicalRecordsController(IClinicalRecordService clinicalSer
     public async Task<ActionResult<ClinicalRecordDto>> UpdateDraft(Guid id, UpdateClinicalRecordRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Ok(await clinicalService.UpdateDraftAsync(id, request.Content, cancellationToken));
+        return Ok(await clinicalService.UpdateDraftAsync(id, request.Content, request.NextSessionNotes, cancellationToken));
     }
 
     /// <summary>Finaliza o registro: a partir daí, só adendos com justificativa.</summary>

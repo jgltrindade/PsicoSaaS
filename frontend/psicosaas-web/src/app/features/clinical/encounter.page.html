@@ -1,0 +1,199 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando atendimento" />
+}
+
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+  <a mat-button routerLink="/agenda"><mat-icon>arrow_back</mat-icon> Voltar para a agenda</a>
+}
+
+@if (appointment(); as a) {
+  <a mat-button routerLink="/agenda" class="back-link"><mat-icon>arrow_back</mat-icon> Agenda</a>
+
+  <header class="enc-header">
+    <div class="enc-header__identity">
+      <span class="enc-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div>
+        <h1 class="enc-header__title">{{ a.patientName }}</h1>
+        <p class="enc-header__subtitle" data-testid="encounter-summary">{{ summary() }} · {{ statusLabels[a.status] }}</p>
+      </div>
+    </div>
+    @if (clock(); as c) {
+      <div class="enc-clock" [class.enc-clock--over]="c.over" data-testid="session-clock">
+        <div class="enc-clock__text">
+          <strong>{{ c.label }}</strong>
+          <span>{{ c.detail }}</span>
+        </div>
+        @if (c.progress !== null) {
+          <mat-progress-bar mode="determinate" [value]="c.progress" aria-label="Tempo da sessão" />
+        }
+      </div>
+    }
+  </header>
+
+  @if (a.permissions.canAccessClinical) {
+    @if (showSteps()) {
+      <ol class="enc-steps" aria-label="Etapas do atendimento" data-testid="encounter-steps">
+        @for (s of steps; track s.id; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="enc-step"
+              [class.is-current]="step() === s.id"
+              [class.is-done]="isDone(s.id)"
+              [attr.aria-current]="step() === s.id ? 'step' : null"
+              (click)="goTo(s.id)"
+            >
+              <span class="enc-step__marker" aria-hidden="true">
+                @if (isDone(s.id)) {
+                  <mat-icon>check</mat-icon>
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span class="enc-step__text">
+                <strong>{{ s.label }}</strong>
+                <span>{{ s.hint }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="enc-notice" role="status">
+        {{ a.status === 'NoShow' ? 'Paciente faltou. Você pode registrar a falta no prontuário.' : 'Consulta cancelada: não é possível criar registro nem gravar áudio.' }}
+      </p>
+    }
+
+    <ng-template #remember>
+      @if (context(); as c) {
+        @if (c.previous; as p) {
+          <p class="enc-remember__from">Da sessão de {{ shortDate(p.sessionAtUtc) }} · {{ p.authorName }}</p>
+          @if (p.nextSessionNotes) {
+            <p class="enc-remember__text" data-testid="remember-notes">{{ p.nextSessionNotes }}</p>
+          } @else {
+            <p class="enc-muted">Esse registro não tem anotações "Para a próxima sessão".</p>
+          }
+          @if (p.appointmentId) {
+            <a [routerLink]="['/atendimentos', p.appointmentId]">Ler registro completo</a>
+          }
+        } @else {
+          <p class="enc-muted" data-testid="remember-empty">Nenhum registro finalizado antes desta consulta.</p>
+        }
+      } @else if (contextError()) {
+        <p class="enc-muted">Não foi possível carregar a sessão anterior.</p>
+      }
+    </ng-template>
+
+    <div class="encounter encounter--{{ step() }}" [class.encounter--recording]="recording()" data-testid="encounter-layout">
+      <div class="encounter__main">
+        @if (step() === 'prepare') {
+          <section class="enc-panel" aria-labelledby="prepare-title">
+            <h2 id="prepare-title" class="enc-panel__title">Para lembrar</h2>
+            <ng-container [ngTemplateOutlet]="remember" />
+            <dl class="enc-facts">
+              <div>
+                <dt>Sessão</dt>
+                <dd>{{ context()?.sessionNumber ? context()!.sessionNumber + 'ª com você' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Modalidade</dt>
+                <dd>{{ modalityLabels[a.modality] }}{{ a.unitName ? ' · ' + a.unitName : '' }}</dd>
+              </div>
+              <div>
+                <dt>Próxima consulta</dt>
+                <dd>{{ nextAppointmentAt() ? dateTime(nextAppointmentAt()!) : 'não agendada' }}</dd>
+              </div>
+            </dl>
+            <div class="enc-panel__actions">
+              <a mat-stroked-button [routerLink]="['/pacientes', a.patientId]">Ver paciente e mapa mental</a>
+              <button mat-flat-button type="button" (click)="goTo('session')" data-testid="start-session">
+                <mat-icon>play_arrow</mat-icon> Iniciar sessão
+              </button>
+            </div>
+          </section>
+        } @else if (step() === 'conclude') {
+          <section class="enc-panel" aria-labelledby="conclude-title" data-testid="conclude-panel">
+            <h2 id="conclude-title" class="enc-panel__title">Concluir o atendimento</h2>
+            @if (actionError(); as message) {
+              <p class="page-error" role="alert">{{ message }}</p>
+            }
+            <ul class="enc-checklist">
+              <li [class.is-done]="recordFinalized()">
+                <mat-icon aria-hidden="true">{{ recordFinalized() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                <div class="enc-checklist__text">
+                  <strong>Registro</strong>
+                  <span>{{ recordFinalized() ? 'Finalizado' : record() ? 'Rascunho ainda não finalizado' : 'Ainda não escrito' }}</span>
+                </div>
+                <button mat-stroked-button type="button" (click)="goTo('record')" data-testid="conclude-record">
+                  {{ recordFinalized() ? 'Ver registro' : record() ? 'Revisar e finalizar' : 'Escrever registro' }}
+                </button>
+              </li>
+              <li [class.is-done]="a.status === 'Completed'">
+                <mat-icon aria-hidden="true">{{ a.status === 'Completed' ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                <div class="enc-checklist__text">
+                  <strong>Consulta</strong>
+                  <span>{{ statusLabels[a.status] }}</span>
+                </div>
+                @if (canComplete()) {
+                  <button mat-stroked-button type="button" [disabled]="completing()" (click)="completeAppointment()" data-testid="complete-appointment">
+                    Marcar como concluída
+                  </button>
+                }
+              </li>
+              <li [class.is-done]="!!nextAppointmentAt()">
+                <mat-icon aria-hidden="true">{{ nextAppointmentAt() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                <div class="enc-checklist__text">
+                  <strong>Retorno</strong>
+                  <span data-testid="return-status">{{ nextAppointmentAt() ? 'Marcado para ' + dateTime(nextAppointmentAt()!) : 'Nenhuma consulta futura com este paciente' }}</span>
+                </div>
+                @if (!nextAppointmentAt()) {
+                  <button mat-stroked-button type="button" (click)="scheduleReturn()" data-testid="schedule-return">Agendar retorno</button>
+                }
+              </li>
+            </ul>
+          </section>
+        }
+      </div>
+
+      <mat-card appearance="outlined" class="encounter__editor">
+        <mat-card-content>
+          <app-clinical-record-editor
+            [record]="record()"
+            [patientId]="a.patientId"
+            [appointmentId]="a.id"
+            [canCreate]="canWrite()"
+            [mode]="step() === 'session' ? 'notes' : 'full'"
+            (changed)="onRecordChanged($event)"
+          />
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="encounter__audio">
+        <mat-card-content>
+          <app-audio-panel [appointmentId]="a.id" [canRecord]="canRecordAudio()" />
+        </mat-card-content>
+      </mat-card>
+
+      <aside class="encounter__aside" aria-label="Apoio ao atendimento">
+        @if (step() !== 'prepare') {
+          <section class="enc-panel enc-panel--remember" aria-labelledby="remember-title">
+            <h2 id="remember-title" class="enc-panel__title">Para lembrar</h2>
+            <ng-container [ngTemplateOutlet]="remember" />
+          </section>
+        }
+        <section class="enc-panel enc-panel--links" aria-label="Atalhos">
+          @if (step() === 'session') {
+            <button mat-flat-button type="button" (click)="goTo('record')" data-testid="go-record">Ir para o registro <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
+          } @else if (step() === 'record' && showSteps()) {
+            <button mat-stroked-button type="button" (click)="goTo('conclude')" data-testid="go-conclude">Concluir atendimento</button>
+          }
+          <a [routerLink]="['/pacientes', a.patientId]">Ver paciente e mapa mental</a>
+          <span class="enc-muted">{{ a.price | currency }} · {{ statusLabels[a.status] }}</span>
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <p class="page-error" role="alert">O atendimento clínico é acessível apenas ao psicólogo responsável pela consulta.</p>
+  }
+}

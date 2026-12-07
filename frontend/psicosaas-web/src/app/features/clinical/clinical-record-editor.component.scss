@@ -1,13 +1,30 @@
 .record__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-bottom: 12px;
 }
 
 .record__title {
   margin: 0;
   font: var(--mat-sys-title-large);
+}
+
+.record__save {
+  margin-left: auto;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.record__save--warn {
+  color: var(--mat-sys-error);
+}
+
+.record__hint {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .record__subtitle {

@@ -335,6 +335,11 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   próprio psicólogo), busca rápida de pacientes (`/pacientes?busca=`), pacientes sem retorno, "Precisam de atenção"
   e financeiro do mês discreto no fim. `GET /api/dashboard/day` e campos novos em `/summary` (ADR-030); a página
   recarrega ao trocar de organização. Sem migration. `dotnet test` 305/305, frontend 158/158.
+- ✅ **Atendimento em etapas (07/12/2026):** proposta 4 dos mock-ups — Preparar, Sessão, Registro e Concluir, com
+  relógio da sessão, "Para lembrar" com o que ficou da sessão anterior, salvamento automático e checklist de
+  conclusão (finalizar registro, concluir consulta, marcar retorno). Novo campo criptografado "Para a próxima
+  sessão" no registro, imutável após a finalização, e `GET /api/appointments/{id}/clinical-context` (ADR-031).
+  Migration `AddClinicalRecordNextSessionNotes`. `dotnet test` 306/306, frontend 170/170.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

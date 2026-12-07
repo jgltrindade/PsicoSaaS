@@ -36,7 +36,7 @@ public sealed class ProtectedDataVerifier(AppDbContext db, IClinicalDataProtecto
         var records = await db.ClinicalRecords
             .IgnoreQueryFilters([AppDbContext.TenantFilter])
             .AsNoTracking()
-            .Select(r => r.ContentProtected)
+            .Select(r => new { r.ContentProtected, r.NextSessionNotesProtected })
             .ToListAsync(cancellationToken);
 
         var addenda = await db.ClinicalRecordAddenda
@@ -52,7 +52,8 @@ public sealed class ProtectedDataVerifier(AppDbContext db, IClinicalDataProtecto
             .Select(a => a.StorageKey)
             .ToListAsync(cancellationToken);
 
-        var recordsUnreadable = records.Count(value => !CanOpen(value));
+        var recordsUnreadable = records.Count(r =>
+            !CanOpen(r.ContentProtected) || (r.NextSessionNotesProtected is { } notes && !CanOpen(notes)));
         var addendaUnreadable = addenda.Count(a => !CanOpen(a.ContentProtected) || !CanOpen(a.ReasonProtected));
 
         int audioMissing = 0, audioUnreadable = 0;

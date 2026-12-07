@@ -8,6 +8,7 @@ public static class ClinicalLimits
     public const int ContentMaxLength = 50_000;
     public const int AddendumMaxLength = 20_000;
     public const int ReasonMaxLength = 500;
+    public const int NextSessionNotesMaxLength = 2_000;
 }
 
 public sealed class CreateClinicalRecordRequest
@@ -18,6 +19,10 @@ public sealed class CreateClinicalRecordRequest
     [Required(ErrorMessage = "Escreva o registro do atendimento.")]
     [StringLength(ClinicalLimits.ContentMaxLength, ErrorMessage = "O registro deve ter no máximo {1} caracteres.")]
     public string Content { get; init; } = string.Empty;
+
+    /// <summary>"Para a próxima sessão" (opcional): exibido como "Para lembrar" no atendimento seguinte.</summary>
+    [StringLength(ClinicalLimits.NextSessionNotesMaxLength, ErrorMessage = "\"Para a próxima sessão\" deve ter no máximo {1} caracteres.")]
+    public string? NextSessionNotes { get; init; }
 }
 
 public sealed class UpdateClinicalRecordRequest
@@ -25,6 +30,10 @@ public sealed class UpdateClinicalRecordRequest
     [Required(ErrorMessage = "Escreva o registro do atendimento.")]
     [StringLength(ClinicalLimits.ContentMaxLength, ErrorMessage = "O registro deve ter no máximo {1} caracteres.")]
     public string Content { get; init; } = string.Empty;
+
+    /// <summary>"Para a próxima sessão" (opcional): exibido como "Para lembrar" no atendimento seguinte.</summary>
+    [StringLength(ClinicalLimits.NextSessionNotesMaxLength, ErrorMessage = "\"Para a próxima sessão\" deve ter no máximo {1} caracteres.")]
+    public string? NextSessionNotes { get; init; }
 }
 
 public sealed class CreateAddendumRequest
@@ -62,11 +71,23 @@ public sealed record ClinicalRecordDto(
     string AuthorName,
     ClinicalRecordStatus Status,
     string Content,
+    string? NextSessionNotes,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     DateTime? FinalizedAtUtc,
     IReadOnlyList<ClinicalAddendumDto> Addenda,
     ClinicalRecordPermissionsDto Permissions);
+
+/// <summary>Último registro finalizado do paciente antes desta consulta: o "Para lembrar" do atendimento.</summary>
+public sealed record ClinicalPreviousSessionDto(
+    Guid RecordId,
+    Guid? AppointmentId,
+    DateTime SessionAtUtc,
+    string AuthorName,
+    string? NextSessionNotes);
+
+/// <summary>Contexto da tela de atendimento: número da sessão, o que retomar da anterior e a próxima já marcada.</summary>
+public sealed record ClinicalSessionContextDto(int SessionNumber, ClinicalPreviousSessionDto? Previous, DateTime? NextAppointmentAtUtc);
 
 public sealed record AudioRecordingDto(
     Guid Id,
@@ -99,7 +120,13 @@ public interface IClinicalRecordService
 
     Task<ClinicalRecordDto> CreateAsync(Guid patientId, CreateClinicalRecordRequest request, CancellationToken cancellationToken);
 
-    Task<ClinicalRecordDto> UpdateDraftAsync(Guid id, string content, CancellationToken cancellationToken);
+    Task<ClinicalRecordDto> UpdateDraftAsync(Guid id, string content, string? nextSessionNotes, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Contexto do atendimento: número da sessão (consultas concluídas antes, com o mesmo psicólogo, + 1) e o
+    /// último registro finalizado do paciente antes desta consulta. Ler o "Para a próxima sessão" é auditado.
+    /// </summary>
+    Task<ClinicalSessionContextDto> GetSessionContextAsync(Guid appointmentId, CancellationToken cancellationToken);
 
     Task<ClinicalRecordDto> FinalizeAsync(Guid id, CancellationToken cancellationToken);
 

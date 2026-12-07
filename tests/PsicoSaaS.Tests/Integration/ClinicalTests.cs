@@ -155,6 +155,77 @@ public sealed class ClinicalTests(PsicoSaaSApiFactory factory)
     }
 
     [MySqlFact]
+    public async Task Next_session_notes_are_encrypted_frozen_on_finalize_and_shown_in_the_following_session()
+    {
+        const string Notes = "Retomar o diário de humor fictício e a técnica de respiração.";
+        var setup = await CreateSetupAsync();
+        var psychologist = setup.Clinic.Psychologist;
+
+        var created = await ReadAsync<ClinicalRecordDto>(await _client.SendAsync(HttpMethod.Post, $"/api/patients/{setup.PatientId}/clinical-records",
+            psychologist.AccessToken, body: new { appointmentId = setup.Appointment.Id, content = ClinicalText, nextSessionNotes = "  rascunho inicial  " }), HttpStatusCode.Created);
+        Assert.Equal("rascunho inicial", created.NextSessionNotes);
+
+        var updated = await ReadAsync<ClinicalRecordDto>(await _client.SendAsync(HttpMethod.Put, $"/api/clinical-records/{created.Id}",
+            psychologist.AccessToken, body: new { content = ClinicalText, nextSessionNotes = Notes }));
+        Assert.Equal(Notes, updated.NextSessionNotes);
+
+        var raw = await RawColumnAsync($"SELECT NextSessionNotesProtected AS Value FROM ClinicalRecords WHERE Id = '{created.Id}'");
+        Assert.DoesNotContain("diário", raw, StringComparison.OrdinalIgnoreCase);
+
+        var tooLong = await _client.SendAsync(HttpMethod.Put, $"/api/clinical-records/{created.Id}", psychologist.AccessToken,
+            body: new { content = ClinicalText, nextSessionNotes = new string('x', ClinicalLimits.NextSessionNotesMaxLength + 1) });
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+        // Consulta seguinte do mesmo paciente, uma semana depois.
+        var next = await ReadAsync<AppointmentDto>(await _client.SendAsync(HttpMethod.Post, "/api/appointments", setup.Clinic.Receptionist.AccessToken, body: new
+        {
+            patientId = setup.PatientId,
+            professionalUserId = psychologist.Session.User.Id,
+            startsAt = Session.AddDays(7),
+            durationMinutes = 50,
+            modality = "InPerson",
+            price = 200m,
+        }), HttpStatusCode.Created);
+        var contextUrl = $"/api/appointments/{next.Id}/clinical-context";
+
+        // Rascunho ainda não vale como sessão anterior.
+        var beforeFinalize = await ReadAsync<ClinicalSessionContextDto>(await _client.SendAsync(HttpMethod.Get, contextUrl, psychologist.AccessToken));
+        Assert.Null(beforeFinalize.Previous);
+        Assert.Equal(1, beforeFinalize.SessionNumber);
+
+        await ReadAsync<ClinicalRecordDto>(await _client.SendAsync(HttpMethod.Post, $"/api/clinical-records/{created.Id}/finalize", psychologist.AccessToken));
+        var frozen = await _client.SendAsync(HttpMethod.Put, $"/api/clinical-records/{created.Id}", psychologist.AccessToken,
+            body: new { content = ClinicalText, nextSessionNotes = "alterado depois" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, frozen.StatusCode);
+
+        var context = await ReadAsync<ClinicalSessionContextDto>(await _client.SendAsync(HttpMethod.Get, contextUrl, psychologist.AccessToken));
+        Assert.NotNull(context.Previous);
+        Assert.Equal(created.Id, context.Previous.RecordId);
+        Assert.Equal(setup.Appointment.Id, context.Previous.AppointmentId);
+        Assert.Equal(Notes, context.Previous.NextSessionNotes);
+        Assert.Equal(Session.UtcDateTime, context.Previous.SessionAtUtc);
+
+        // A própria consulta do registro não enxerga a si mesma como "anterior".
+        var sameSession = await ReadAsync<ClinicalSessionContextDto>(await _client.SendAsync(HttpMethod.Get,
+            $"/api/appointments/{setup.Appointment.Id}/clinical-context", psychologist.AccessToken));
+        Assert.Null(sameSession.Previous);
+        Assert.Equal(next.StartsAtUtc, sameSession.NextAppointmentAtUtc);
+
+        // Outro psicólogo vinculado lê o finalizado; papéis administrativos não.
+        var coAssigned = await ReadAsync<ClinicalSessionContextDto>(await _client.SendAsync(HttpMethod.Get, contextUrl, setup.Clinic.OtherPsychologist.AccessToken));
+        Assert.Equal(Notes, coAssigned.Previous?.NextSessionNotes);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.SendAsync(HttpMethod.Get, contextUrl, setup.Clinic.Receptionist.AccessToken)).StatusCode);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var views = await db.AuditLogs.IgnoreQueryFilters([AppDbContext.TenantFilter])
+            .Where(a => a.EntityId == created.Id.ToString() && a.Action == "clinical.record.next-session-viewed")
+            .ToListAsync(Ct);
+        Assert.Equal(2, views.Count);
+        Assert.All(views, l => Assert.DoesNotContain("diário", l.MetadataJson ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [MySqlFact]
     public async Task Administrative_roles_are_denied_clinical_content_and_audio()
     {
         var setup = await CreateSetupAsync();

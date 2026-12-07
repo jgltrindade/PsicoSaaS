@@ -42,13 +42,18 @@ describe('ClinicalService', () => {
   });
 
   it('usa os endpoints de rascunho, finalização e adendo', () => {
-    service.create('p-1', 'a-1', 'texto').subscribe();
+    service.create('p-1', 'a-1', 'texto', 'retomar').subscribe();
     expect(httpTesting.expectOne({ method: 'POST', url: '/api/patients/p-1/clinical-records' }).request.body).toEqual({
       appointmentId: 'a-1',
       content: 'texto',
+      nextSessionNotes: 'retomar',
     });
     service.updateDraft('r-1', 'novo').subscribe();
-    httpTesting.expectOne({ method: 'PUT', url: '/api/clinical-records/r-1' }).flush({});
+    const put = httpTesting.expectOne({ method: 'PUT', url: '/api/clinical-records/r-1' });
+    expect(put.request.body).toEqual({ content: 'novo', nextSessionNotes: '' });
+    put.flush({});
+    service.sessionContext('a-1').subscribe();
+    httpTesting.expectOne({ method: 'GET', url: '/api/appointments/a-1/clinical-context' }).flush({});
     service.finalize('r-1').subscribe();
     httpTesting.expectOne({ method: 'POST', url: '/api/clinical-records/r-1/finalize' }).flush({});
     service.addAddendum('r-1', 'adendo', 'motivo').subscribe();

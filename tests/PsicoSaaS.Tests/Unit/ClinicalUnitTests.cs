@@ -19,13 +19,14 @@ public sealed class ClinicalRecordDomainTests
     public void Draft_can_be_updated_and_finalized_once()
     {
         var record = NewDraft();
-        record.UpdateDraft("protegido-v2", Now.AddMinutes(5));
+        record.UpdateDraft("protegido-v2", "notas-protegidas", Now.AddMinutes(5));
         record.Finalize(Now.AddMinutes(10));
 
         Assert.Equal(ClinicalRecordStatus.Finalized, record.Status);
         Assert.Equal("protegido-v2", record.ContentProtected);
+        Assert.Equal("notas-protegidas", record.NextSessionNotesProtected);
         Assert.Equal(Now.AddMinutes(10), record.FinalizedAtUtc);
-        Assert.Throws<BusinessRuleException>(() => record.UpdateDraft("protegido-v3", Now));
+        Assert.Throws<BusinessRuleException>(() => record.UpdateDraft("protegido-v3", null, Now));
         Assert.Throws<BusinessRuleException>(() => record.Finalize(Now));
     }
 

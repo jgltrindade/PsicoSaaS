@@ -162,11 +162,12 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/patients/{patientId}/clinical-records` | Registros (resumo, sem conteúdo) |
-| POST | `/patients/{patientId}/clinical-records` | Cria rascunho `{ appointmentId?, content }` |
+| POST | `/patients/{patientId}/clinical-records` | Cria rascunho `{ appointmentId?, content, nextSessionNotes? }` (`nextSessionNotes` até 2.000 caracteres) |
 | GET | `/clinical-records/{id}` | Conteúdo descriptografado (leitura auditada) |
 | GET | `/appointments/{appointmentId}/clinical-record` | Registro da consulta (204 se não houver) |
-| PUT | `/clinical-records/{id}` | Atualiza rascunho (só o autor) |
-| POST | `/clinical-records/{id}/finalize` | Finaliza (imutável) |
+| GET | `/appointments/{appointmentId}/clinical-context` | Contexto da sessão `{ sessionNumber, previous, nextAppointmentAtUtc }`; `previous` é o último registro **finalizado** do paciente antes desta consulta, com o "Para a próxima sessão" (leitura auditada) |
+| PUT | `/clinical-records/{id}` | Atualiza rascunho `{ content, nextSessionNotes? }` (só o autor) |
+| POST | `/clinical-records/{id}/finalize` | Finaliza (texto e "Para a próxima sessão" ficam imutáveis) |
 | POST | `/clinical-records/{id}/addenda` | Adendo com justificativa |
 | GET | `/appointments/{appointmentId}/audio` | Áudios da consulta |
 | POST | `/appointments/{appointmentId}/audio` | `multipart/form-data`: `file`, `consentConfirmed=true`, `durationSeconds` (até 25 MB) |

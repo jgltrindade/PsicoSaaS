@@ -348,6 +348,9 @@ namespace PsicoSaaS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FinalizedAtUtc")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("NextSessionNotesProtected")
+                        .HasColumnType("longtext");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("char(36)");
 

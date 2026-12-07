@@ -23,7 +23,14 @@ public class ClinicalRecord : ITenantOwned
         ContentProtected = string.Empty;
     }
 
-    public ClinicalRecord(Guid organizationId, Guid patientId, Guid? appointmentId, Guid authorUserId, string contentProtected, DateTime nowUtc)
+    public ClinicalRecord(
+        Guid organizationId,
+        Guid patientId,
+        Guid? appointmentId,
+        Guid authorUserId,
+        string contentProtected,
+        DateTime nowUtc,
+        string? nextSessionNotesProtected = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentProtected);
 
@@ -33,6 +40,7 @@ public class ClinicalRecord : ITenantOwned
         AppointmentId = appointmentId;
         AuthorUserId = authorUserId;
         ContentProtected = contentProtected;
+        NextSessionNotesProtected = nextSessionNotesProtected;
         Status = ClinicalRecordStatus.Draft;
         CreatedAtUtc = nowUtc;
         UpdatedAtUtc = nowUtc;
@@ -51,6 +59,12 @@ public class ClinicalRecord : ITenantOwned
     /// <summary>Payload do ASP.NET Core Data Protection (purpose PsicoSaaS.ClinicalText.v1).</summary>
     public string ContentProtected { get; private set; }
 
+    /// <summary>
+    /// "Para a próxima sessão": o que retomar no atendimento seguinte. Opcional, protegido com o mesmo
+    /// propósito do texto clínico e imutável depois da finalização, como o restante do registro.
+    /// </summary>
+    public string? NextSessionNotesProtected { get; private set; }
+
     public ClinicalRecordStatus Status { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
@@ -61,11 +75,12 @@ public class ClinicalRecord : ITenantOwned
 
     public IReadOnlyCollection<ClinicalRecordAddendum> Addenda => _addenda.AsReadOnly();
 
-    public void UpdateDraft(string contentProtected, DateTime nowUtc)
+    public void UpdateDraft(string contentProtected, string? nextSessionNotesProtected, DateTime nowUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentProtected);
         EnsureDraft();
         ContentProtected = contentProtected;
+        NextSessionNotesProtected = nextSessionNotesProtected;
         UpdatedAtUtc = nowUtc;
     }
 

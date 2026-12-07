@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-import { AudioRecording, ClinicalRecord, ClinicalRecordSummary } from './clinical.models';
+import { AudioRecording, ClinicalRecord, ClinicalRecordSummary, ClinicalSessionContext } from './clinical.models';
 
 /**
  * Prontuário e áudio. O conteúdo clínico só existe em memória enquanto exibido: não é
@@ -28,12 +28,17 @@ export class ClinicalService {
       .pipe(map((response) => (response.status === 204 ? null : response.body)));
   }
 
-  create(patientId: string, appointmentId: string, content: string): Observable<ClinicalRecord> {
-    return this.http.post<ClinicalRecord>(`/api/patients/${patientId}/clinical-records`, { appointmentId, content });
+  create(patientId: string, appointmentId: string, content: string, nextSessionNotes = ''): Observable<ClinicalRecord> {
+    return this.http.post<ClinicalRecord>(`/api/patients/${patientId}/clinical-records`, { appointmentId, content, nextSessionNotes });
   }
 
-  updateDraft(id: string, content: string): Observable<ClinicalRecord> {
-    return this.http.put<ClinicalRecord>(`/api/clinical-records/${id}`, { content });
+  updateDraft(id: string, content: string, nextSessionNotes = ''): Observable<ClinicalRecord> {
+    return this.http.put<ClinicalRecord>(`/api/clinical-records/${id}`, { content, nextSessionNotes });
+  }
+
+  /** Número da sessão, "Para lembrar" da sessão anterior (leitura auditada) e a próxima consulta. */
+  sessionContext(appointmentId: string): Observable<ClinicalSessionContext> {
+    return this.http.get<ClinicalSessionContext>(`/api/appointments/${appointmentId}/clinical-context`);
   }
 
   finalize(id: string): Observable<ClinicalRecord> {

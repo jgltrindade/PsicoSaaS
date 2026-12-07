@@ -511,6 +511,28 @@ implementação e como divergências entre a especificação e o prompt foram re
   psicólogo só aparece em clínicas, para quem não é apenas psicólogo.
 - **Arquitetura:** o painel continua em Infrastructure com `AppDbContext` (fora das fases já migradas do ADR-027).
 
+## ADR-031 — Atendimento em etapas e campo "Para a próxima sessão"
+
+- **Status:** aceita (07/12/2026) — proposta 4 dos mock-ups da página de atendimento.
+- **Decisão:** a página de atendimento é dividida em quatro etapas — **Preparar** (o que retomar), **Sessão** (áudio e
+  anotações rápidas), **Registro** (evolução clínica) e **Concluir** (finalizar registro, concluir consulta e marcar
+  retorno). A etapa inicial depende da consulta e do registro: finalizado → Concluir; consulta encerrada → Registro;
+  durante o horário → Sessão; antes do início → Preparar (ou Sessão, se já houver rascunho).
+- **Campo próprio:** `ClinicalRecord.NextSessionNotesProtected` (opcional, até 2.000 caracteres) guarda o que retomar
+  na próxima sessão. É criptografado como o texto do registro (`PsicoSaaS.ClinicalText.v1`), segue as mesmas regras de
+  rascunho (só o autor edita) e fica **imutável após a finalização**; correções vão para adendos. Migration
+  `AddClinicalRecordNextSessionNotes`.
+- **"Para lembrar":** `GET /api/appointments/{id}/clinical-context` devolve o número da sessão (consultas concluídas
+  com o mesmo profissional + 1), a próxima consulta marcada e o último registro **finalizado** do paciente antes
+  desta consulta. Rascunhos nunca aparecem. Mesmo acesso do prontuário (psicólogo vinculado); quando há texto, a
+  leitura é auditada como `clinical.record.next-session-viewed`, sem conteúdo.
+- **Frontend:** um único editor e um único painel de áudio ficam montados e mudam de área no grid a cada etapa, então
+  trocar de etapa não perde texto nem interrompe uma gravação. Salvamento automático 2,5 s após a última alteração
+  (e ao sair da página); o texto digitado durante um salvamento não é sobrescrito pela resposta. Finalizar salva
+  antes as alterações pendentes.
+- **Alternativas descartadas:** extrair "Para lembrar" do fim do texto do registro (frágil e misturaria o que é
+  evolução com o que é lembrete); um campo editável depois de finalizado (quebraria a imutabilidade do prontuário).
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

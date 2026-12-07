@@ -14,7 +14,8 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 **Para psicólogos**
 - Agenda por dia, semana e mês, sem sobreposição de consultas, com horários sempre no fuso de Brasília.
-- Atendimento com registro clínico: rascunho, finalização e correções por **adendo com justificativa** (o texto finalizado nunca é sobrescrito).
+- Atendimento em etapas (Preparar, Sessão, Registro, Concluir) com salvamento automático e "Para lembrar": o que a sessão anterior deixou anotado para esta.
+- Registro clínico: rascunho, finalização e correções por **adendo com justificativa** (o texto finalizado nunca é sobrescrito).
 - Áudio do atendimento gravado no navegador ou enviado como arquivo, liberado só após confirmar a autorização do paciente.
 - Página do paciente com dados e contato num só card, prontuário em destaque e **mapa mental**: notas em blocos, conexões, imagens, áudios e trechos dos registros, com modo em tela cheia e salvamento automático criptografado.
 - Acesso clínico **apenas aos pacientes vinculados**. Administração, recepção e financeiro não abrem prontuários nem áudios.

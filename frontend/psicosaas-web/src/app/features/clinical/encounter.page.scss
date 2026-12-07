@@ -1,0 +1,345 @@
+:host {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.back-link {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+
+.enc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.enc-header__identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.enc-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-title-medium);
+}
+
+.enc-header__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.enc-header__subtitle,
+.enc-muted,
+.enc-clock__text span,
+.enc-step__text span,
+.enc-checklist__text span,
+.enc-remember__from,
+.enc-facts dt {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.enc-header__subtitle {
+  margin: 2px 0 0;
+}
+
+.enc-clock {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.enc-clock__text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.enc-clock--over strong {
+  color: #8a5000;
+}
+
+.enc-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enc-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+
+  &.is-current {
+    border: 2px solid var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+
+    &,
+    .enc-step__text span {
+      color: var(--mat-sys-on-primary-container);
+    }
+  }
+}
+
+.enc-step__marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 50%;
+  font: var(--mat-sys-label-large);
+
+  .mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.is-current .enc-step__marker,
+.is-done .enc-step__marker {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.enc-step__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font: var(--mat-sys-title-small);
+  }
+
+  span {
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.enc-notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container);
+}
+
+// Um só editor e um só painel de áudio: cada etapa só os coloca em outra área da grade.
+.encounter {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.encounter__main {
+  grid-area: main;
+}
+
+.encounter__editor {
+  grid-area: editor;
+}
+
+.encounter__audio {
+  grid-area: audio;
+}
+
+.encounter__aside {
+  grid-area: aside;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.encounter--prepare,
+.encounter--conclude {
+  grid-template-areas: 'main aside' 'audio aside';
+
+  .encounter__editor {
+    display: none;
+  }
+}
+
+.encounter--prepare:not(.encounter--recording),
+.encounter--conclude:not(.encounter--recording) {
+  .encounter__audio {
+    display: none;
+  }
+}
+
+.encounter--session {
+  grid-template-areas: 'audio aside' 'editor aside';
+}
+
+.encounter--record {
+  grid-template-areas: 'editor audio' 'editor aside';
+}
+
+.encounter--session,
+.encounter--record {
+  .encounter__main {
+    display: none;
+  }
+}
+
+.enc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.enc-panel--remember {
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 55%, var(--mat-sys-surface));
+}
+
+.enc-panel--links {
+  align-items: flex-start;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.enc-panel__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.enc-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.enc-remember__from,
+.enc-muted {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}
+
+.enc-remember__text {
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.enc-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+
+  dt {
+    font: var(--mat-sys-label-medium);
+  }
+
+  dd {
+    margin: 2px 0 0;
+  }
+}
+
+.enc-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 14px;
+    border-radius: var(--app-radius);
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  .mat-icon {
+    color: var(--mat-sys-outline);
+  }
+
+  .is-done .mat-icon {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.enc-checklist__text {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+}
+
+@container (max-width: 879.98px) {
+  .encounter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .encounter--prepare,
+  .encounter--conclude {
+    grid-template-areas: 'main' 'audio' 'aside';
+  }
+
+  .encounter--session {
+    grid-template-areas: 'audio' 'editor' 'aside';
+  }
+
+  .encounter--record {
+    grid-template-areas: 'editor' 'audio' 'aside';
+  }
+
+  .enc-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 599.98px) {
+  .enc-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .enc-step__text span {
+    display: none;
+  }
+}

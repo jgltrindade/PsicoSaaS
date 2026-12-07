@@ -42,6 +42,8 @@ export class AudioPanelComponent implements OnInit {
   protected readonly consent = signal(false);
   protected readonly recordings = signal<AudioRecording[]>([]);
   protected readonly isRecording = signal(false);
+  /** Gravando agora: a tela de atendimento mantém o painel à vista enquanto isso. */
+  readonly recording = this.isRecording.asReadonly();
   protected readonly elapsedSeconds = signal(0);
   protected readonly uploading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
