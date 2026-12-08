@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -30,6 +42,8 @@ const MAX_RECORDING_SECONDS = 60 * 60;
 export class AudioPanelComponent implements OnInit {
   private readonly clinical = inject(ClinicalService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly appointmentId = input.required<string>();
   /** Gravar/enviar: apenas o psicólogo da consulta, com consulta não cancelada. */
@@ -49,6 +63,9 @@ export class AudioPanelComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly playingId = signal<string | null>(null);
   protected readonly playbackUrl = signal<string | null>(null);
+  /** Gravação cuja exclusão aguarda confirmação na própria tela (sem janela nativa do navegador). */
+  protected readonly confirmingId = signal<string | null>(null);
+  protected readonly deletingId = signal<string | null>(null);
   protected readonly elapsedLabel = computed(() => {
     const seconds = this.elapsedSeconds();
     return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -156,20 +173,39 @@ export class AudioPanelComponent implements OnInit {
     });
   }
 
+  protected askRemove(recording: AudioRecording): void {
+    this.confirmingId.set(recording.id);
+    this.focusAfterRender(`[data-recording-id="${recording.id}"] [data-testid="audio-cancel-delete"]`);
+  }
+
+  protected cancelRemove(): void {
+    const id = this.confirmingId();
+    this.confirmingId.set(null);
+    this.focusAfterRender(`[data-recording-id="${id}"] [data-testid="audio-delete"]`);
+  }
+
   protected remove(recording: AudioRecording): void {
-    if (!confirm('Excluir esta gravação? O arquivo criptografado será removido e não poderá ser recuperado.')) {
-      return;
-    }
+    this.deletingId.set(recording.id);
+    this.errorMessage.set(null);
     this.clinical.deleteAudio(recording.id).subscribe({
       next: () => {
+        this.deletingId.set(null);
+        this.confirmingId.set(null);
         if (this.playingId() === recording.id) {
           this.releasePlayback();
         }
         this.snackBar.open('Gravação excluída.', 'Fechar', { duration: 3000 });
         this.load();
       },
-      error: (error: unknown) => this.errorMessage.set(toApiError(error).userMessage),
+      error: (error: unknown) => {
+        this.deletingId.set(null);
+        this.errorMessage.set(toApiError(error).userMessage);
+      },
     });
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   private onRecordingStopped(mimeType: string): void {

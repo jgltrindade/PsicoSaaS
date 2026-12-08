@@ -129,6 +129,35 @@
   width: 100%;
 }
 
+.audio__confirm {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.audio__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.audio__cancel {
+  --mat-button-text-label-text-color: var(--mat-sys-on-error-container);
+}
+
+.audio__danger {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+  --mat-button-filled-icon-color: var(--mat-sys-on-error);
+}
+
 .muted {
   color: var(--mat-sys-on-surface-variant);
 }

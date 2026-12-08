@@ -340,6 +340,13 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   conclusão (finalizar registro, concluir consulta, marcar retorno). Novo campo criptografado "Para a próxima
   sessão" no registro, imutável após a finalização, e `GET /api/appointments/{id}/clinical-context` (ADR-031).
   Migration `AddClinicalRecordNextSessionNotes`. `dotnet test` 306/306, frontend 170/170.
+- ✅ **Nova página da cobrança (07/12/2026):** proposta 1b dos mock-ups — saldo em destaque com barra do recebido,
+  pagamento rápido (forma em botões, valor sugerido e quanto vai restar), histórico em linha do tempo (criação,
+  pagamentos com o saldo restante, vencimento e lembretes), área de estorno com motivo e confirmação (ou de
+  cancelamento, antes do primeiro pagamento) e card com as cobranças do paciente e o total em aberto (ADR-032).
+  Descartar lembrete e excluir gravação de áudio passam a confirmar na própria tela (a janela nativa `confirm()`
+  é bloqueada em alguns navegadores embutidos), e o lembrete repetido destaca o lembrete existente; `ApiError`
+  passa a expor o `code` do Problem Details. Só frontend, sem mudança na API. `dotnet test` 306/306, frontend 184/184.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

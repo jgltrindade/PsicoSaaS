@@ -7,6 +7,8 @@ export class ApiError extends Error {
     readonly title: string,
     readonly detail: string,
     readonly fieldErrors: Readonly<Record<string, readonly string[]>> = {},
+    /** Código estável da regra de negócio (extensão "code" do Problem Details), quando houver. */
+    readonly code: string | null = null,
   ) {
     super(detail);
     this.name = 'ApiError';
@@ -23,6 +25,7 @@ interface ProblemDetailsBody {
   title?: string;
   detail?: string;
   errors?: Record<string, string[]>;
+  code?: string;
 }
 
 const GENERIC_MESSAGES: Record<number, string> = {
@@ -45,7 +48,7 @@ export function toApiError(error: unknown): ApiError {
     const fallback = GENERIC_MESSAGES[error.status] ?? DEFAULT_MESSAGE;
     // Para 429 e falhas de rede, a mensagem local é mais útil do que a do servidor.
     const detail = error.status === 0 || error.status === 429 ? fallback : (body.detail ?? fallback);
-    return new ApiError(error.status, body.title ?? 'Erro', detail, normalizeFieldErrors(body.errors));
+    return new ApiError(error.status, body.title ?? 'Erro', detail, normalizeFieldErrors(body.errors), body.code ?? null);
   }
 
   return new ApiError(-1, 'Erro', DEFAULT_MESSAGE);

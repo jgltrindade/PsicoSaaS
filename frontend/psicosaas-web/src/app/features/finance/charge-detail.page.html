@@ -2,135 +2,268 @@
   <mat-progress-bar mode="indeterminate" aria-label="Carregando cobrança" />
 }
 
+<a mat-button routerLink="/financeiro" class="back-link"><mat-icon>arrow_back</mat-icon> Financeiro</a>
+
 @if (errorMessage(); as message) {
   <p class="page-error" role="alert" data-testid="charge-detail-error">{{ message }}</p>
 }
 
 @if (charge(); as c) {
-  <header class="page-header">
+  <header class="ch-header">
     <div>
-      <a mat-button routerLink="/financeiro" class="back-link"><mat-icon>arrow_back</mat-icon> Financeiro</a>
-      <h1 class="page-header__title">Cobrança — {{ c.patientName }}</h1>
-      <span [class]="'charge-status charge-status--' + c.status.toLowerCase()" data-testid="charge-status">{{ statusLabels[c.status] }}</span>
+      <h1 class="ch-header__title">Cobrança · sessão de {{ session().date }}</h1>
+      <p class="ch-muted ch-header__subtitle">{{ c.patientName }} · {{ session().time }} · {{ c.professionalName }}</p>
+    </div>
+    <div class="ch-header__chips">
+      @for (chip of statusChips(); track chip.label) {
+        <span [class]="'charge-status charge-status--' + chip.css" [attr.data-testid]="chip.testId">{{ chip.label }}</span>
+      }
     </div>
   </header>
 
-  <div class="detail-grid">
-    <mat-card appearance="outlined">
-      <mat-card-header><mat-card-title>Resumo</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <dl class="detail-list">
-          <dt>Valor</dt>
-          <dd>{{ c.amount | currency }}</dd>
-          <dt>Pago</dt>
-          <dd>{{ c.paidAmount | currency }}</dd>
-          <dt>Saldo</dt>
-          <dd><strong data-testid="charge-balance">{{ c.balance | currency }}</strong></dd>
-          <dt>Vencimento</dt>
-          <dd>{{ c.dueDate | dateOnly }}</dd>
-          <dt>Descrição</dt>
-          <dd>{{ c.description }}</dd>
-          <dt>Consulta</dt>
-          <dd>{{ appointmentLabel() }} · {{ c.professionalName }}</dd>
-          <dt>Paciente</dt>
-          <dd><a [routerLink]="['/pacientes', c.patientId]">{{ c.patientName }}</a> · {{ c.patientPhone | phone }}</dd>
-          @if (c.statusReason) {
-            <dt>Motivo</dt>
-            <dd data-testid="charge-status-reason">{{ c.statusReason }}</dd>
-          }
-        </dl>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined">
-      <mat-card-header><mat-card-title>Pagamentos</mat-card-title></mat-card-header>
-      <mat-card-content>
-        @if (c.payments.length === 0) {
-          <p class="muted">Nenhum pagamento lançado.</p>
-        } @else {
-          <ul class="payments">
-            @for (payment of c.payments; track payment.id) {
-              <li>
-                <span>
-                  <strong>{{ payment.amount | currency }}</strong> · {{ methodLabels[payment.method] }} · {{ payment.paidOn | dateOnly }}
-                </span>
-                <small class="muted">Lançado por {{ payment.recordedByName }}{{ payment.notes ? ' — ' + payment.notes : '' }}</small>
-              </li>
+  <div class="ch-layout">
+    <div class="ch-main">
+      <section class="ch-card ch-hero" aria-label="Saldo e pagamento">
+        <div class="ch-hero__summary">
+          @if (isOpen()) {
+            <div class="ch-hero__row">
+              <div>
+                <span class="ch-hero__label">Falta receber</span>
+                <strong class="ch-hero__amount" data-testid="charge-balance">{{ c.balance | currency }}</strong>
+              </div>
+              <span class="ch-muted">de {{ c.amount | currency }} · vencimento {{ c.dueDate | dateOnly }}</span>
+            </div>
+          } @else {
+            <div class="ch-hero__row">
+              <div>
+                <span class="ch-hero__label">{{ c.status === 'Refunded' ? 'Estornado' : c.status === 'Cancelled' ? 'Valor cancelado' : 'Recebido' }}</span>
+                <strong class="ch-hero__amount">{{ (c.status === 'Refunded' ? c.paidAmount : c.status === 'Cancelled' ? c.amount : c.paidAmount) | currency }}</strong>
+              </div>
+              <span class="ch-muted">de {{ c.amount | currency }} · vencimento {{ c.dueDate | dateOnly }}</span>
+            </div>
+            @if (c.statusReason) {
+              <p class="ch-hero__reason" data-testid="charge-status-reason">Motivo: {{ c.statusReason }}</p>
             }
-          </ul>
-        }
+          }
+          @if (c.status !== 'Cancelled' && c.status !== 'Refunded') {
+            <div class="ch-progress" role="img" [attr.aria-label]="paidPercent() + '% recebido'">
+              <span class="ch-progress__bar" [style.width.%]="paidPercent()"></span>
+            </div>
+            <div class="ch-hero__legend ch-muted">
+              <span>Recebido {{ c.paidAmount | currency }} ({{ paidPercent() }}%)</span>
+              <span>{{ c.payments.length === 1 ? '1 pagamento' : c.payments.length + ' pagamentos' }}</span>
+            </div>
+          }
+        </div>
 
         @if (isOpen()) {
-          <form [formGroup]="paymentForm" (ngSubmit)="registerPayment()" novalidate class="payment-form" aria-label="Registrar pagamento">
-            <h2 class="payment-form__title">Registrar pagamento</h2>
-            <mat-form-field appearance="outline">
-              <mat-label>Valor (R$)</mat-label>
-              <input matInput type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal" data-testid="payment-amount" />
-              @if (paymentForm.controls.amount.hasError('max')) {
-                <mat-error>O valor não pode ultrapassar o saldo.</mat-error>
-              } @else if (paymentForm.controls.amount.invalid) {
-                <mat-error>Informe um valor maior que zero.</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Forma de pagamento</mat-label>
-              <mat-select formControlName="method">
-                @for (method of methods; track method[0]) {
-                  <mat-option [value]="method[0]">{{ method[1] }}</mat-option>
+          <form [formGroup]="paymentForm" (ngSubmit)="registerPayment()" novalidate class="ch-pay" aria-labelledby="pagamento-titulo">
+            <h2 id="pagamento-titulo" class="ch-title">Registrar pagamento</h2>
+            <div class="ch-pay__fields">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Valor (R$)</mat-label>
+                <input matInput type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal" data-testid="payment-amount" />
+                @if (paymentForm.controls.amount.hasError('max')) {
+                  <mat-error>O valor não pode ultrapassar o saldo.</mat-error>
+                } @else if (paymentForm.controls.amount.invalid) {
+                  <mat-error>Informe um valor maior que zero.</mat-error>
                 }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Data do pagamento</mat-label>
-              <input matInput type="date" formControlName="paidOn" [max]="today" required />
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Observações (opcional)</mat-label>
-              <input matInput formControlName="notes" maxlength="300" />
-            </mat-form-field>
-            <div class="actions">
-              <button mat-flat-button type="submit" [disabled]="busy()" data-testid="register-payment">Registrar pagamento</button>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Data do pagamento</mat-label>
+                <input matInput type="date" formControlName="paidOn" [max]="today" required />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="ch-pay__notes">
+                <mat-label>Observações (opcional)</mat-label>
+                <input matInput formControlName="notes" maxlength="300" />
+              </mat-form-field>
+            </div>
+            <mat-button-toggle-group formControlName="method" aria-label="Forma de pagamento" class="ch-pay__methods" hideSingleSelectionIndicator>
+              @for (method of methods; track method[0]) {
+                <mat-button-toggle [value]="method[0]" [attr.data-testid]="'method-' + method[0]">{{ method[1] }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            <div class="ch-actions">
+              <span class="ch-muted ch-actions__hint" data-testid="payment-hint">{{ paymentHint() }}</span>
+              <button mat-flat-button type="submit" [disabled]="busy()" data-testid="register-payment">
+                {{ typedAmount() !== null ? 'Registrar ' + formatBrl(typedAmount()!) : 'Registrar pagamento' }}
+              </button>
             </div>
           </form>
         }
-      </mat-card-content>
-    </mat-card>
-  </div>
+      </section>
 
-  <mat-card appearance="outlined" class="whatsapp-card">
-    <mat-card-content>
-      <app-whatsapp-reminder [chargeId]="c.id" [canSend]="isOpen() && c.balance > 0" />
-    </mat-card-content>
-  </mat-card>
+      <section class="ch-card ch-history" aria-labelledby="historico-titulo">
+        <div class="ch-history__head">
+          <h2 id="historico-titulo" class="ch-title">Histórico</h2>
+          <span class="ch-muted ch-small">Mais recente primeiro</span>
+        </div>
+        <ol class="ch-timeline" data-testid="charge-timeline">
+          @for (event of timeline(); track event.key; let last = $last) {
+            <li class="ch-timeline__item" [attr.data-testid]="'timeline-' + event.tone">
+              <div class="ch-timeline__date">
+                <span class="ch-timeline__day">{{ event.dateLabel }}</span>
+                <span class="ch-muted ch-small">{{ event.subLabel }}</span>
+              </div>
+              <div class="ch-timeline__rail" aria-hidden="true">
+                <span [class]="'ch-timeline__dot ch-timeline__dot--' + event.tone"></span>
+                @if (!last) {
+                  <span class="ch-timeline__line"></span>
+                }
+              </div>
+              <div class="ch-timeline__content" [class.ch-timeline__content--last]="last">
+                <strong class="ch-timeline__title">{{ event.title }}</strong>
+                @if (event.pill) {
+                  <span class="ch-timeline__pill">{{ event.pill }}</span>
+                }
+                <span class="ch-muted ch-small ch-timeline__detail">{{ event.detail }}</span>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
 
-  @if (canCancel() || canRefund()) {
-    <section class="danger-zone" aria-labelledby="acoes-titulo">
-      <h2 id="acoes-titulo" class="payment-form__title">Outras ações</h2>
-      @if (reasonAction(); as action) {
-        <mat-form-field appearance="outline" class="danger-zone__reason">
-          <mat-label>{{ action === 'cancel' ? 'Motivo do cancelamento' : 'Motivo do estorno' }}</mat-label>
-          <input matInput [formControl]="reason" maxlength="500" />
-          @if (reason.invalid && reason.touched) {
-            <mat-error>Informe o motivo (mínimo de 3 caracteres).</mat-error>
+      @if (canRefund()) {
+        <section class="ch-card ch-danger" aria-labelledby="estorno-titulo" data-testid="refund-area">
+          <div class="ch-danger__head">
+            <mat-icon aria-hidden="true">undo</mat-icon>
+            <h2 id="estorno-titulo" class="ch-title">Registrar estorno</h2>
+          </div>
+          <p class="ch-muted ch-danger__text">
+            Use quando o valor recebido foi devolvido ao paciente. O estorno vale para a cobrança inteira e é só um registro: nenhum
+            valor é devolvido pelo sistema.
+          </p>
+          <dl class="ch-danger__facts">
+            <div>
+              <dt>Valor estornado</dt>
+              <dd class="ch-danger__value">{{ c.paidAmount | currency }}</dd>
+            </div>
+            <div>
+              <dt>Pagamentos</dt>
+              <dd>
+                {{ c.payments.length }}
+                @if (c.payments.length === 1) {
+                  · {{ methodLabels[c.payments[0].method] }} em {{ shortDate(c.payments[0].paidOn) }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Depois do estorno</dt>
+              <dd>Estornada · sem novos pagamentos</dd>
+            </div>
+          </dl>
+          <mat-form-field appearance="outline" class="ch-full">
+            <mat-label>Motivo do estorno</mat-label>
+            <textarea matInput [formControl]="refundReason" rows="3" maxlength="500" data-testid="refund-reason"
+              placeholder="Ex.: sessão remarcada pela clínica; valor devolvido por PIX."></textarea>
+            <mat-hint>Fica registrado na cobrança e na auditoria.</mat-hint>
+            <mat-hint align="end">{{ refundReasonLength() }} / 500</mat-hint>
+            @if (refundReason.invalid && refundReason.touched) {
+              <mat-error>Informe o motivo (mínimo de 3 caracteres).</mat-error>
+            }
+          </mat-form-field>
+          <mat-checkbox [formControl]="refundConfirmed" data-testid="refund-confirm">
+            Confirmo que {{ c.paidAmount | currency }} foram devolvidos ao paciente{{
+              c.balance > 0 ? ' e que os ' + formatBrl(c.balance) + ' em aberto deixarão de ser cobrados' : ''
+            }}.
+          </mat-checkbox>
+          @if (refundConfirmed.invalid && refundConfirmed.touched) {
+            <p class="ch-error" role="alert">Marque a confirmação para registrar o estorno.</p>
           }
-        </mat-form-field>
-        <div class="actions">
-          <button mat-button type="button" (click)="reasonAction.set(null)">Voltar</button>
-          <button mat-flat-button type="button" class="danger" [disabled]="busy()" (click)="confirmReason()">
-            {{ action === 'cancel' ? 'Confirmar cancelamento' : 'Confirmar estorno' }}
-          </button>
-        </div>
-      } @else {
-        <div class="actions actions--start">
-          @if (canCancel()) {
-            <button mat-stroked-button type="button" (click)="reasonAction.set('cancel')">Cancelar cobrança</button>
-          }
-          @if (canRefund()) {
-            <button mat-stroked-button type="button" (click)="reasonAction.set('refund')">Registrar estorno</button>
-          }
-        </div>
-        <p class="muted">Cancelamento é permitido apenas sem pagamentos. O estorno é um registro manual (simulado).</p>
+          <div class="ch-actions">
+            <span class="ch-muted ch-actions__hint">Cancelar não é possível: a cobrança já tem pagamento.</span>
+            <button mat-flat-button type="button" class="ch-danger__button" [disabled]="busy()" (click)="refund()" data-testid="confirm-refund">
+              Registrar estorno de {{ c.paidAmount | currency }}
+            </button>
+          </div>
+        </section>
+      } @else if (canCancel()) {
+        <section class="ch-card ch-danger" aria-labelledby="cancelar-titulo" data-testid="cancel-area">
+          <div class="ch-danger__head">
+            <mat-icon aria-hidden="true">block</mat-icon>
+            <h2 id="cancelar-titulo" class="ch-title">Cancelar cobrança</h2>
+          </div>
+          <p class="ch-muted ch-danger__text">Use quando a sessão não será cobrada. Só é possível antes do primeiro pagamento.</p>
+          <mat-form-field appearance="outline" class="ch-full">
+            <mat-label>Motivo do cancelamento</mat-label>
+            <input matInput [formControl]="cancelReason" maxlength="500" data-testid="cancel-reason" />
+            @if (cancelReason.invalid && cancelReason.touched) {
+              <mat-error>Informe o motivo (mínimo de 3 caracteres).</mat-error>
+            }
+          </mat-form-field>
+          <div class="ch-actions">
+            <button mat-flat-button type="button" class="ch-danger__button" [disabled]="busy()" (click)="cancel()" data-testid="confirm-cancel">
+              Cancelar cobrança
+            </button>
+          </div>
+        </section>
       }
-    </section>
-  }
+    </div>
+
+    <aside class="ch-aside" aria-label="Paciente e lembretes">
+      <section class="ch-card ch-patient" aria-labelledby="paciente-titulo" data-testid="patient-charges">
+        <div class="ch-patient__head">
+          <div class="ch-patient__id">
+            <span class="ch-avatar" aria-hidden="true">{{ initials(c.patientName) }}</span>
+            <div>
+              <h2 id="paciente-titulo" class="ch-title">{{ c.patientName }}</h2>
+              <span class="ch-muted">{{ c.patientPhone | phone }}</span>
+            </div>
+          </div>
+          @if (patientAccount(); as account) {
+            <div class="ch-patient__total">
+              <span class="ch-muted ch-small">Total em aberto do paciente</span>
+              <strong class="ch-patient__amount" data-testid="patient-open-total">{{ account.openTotal | currency }}</strong>
+              @if (account.overdueCount > 0) {
+                <span class="ch-overdue ch-small">{{ account.overdueCount === 1 ? '1 cobrança vencida' : account.overdueCount + ' cobranças vencidas' }}</span>
+              } @else {
+                <span class="ch-muted ch-small">Nenhuma cobrança vencida</span>
+              }
+            </div>
+          }
+        </div>
+
+        @if (patientAccount(); as account) {
+          <h3 class="ch-patient__list-title">Cobranças do paciente</h3>
+          <ul class="ch-patient__list">
+            @for (item of account.shown; track item.id) {
+              <li>
+                <a
+                  [routerLink]="['/financeiro/cobrancas', item.id]"
+                  class="ch-patient__item"
+                  [class.ch-patient__item--current]="item.id === c.id"
+                  [attr.aria-current]="item.id === c.id ? 'page' : null"
+                >
+                  <span>
+                    Sessão {{ sessionShort(item) }}{{ item.id === c.id ? ' · esta' : '' }}
+                    <span [class]="'ch-small ch-patient__status ch-patient__status--' + statusCss(item.status)">{{ statusLabels[item.status] }}</span>
+                  </span>
+                  <span class="ch-patient__value">
+                    @if (item.balance > 0) {
+                      <strong>{{ item.balance | currency }}</strong>
+                      @if (item.balance !== item.amount) {
+                        <span class="ch-small">de {{ item.amount | currency }}</span>
+                      }
+                    } @else {
+                      <span class="ch-muted">{{ item.amount | currency }}</span>
+                    }
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (account.hidden > 0) {
+            <p class="ch-muted ch-small ch-patient__more">Mais {{ account.hidden }} cobrança(s) anteriores.</p>
+          }
+        }
+        <div class="ch-patient__links">
+          <a mat-button [routerLink]="['/pacientes', c.patientId]">Página do paciente</a>
+        </div>
+      </section>
+
+      <section class="ch-card ch-whatsapp">
+        <app-whatsapp-reminder [chargeId]="c.id" [canSend]="isOpen() && c.balance > 0" (messagesChange)="messages.set($event)" />
+      </section>
+    </aside>
+  </div>
 }

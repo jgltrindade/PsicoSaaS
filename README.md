@@ -29,6 +29,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 **Financeiro**
 - Cobranças geradas a partir das consultas, pagamentos parciais e integrais lançados manualmente, cancelamento e estorno.
+- Página da cobrança com o saldo em destaque, pagamento rápido, histórico em linha do tempo, área de estorno com motivo e confirmação, e as demais cobranças do paciente com o total em aberto.
 - Resumo do mês (recebido, faturado, em aberto e vencido) e consistência com a agenda: cancelar ou remarcar a consulta atualiza a cobrança.
 - Lembrete de cobrança por WhatsApp com conteúdo apenas administrativo: modo **Demo** (link `wa.me` para envio manual) ou WhatsApp Cloud API oficial.
 

@@ -58,7 +58,7 @@
   } @else {
     <ul class="audio__list">
       @for (recording of recordings(); track recording.id) {
-        <li class="audio__item">
+        <li class="audio__item" [attr.data-recording-id]="recording.id">
           <div class="audio__info">
             <strong>{{ formatInstant(recording.createdAtUtc) }}</strong>
             <span>{{ formatDuration(recording.durationSeconds) }} · {{ formatBytes(recording.sizeBytes) }} · {{ recording.authorName }}</span>
@@ -67,12 +67,47 @@
             <button mat-stroked-button type="button" (click)="play(recording)" [attr.aria-label]="'Ouvir gravação de ' + formatInstant(recording.createdAtUtc)">
               <mat-icon>play_arrow</mat-icon> Ouvir
             </button>
-            @if (recording.canDelete) {
-              <button mat-icon-button type="button" (click)="remove(recording)" [attr.aria-label]="'Excluir gravação de ' + formatInstant(recording.createdAtUtc)">
+            @if (recording.canDelete && confirmingId() !== recording.id) {
+              <button
+                mat-icon-button
+                type="button"
+                (click)="askRemove(recording)"
+                [attr.aria-label]="'Excluir gravação de ' + formatInstant(recording.createdAtUtc)"
+                data-testid="audio-delete"
+              >
                 <mat-icon>delete</mat-icon>
               </button>
             }
           </div>
+          @if (confirmingId() === recording.id) {
+            <div class="audio__confirm" role="group" aria-label="Confirmar exclusão da gravação" data-testid="audio-delete-confirmation">
+              <p>
+                <strong>Excluir esta gravação?</strong> O arquivo criptografado será removido e não poderá ser recuperado.
+              </p>
+              <div class="audio__confirm-actions">
+                <button
+                  mat-button
+                  type="button"
+                  class="audio__cancel"
+                  [disabled]="deletingId() === recording.id"
+                  (click)="cancelRemove()"
+                  data-testid="audio-cancel-delete"
+                >
+                  Voltar
+                </button>
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="audio__danger"
+                  [disabled]="deletingId() === recording.id"
+                  (click)="remove(recording)"
+                  data-testid="audio-confirm-delete"
+                >
+                  <mat-icon>delete</mat-icon> Excluir gravação
+                </button>
+              </div>
+            </div>
+          }
           @if (playingId() === recording.id) {
             @if (playbackUrl(); as url) {
               <audio class="audio__player" controls autoplay [src]="url">Seu navegador não reproduz este áudio.</audio>

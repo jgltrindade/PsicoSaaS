@@ -70,4 +70,28 @@ describe('AudioPanelComponent', () => {
     expect(element.querySelector('[data-testid="audio-file"]')).toBeNull();
     expect(element.textContent).toContain('Ouvir');
   });
+
+  it('exclui a gravação só depois da confirmação na própria tela', async () => {
+    await render(true);
+    service.deleteAudio.mockReturnValue(of(undefined));
+    service.listAudio.mockReturnValue(of([]));
+
+    element.querySelector<HTMLButtonElement>('[data-testid="audio-delete"]')!.click();
+    fixture.detectChanges();
+    expect(service.deleteAudio).not.toHaveBeenCalled();
+    expect(element.querySelector('[data-testid="audio-delete-confirmation"]')?.textContent).toContain('não poderá ser recuperado');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="audio-cancel-delete"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="audio-delete-confirmation"]')).toBeNull();
+    expect(service.deleteAudio).not.toHaveBeenCalled();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="audio-delete"]')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('[data-testid="audio-confirm-delete"]')!.click();
+    fixture.detectChanges();
+
+    expect(service.deleteAudio).toHaveBeenCalledWith('au-1');
+    expect(element.textContent).toContain('Nenhuma gravação para esta consulta.');
+  });
 });

@@ -25,6 +25,15 @@ describe('toApiError', () => {
     expect(error.userMessage).toBe('Informe um e-mail válido.');
   });
 
+  it('preserva o código da regra de negócio enviado na extensão code', () => {
+    const error = toApiError(
+      new HttpErrorResponse({ status: 422, error: { title: 'Regra', detail: 'Lembrete repetido.', code: 'whatsapp.reminder-duplicated' } }),
+    );
+
+    expect(error.code).toBe('whatsapp.reminder-duplicated');
+    expect(toApiError(new HttpErrorResponse({ status: 404, error: { detail: 'Não encontrado.' } })).code).toBeNull();
+  });
+
   it('traduz falha de conexão e excesso de tentativas', () => {
     expect(toApiError(new HttpErrorResponse({ status: 0 })).userMessage).toContain('Não foi possível conectar');
     expect(toApiError(new HttpErrorResponse({ status: 429, error: 'Too Many Requests' })).userMessage).toContain(

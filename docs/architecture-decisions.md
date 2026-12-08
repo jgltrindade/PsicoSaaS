@@ -533,6 +533,28 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Alternativas descartadas:** extrair "Para lembrar" do fim do texto do registro (frágil e misturaria o que é
   evolução com o que é lembrete); um campo editável depois de finalizado (quebraria a imutabilidade do prontuário).
 
+## ADR-032 — Página da cobrança com histórico, estorno e conta do paciente
+
+- **Status:** aceita (07/12/2026) — proposta 1b dos mock-ups da tela de cobrança.
+- **Decisão:** a página da cobrança mostra primeiro quanto falta receber (barra do recebido) e o lançamento rápido do
+  pagamento, com o saldo sugerido e o quanto vai restar. Embaixo, um histórico em linha do tempo; ao lado, as
+  cobranças do paciente com o total em aberto e o lembrete por WhatsApp. Cancelar e estornar saem do menu de
+  "Outras ações" para áreas próprias.
+- **Sem mudança na API:** o histórico é montado no navegador (`buildChargeTimeline`) a partir da cobrança (criação,
+  vencimento, pagamentos) e dos lembretes que o componente de WhatsApp já carrega; o saldo após cada pagamento e o
+  saldo no vencimento são calculados pelos pagamentos. As cobranças do paciente vêm de `GET /api/charges?patientId=`
+  (até 100, mais recentes primeiro); o card mostra 5 e sempre inclui a atual.
+- **Estorno:** continua valendo para a cobrança inteira, com motivo obrigatório (3–500 caracteres). A área mostra o
+  valor estornado e o efeito, e só envia depois de uma confirmação explícita (checagem da tela). Antes do primeiro
+  pagamento, a mesma área oferece o cancelamento.
+- **Confirmações na própria tela:** descartar lembrete e excluir gravação de áudio pedem confirmação dentro do
+  próprio cartão ("Voltar" / ação), sem `confirm()` nativo, que alguns navegadores embutidos respondem como
+  cancelado sem mostrar nada. Quando a API recusa um lembrete repetido (`whatsapp.reminder-duplicated`, lido do
+  `code` do Problem Details via `ApiError.code`), a tela destaca e rola até o lembrete ativo que bloqueia o novo.
+- **Limitações conhecidas:** a data do estorno ou cancelamento não aparece no histórico (a cobrança não guarda esse
+  instante no contrato atual); pagamentos têm só a data, então a hora usada para ordenar é a do lançamento quando foi
+  no mesmo dia.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita
