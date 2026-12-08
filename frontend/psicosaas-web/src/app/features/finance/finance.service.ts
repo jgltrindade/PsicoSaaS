@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { Appointment } from '../agenda/agenda.models';
 import { PagedResult } from '../patients/patients.models';
-import { Charge, ChargeListQuery, FinanceSummary, PaymentMethod } from './finance.models';
+import { Charge, ChargeListQuery, FinanceSummary, MonthlyTotals, PaymentListItem, PaymentListQuery, PaymentMethod } from './finance.models';
 import { WhatsAppMessage } from './whatsapp.models';
 
 export interface CreateChargeRequest {
@@ -26,13 +26,7 @@ export class FinanceService {
   private readonly http = inject(HttpClient);
 
   listCharges(query: ChargeListQuery): Observable<PagedResult<Charge>> {
-    let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
-    for (const key of ['status', 'patientId', 'dueFrom', 'dueTo'] as const) {
-      const value = query[key];
-      if (value) {
-        params = params.set(key, value);
-      }
-    }
+    const params = pagedParams(query, ['status', 'patientId', 'dueFrom', 'dueTo', 'open', 'professionalUserId', 'search', 'sort']);
     return this.http.get<PagedResult<Charge>>('/api/charges', { params });
   }
 
@@ -58,6 +52,17 @@ export class FinanceService {
 
   summary(from: string, to: string): Observable<FinanceSummary> {
     return this.http.get<FinanceSummary>('/api/finance/summary', { params: new HttpParams().set('from', from).set('to', to) });
+  }
+
+  /** Recebido e faturado dos `months` meses que terminam no mês de `until`. */
+  monthlyTotals(until: string, months: number): Observable<MonthlyTotals[]> {
+    return this.http.get<MonthlyTotals[]>('/api/finance/monthly', { params: new HttpParams().set('until', until).set('months', months) });
+  }
+
+  /** Pagamentos lançados no período (sem cobranças estornadas), do mais recente ao mais antigo. */
+  listPayments(query: PaymentListQuery): Observable<PagedResult<PaymentListItem>> {
+    const params = pagedParams(query, ['from', 'to', 'professionalUserId', 'search']);
+    return this.http.get<PagedResult<PaymentListItem>>('/api/finance/payments', { params });
   }
 
   sendWhatsAppReminder(chargeId: string): Observable<WhatsAppMessage> {
@@ -91,4 +96,16 @@ export class FinanceService {
       params: new HttpParams().set('from', from).set('to', to),
     });
   }
+}
+
+/** Página e tamanho, mais os filtros preenchidos (vazios e nulos ficam de fora). */
+function pagedParams<T extends { page: number; pageSize: number }>(query: T, keys: readonly (keyof T & string)[]): HttpParams {
+  let params = new HttpParams().set('page', query.page).set('pageSize', query.pageSize);
+  for (const key of keys) {
+    const value = query[key];
+    if (value !== null && value !== undefined && value !== '' && value !== false) {
+      params = params.set(key, String(value));
+    }
+  }
+  return params;
 }

@@ -4,6 +4,11 @@
     <p class="page-header__subtitle">Pagamentos são lançamentos manuais: não há confirmação bancária automática.</p>
   </div>
   <div class="page-header__actions">
+    <div class="month-switcher" role="group" aria-label="Mês">
+      <button mat-icon-button type="button" aria-label="Mês anterior" (click)="moveMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
+      <span class="month-switcher__label" aria-live="polite" data-testid="month-label">{{ monthLabel() }}</span>
+      <button mat-icon-button type="button" aria-label="Próximo mês" (click)="moveMonth(1)"><mat-icon>chevron_right</mat-icon></button>
+    </div>
     <a mat-stroked-button routerLink="/financeiro/mensagens"><mat-icon>chat</mat-icon> Mensagens de WhatsApp</a>
     <button mat-flat-button type="button" (click)="openNewCharge()" data-testid="new-charge"><mat-icon>add</mat-icon> Nova cobrança</button>
   </div>
@@ -13,111 +18,230 @@
   <p class="page-error" role="alert">{{ message }}</p>
 }
 
-<section class="summary" aria-labelledby="resumo-titulo">
-  <div class="summary__header">
-    <h2 id="resumo-titulo" class="summary__title">Resumo de {{ monthLabel() }}</h2>
-    <div>
-      <button mat-icon-button type="button" aria-label="Mês anterior" (click)="moveMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
-      <button mat-icon-button type="button" aria-label="Próximo mês" (click)="moveMonth(1)"><mat-icon>chevron_right</mat-icon></button>
-    </div>
-  </div>
-
-  @if (summary(); as s) {
-    <div class="summary__cards">
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi__label">Recebido no mês</span>
-        <strong class="kpi__value" data-testid="kpi-received">{{ s.receivedInPeriod | currency }}</strong>
-        <span class="kpi__hint">
-          @for (entry of s.receivedByMethod; track entry.method; let last = $last) {
-            {{ methodLabels[entry.method] }} {{ entry.amount | currency }}{{ last ? '' : ' · ' }}
-          } @empty {
-            Nenhum pagamento lançado.
-          }
-        </span>
-      </mat-card>
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi__label">Faturado no mês</span>
-        <strong class="kpi__value">{{ s.billedInPeriod | currency }}</strong>
-        <span class="kpi__hint">Cobranças com vencimento no mês (exceto canceladas).</span>
-      </mat-card>
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi__label">Em aberto (total)</span>
-        <strong class="kpi__value">{{ s.openBalance | currency }}</strong>
-        <span class="kpi__hint">{{ s.openCharges }} cobrança(s) com saldo.</span>
-      </mat-card>
-      <mat-card appearance="outlined" class="kpi kpi--alert">
-        <span class="kpi__label">Vencido</span>
-        <strong class="kpi__value">{{ s.overdueBalance | currency }}</strong>
-        <span class="kpi__hint">{{ s.overdueCharges }} cobrança(s) vencida(s).</span>
-      </mat-card>
-    </div>
-  }
-</section>
-
-<section aria-labelledby="cobrancas-titulo">
-  <div class="charges__header">
-    <h2 id="cobrancas-titulo" class="summary__title">Cobranças</h2>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Situação</mat-label>
-      <mat-select [ngModel]="statusFilter()" (ngModelChange)="setStatus($event)">
-        <mat-option [value]="null">Todas</mat-option>
-        @for (option of statusOptions; track option[0]) {
-          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+@if (summary(); as s) {
+  <div class="panel">
+    <section class="card receivable" aria-labelledby="a-receber-titulo" data-testid="receivable">
+      <div class="card__header">
+        <h2 id="a-receber-titulo" class="card__title">A receber</h2>
+        <span class="muted">{{ openCaption() }}</span>
+      </div>
+      <strong class="receivable__total" data-testid="open-balance">{{ s.openBalance | currency }}</strong>
+      <div class="split-bar split-bar--aging" role="img" [attr.aria-label]="agingDescription()">
+        @for (segment of aging(); track segment.key) {
+          <span [class]="'aging--' + segment.key" [style.width.%]="segment.percent"></span>
         }
-      </mat-select>
-    </mat-form-field>
+      </div>
+      <div class="aging" role="group" aria-label="Filtrar cobranças por faixa">
+        @for (segment of aging(); track segment.key) {
+          <button
+            type="button"
+            class="aging__bucket"
+            [class.aging__bucket--active]="filter() === segment.key"
+            [class.aging__bucket--late]="segment.late && segment.bucket.balance > 0"
+            [attr.aria-pressed]="filter() === segment.key"
+            (click)="toggleAging(segment.key)"
+            [attr.data-testid]="'aging-' + segment.key"
+          >
+            <span class="aging__label"><span class="swatch" [class]="'swatch aging--' + segment.key" aria-hidden="true"></span>{{ segment.label }}</span>
+            <strong class="aging__value">{{ segment.bucket.balance | currency }}</strong>
+            <span class="aging__count">{{ segment.countLabel }}</span>
+          </button>
+        }
+      </div>
+      <span class="muted small">
+        Vencido: <strong class="late-text">{{ s.overdueBalance | currency }}</strong> em {{ s.overdueCharges }}
+        {{ s.overdueCharges === 1 ? 'cobrança' : 'cobranças' }}. Clique numa faixa para filtrar as cobranças abaixo.
+      </span>
+    </section>
+
+    <div class="panel__side">
+      <section class="card kpi" aria-labelledby="recebido-titulo">
+        <h2 id="recebido-titulo" class="kpi__label">Recebido no mês</h2>
+        <strong class="kpi__value" data-testid="kpi-received">{{ s.receivedInPeriod | currency }}</strong>
+        @if (receivedSplit().length) {
+          <div class="split-bar split-bar--thin" role="img" [attr.aria-label]="receivedDescription()">
+            @for (entry of receivedSplit(); track entry.method) {
+              <span [class]="'method--' + entry.index" [style.width.%]="entry.percent"></span>
+            }
+          </div>
+          <span class="muted small">
+            @for (entry of receivedSplit(); track entry.method; let last = $last) {
+              {{ entry.short }}{{ last ? '' : ' · ' }}
+            }
+          </span>
+        } @else {
+          <span class="muted small">Nenhum pagamento lançado.</span>
+        }
+      </section>
+      <section class="card kpi" aria-labelledby="faturado-titulo">
+        <h2 id="faturado-titulo" class="kpi__label">Faturado no mês</h2>
+        <strong class="kpi__value" data-testid="kpi-billed">{{ s.billedInPeriod | currency }}</strong>
+        <span class="muted small">Vencimentos em {{ monthName() }}, sem canceladas</span>
+      </section>
+    </div>
   </div>
 
-  <div class="table-container">
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Carregando cobranças" />
-    }
-    <table mat-table [dataSource]="charges()" aria-label="Cobranças">
-      <ng-container matColumnDef="dueDate">
-        <th mat-header-cell *matHeaderCellDef>Vencimento</th>
-        <td mat-cell *matCellDef="let charge">{{ charge.dueDate | dateOnly }}</td>
-      </ng-container>
-      <ng-container matColumnDef="patient">
-        <th mat-header-cell *matHeaderCellDef>Paciente</th>
-        <td mat-cell *matCellDef="let charge">
-          <a [routerLink]="['/financeiro/cobrancas', charge.id]" class="table-link">{{ charge.patientName }}</a>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="description">
-        <th mat-header-cell *matHeaderCellDef>Descrição</th>
-        <td mat-cell *matCellDef="let charge">{{ charge.description }}</td>
-      </ng-container>
-      <ng-container matColumnDef="amount">
-        <th mat-header-cell *matHeaderCellDef class="numeric">Valor</th>
-        <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.amount | currency }}</td>
-      </ng-container>
-      <ng-container matColumnDef="balance">
-        <th mat-header-cell *matHeaderCellDef class="numeric">Saldo</th>
-        <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.balance | currency }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Situação</th>
-        <td mat-cell *matCellDef="let charge">
-          <span [class]="'charge-status charge-status--' + charge.status.toLowerCase()">{{ statusLabel(charge) }}</span>
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      <tr class="mat-mdc-row" *matNoDataRow>
-        <td class="mat-mdc-cell table-empty" [attr.colspan]="columns.length">
-          @if (!loading()) {
-            Nenhuma cobrança encontrada.
+  <div class="row">
+    <app-monthly-totals-chart [totals]="monthly()" [today]="today" />
+
+    <section class="card due-today" aria-labelledby="cobrar-hoje-titulo" data-testid="due-today">
+      <div class="card__header">
+        <h2 id="cobrar-hoje-titulo" class="card__title">Para cobrar hoje</h2>
+        @if (s.overdueCharges > 0) {
+          <span class="late-badge">{{ s.overdueCharges }} {{ s.overdueCharges === 1 ? 'vencida' : 'vencidas' }} · {{ s.overdueBalance | currency }}</span>
+        }
+      </div>
+      @if (overdue().length) {
+        <ul class="due-today__list" tabindex="0" aria-label="Cobranças vencidas, da mais antiga para a mais recente">
+          @for (charge of overdue(); track charge.id) {
+            <li class="due-today__item" [attr.data-charge-id]="charge.id">
+              <span class="due-today__who">
+                <span class="strong">{{ charge.patientName }}</span>
+                <span class="muted small">{{ overdueText(charge) }}</span>
+              </span>
+              <strong class="strong">{{ charge.balance | currency }}</strong>
+              <a mat-button [routerLink]="['/financeiro/cobrancas', charge.id]" [attr.aria-label]="'Abrir cobrança de ' + charge.patientName">Abrir</a>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="remindingId() === charge.id"
+                (click)="remind(charge)"
+                [attr.aria-label]="'Gerar lembrete de WhatsApp para ' + charge.patientName"
+                data-testid="remind"
+              >
+                Lembrete
+              </button>
+            </li>
           }
-        </td>
-      </tr>
-    </table>
-    <mat-paginator
-      [length]="totalCount()"
-      [pageIndex]="pageIndex()"
-      [pageSize]="pageSize()"
-      [pageSizeOptions]="[10, 20, 50]"
-      (page)="onPage($event)"
-      aria-label="Paginação de cobranças"
-    />
+        </ul>
+        <button mat-button type="button" class="due-today__all" (click)="showInList('overdue')" data-testid="show-overdue">Ver todas as vencidas</button>
+      } @else {
+        <p class="muted">Nenhuma cobrança vencida.</p>
+      }
+    </section>
   </div>
+}
+
+<section #chargesSection class="card charges" aria-labelledby="cobrancas-titulo">
+  <div class="charges__toolbar">
+    <div class="charges__heading">
+      <h2 id="cobrancas-titulo" class="card__title">Cobranças</h2>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        [value]="view()"
+        (change)="setView($event.value)"
+        aria-label="Modo de visualização"
+        data-testid="view-mode"
+      >
+        <mat-button-toggle value="list" data-testid="view-list"><mat-icon>view_list</mat-icon> Lista</mat-button-toggle>
+        <mat-button-toggle value="board" data-testid="view-board"><mat-icon>view_kanban</mat-icon> Quadro</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="charges__filters">
+      @if (view() === 'list') {
+        <mat-chip-listbox aria-label="Situação" hideSingleSelectionIndicator [value]="filter()" (change)="setFilter($event.value ?? 'all')" data-testid="status-chips">
+          <mat-chip-option value="all">Todas</mat-chip-option>
+          <mat-chip-option value="open">Em aberto {{ summary()?.openCharges ?? '' }}</mat-chip-option>
+          <mat-chip-option value="overdue">Vencidas {{ summary()?.overdueCharges ?? '' }}</mat-chip-option>
+          <mat-chip-option value="paid">Pagas</mat-chip-option>
+          @if (activeAgingLabel(); as bucketLabel) {
+            <mat-chip-option [value]="filter()" data-testid="aging-chip">Faixa: {{ bucketLabel }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="charges__professional">
+        <mat-label>Profissional</mat-label>
+        <mat-select [value]="professionalId()" (selectionChange)="setProfessional($event.value)" data-testid="professional-filter">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (professional of professionals(); track professional.userId) {
+            <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="charges__search">
+        <mat-label>Buscar paciente</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput type="search" maxlength="100" (input)="onSearch($any($event.target).value)" data-testid="patient-search" />
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (view() === 'list') {
+    <div class="table-container">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Carregando cobranças" />
+      }
+      <table mat-table [dataSource]="charges()" aria-label="Cobranças">
+        <ng-container matColumnDef="dueDate">
+          <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+          <td mat-cell *matCellDef="let charge">{{ charge.dueDate | dateOnly }}</td>
+        </ng-container>
+        <ng-container matColumnDef="patient">
+          <th mat-header-cell *matHeaderCellDef>Paciente</th>
+          <td mat-cell *matCellDef="let charge" class="strong">{{ charge.patientName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="professional">
+          <th mat-header-cell *matHeaderCellDef>Profissional</th>
+          <td mat-cell *matCellDef="let charge">{{ charge.professionalName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="session">
+          <th mat-header-cell *matHeaderCellDef>Sessão</th>
+          <td mat-cell *matCellDef="let charge">{{ sessionDay(charge) | dateOnly }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef class="numeric">Valor</th>
+          <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.amount | currency }}</td>
+        </ng-container>
+        <ng-container matColumnDef="balance">
+          <th mat-header-cell *matHeaderCellDef class="numeric">Saldo</th>
+          <td mat-cell *matCellDef="let charge" class="numeric">{{ charge.balance | currency }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Situação</th>
+          <td mat-cell *matCellDef="let charge">
+            <span [class]="'charge-status charge-status--' + charge.status.toLowerCase()">{{ statusLabel(charge) }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Ações</span></th>
+          <td mat-cell *matCellDef="let charge" class="numeric">
+            <a
+              mat-stroked-button
+              [routerLink]="['/financeiro/cobrancas', charge.id]"
+              [attr.aria-label]="'Abrir cobrança de ' + charge.patientName"
+              data-testid="open-charge"
+            >
+              Abrir <mat-icon iconPositionEnd>chevron_right</mat-icon>
+            </a>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        <tr class="mat-mdc-row" *matNoDataRow>
+          <td class="mat-mdc-cell table-empty" [attr.colspan]="columns.length">
+            @if (!loading()) {
+              Nenhuma cobrança encontrada.
+            }
+          </td>
+        </tr>
+      </table>
+      <mat-paginator
+        [length]="totalCount()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="onPage($event)"
+        aria-label="Paginação de cobranças"
+      />
+    </div>
+  } @else {
+    <app-charge-board
+      [today]="today"
+      [month]="month()"
+      [professionalUserId]="professionalId()"
+      [search]="search()"
+      [remindingId]="remindingId()"
+      (remind)="remind($event)"
+    />
+  }
 </section>

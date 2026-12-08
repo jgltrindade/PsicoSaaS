@@ -191,14 +191,16 @@ Cores: `yellow`, `blue`, `green`, `pink`, `gray`.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/charges?status=&patientId=&appointmentId=&dueFrom=&dueTo=&page=&pageSize=` | Cobranças |
+| GET | `/charges?status=&open=&patientId=&appointmentId=&professionalUserId=&search=&dueFrom=&dueTo=&sort=&page=&pageSize=` | Cobranças. `open=true`: só com saldo (pendentes, parciais e vencidas); `search`: parte do nome do paciente (até 100 caracteres); `sort`: `DueDateDesc` (padrão) ou `DueDateAsc` |
 | GET | `/charges/{id}` | Detalhe com pagamentos |
 | POST | `/charges` | Gera a partir de consulta `{ appointmentId, amount?, dueDate?, description? }` |
 | POST | `/charges/{id}/payments` | Pagamento manual `{ amount, method, paidOn? }` (não excede o saldo) |
 | POST | `/charges/{id}/cancel` | Cancela (sem pagamentos) |
 | POST | `/charges/{id}/refund` | Estorno simulado (com pagamentos) |
-| GET | `/finance/summary?startDate=&endDate=` | Recebido, faturado, em aberto e vencido |
-| GET | `/finance/billable-appointments?startDate=&endDate=` | Consultas sem cobrança ativa |
+| GET | `/finance/summary?from=&to=` | Recebido (por forma), faturado, em aberto e vencido; `openPatients` e `aging` (saldo em aberto a vencer, 1–7, 8–30 e mais de 30 dias de atraso) |
+| GET | `/finance/monthly?until=&months=6` | Recebido (data do pagamento) e faturado (vencimento) por mês, terminando no mês de `until` (padrão: hoje); 1–12 meses (`finance.history-range`); sem estornadas no recebido e sem canceladas no faturado |
+| GET | `/finance/payments?from=&to=&professionalUserId=&search=&page=&pageSize=` | Pagamentos do período (padrão: mês atual, até 366 dias), mais recentes primeiro, sem cobranças estornadas |
+| GET | `/finance/billable-appointments?from=&to=` | Consultas sem cobrança ativa |
 | POST | `/charges/{id}/send-whatsapp` | Lembrete (Demo: `Simulated` + link `wa.me`); recusado para consulta cancelada (`whatsapp.appointment-cancelled`) e quando já existe lembrete com o mesmo texto nas últimas 24 h, simulado ou enviado (`whatsapp.reminder-duplicated`) |
 | POST | `/whatsapp/messages/{id}/discard` | Descarta lembrete não enviado pelo sistema (`Simulated` ou `Failed`) → `Discarded`; enviado ao provedor é recusado (`whatsapp.discard-submitted`) |
 | GET | `/whatsapp/messages?chargeId=&patientId=&includeDiscarded=false` | Histórico de mensagens (paginado); descartadas só com `includeDiscarded=true` |

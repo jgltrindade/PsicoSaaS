@@ -29,12 +29,12 @@ public sealed class FinanceTests(PsicoSaaSApiFactory factory)
         return new Setup(clinic, patient.Id, appointment);
     }
 
-    private async Task<AppointmentDto> CreateAppointmentAsync(ClinicScenario clinic, Guid patientId, DateTimeOffset startsAt)
+    private async Task<AppointmentDto> CreateAppointmentAsync(ClinicScenario clinic, Guid patientId, DateTimeOffset startsAt, TestSession? professional = null)
     {
         var response = await _client.SendAsync(HttpMethod.Post, "/api/appointments", clinic.Receptionist.AccessToken, body: new
         {
             patientId,
-            professionalUserId = clinic.Psychologist.Session.User.Id,
+            professionalUserId = (professional ?? clinic.Psychologist).Session.User.Id,
             startsAt,
             durationMinutes = 50,
             modality = "InPerson",
@@ -268,5 +268,134 @@ public sealed class FinanceTests(PsicoSaaSApiFactory factory)
         var tooWide = await _client.SendAsync(HttpMethod.Get,
             "/api/finance/billable-appointments?from=2030-01-01&to=2030-12-31", setup.Clinic.Financial.AccessToken);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, tooWide.StatusCode);
+    }
+
+    private static DateOnly TodayInBrazil => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task<PagedResult<T>> GetPageAsync<T>(TestSession session, string url) =>
+        await ReadAsync<PagedResult<T>>(await _client.SendAsync(HttpMethod.Get, url, session.AccessToken));
+
+    [MySqlFact]
+    public async Task Charge_list_filters_open_professional_and_patient_name_and_sorts_oldest_first()
+    {
+        var setup = await CreateSetupAsync();
+        var clinic = setup.Clinic;
+        var financial = clinic.Financial;
+        var today = TodayInBrazil;
+        var other = await CreatePatientAsync(_client, clinic.Receptionist, "Beatriz Filtro", [clinic.OtherPsychologist.Session.User.Id]);
+
+        var overdue = await CreateChargeOkAsync(financial, new { appointmentId = setup.Appointment.Id, dueDate = Iso(today.AddDays(-10)) });
+        var upcomingAppointment = await CreateAppointmentAsync(clinic, setup.PatientId, new DateTimeOffset(2030, 3, 5, 17, 0, 0, TimeSpan.FromHours(-3)));
+        var upcoming = await CreateChargeOkAsync(financial, new { appointmentId = upcomingAppointment.Id, dueDate = Iso(today.AddDays(5)) });
+        var paidAppointment = await CreateAppointmentAsync(clinic, setup.PatientId, new DateTimeOffset(2030, 3, 6, 17, 0, 0, TimeSpan.FromHours(-3)));
+        var paid = await CreateChargeOkAsync(financial, new { appointmentId = paidAppointment.Id, dueDate = Iso(today.AddDays(-3)) });
+        await PayAsync(financial, paid.Id, 250m);
+        var otherAppointment = await CreateAppointmentAsync(clinic, other.Id, new DateTimeOffset(2030, 3, 7, 17, 0, 0, TimeSpan.FromHours(-3)), clinic.OtherPsychologist);
+        var oldest = await CreateChargeOkAsync(financial, new { appointmentId = otherAppointment.Id, dueDate = Iso(today.AddDays(-20)) });
+
+        var open = await GetPageAsync<ChargeDto>(financial, "/api/charges?open=true&sort=DueDateAsc");
+        Assert.Equal([oldest.Id, overdue.Id, upcoming.Id], open.Items.Select(c => c.Id));
+        Assert.Equal(3, open.TotalCount);
+
+        var all = await GetPageAsync<ChargeDto>(financial, "/api/charges");
+        Assert.Equal([upcoming.Id, paid.Id, overdue.Id, oldest.Id], all.Items.Select(c => c.Id));
+
+        var byProfessional = await GetPageAsync<ChargeDto>(financial, $"/api/charges?professionalUserId={clinic.OtherPsychologist.Session.User.Id}");
+        Assert.Equal(oldest.Id, Assert.Single(byProfessional.Items).Id);
+
+        var byName = await GetPageAsync<ChargeDto>(financial, "/api/charges?search=Filtro");
+        Assert.Equal("Beatriz Filtro", Assert.Single(byName.Items).PatientName);
+
+        var tooLong = await _client.SendAsync(HttpMethod.Get, $"/api/charges?search={new string('a', 101)}", financial.AccessToken);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [MySqlFact]
+    public async Task Summary_splits_open_balance_by_days_overdue_and_counts_patients()
+    {
+        var setup = await CreateSetupAsync();
+        var clinic = setup.Clinic;
+        var financial = clinic.Financial;
+        var today = TodayInBrazil;
+        var other = await CreatePatientAsync(_client, clinic.Receptionist, "Outro Paciente", [clinic.Psychologist.Session.User.Id]);
+
+        async Task<ChargeDto> ChargeAsync(Guid patientId, int day, int dueOffset)
+        {
+            var appointment = await CreateAppointmentAsync(clinic, patientId, new DateTimeOffset(2030, 4, day, 17, 0, 0, TimeSpan.FromHours(-3)));
+            return await CreateChargeOkAsync(financial, new { appointmentId = appointment.Id, dueDate = Iso(today.AddDays(dueOffset)) });
+        }
+
+        await CreateChargeOkAsync(financial, new { appointmentId = setup.Appointment.Id, dueDate = Iso(today) });   // a vencer
+        var partial = await ChargeAsync(setup.PatientId, 1, -3);                                                    // 1 a 7 dias
+        await PayAsync(financial, partial.Id, 50m);
+        await ChargeAsync(other.Id, 2, -10);                                                                         // 8 a 30 dias
+        await ChargeAsync(other.Id, 3, -40);                                                                         // mais de 30 dias
+        var settled = await ChargeAsync(other.Id, 4, -15);
+        await PayAsync(financial, settled.Id, 250m);
+
+        var summary = await ReadAsync<FinanceSummaryDto>(await _client.SendAsync(HttpMethod.Get, "/api/finance/summary", financial.AccessToken));
+
+        Assert.Equal(950m, summary.OpenBalance);
+        Assert.Equal(700m, summary.OverdueBalance);
+        Assert.Equal(4, summary.OpenCharges);
+        Assert.Equal(2, summary.OpenPatients);
+        Assert.Equal(new AgingBucketDto(250m, 1), summary.Aging.NotDue);
+        Assert.Equal(new AgingBucketDto(200m, 1), summary.Aging.Late1To7);
+        Assert.Equal(new AgingBucketDto(250m, 1), summary.Aging.Late8To30);
+        Assert.Equal(new AgingBucketDto(250m, 1), summary.Aging.Late31Plus);
+    }
+
+    [MySqlFact]
+    public async Task Monthly_totals_and_payment_list_cover_the_period_without_refunds()
+    {
+        var setup = await CreateSetupAsync();
+        var clinic = setup.Clinic;
+        var financial = clinic.Financial;
+        var today = TodayInBrazil;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var lastMonthDay = monthStart.AddDays(-5);
+
+        var current = await CreateChargeOkAsync(financial, new { appointmentId = setup.Appointment.Id, dueDate = Iso(today) });
+        await PayAsync(financial, current.Id, 100m, "Pix");
+        await PayAsync(financial, current.Id, 150m, "Cash");
+
+        var previousAppointment = await CreateAppointmentAsync(clinic, setup.PatientId, new DateTimeOffset(2030, 3, 5, 17, 0, 0, TimeSpan.FromHours(-3)));
+        var previous = await CreateChargeOkAsync(financial, new { appointmentId = previousAppointment.Id, dueDate = Iso(lastMonthDay) });
+        await PayAsync(financial, previous.Id, 80m, "Pix", Iso(lastMonthDay));
+
+        var refundedAppointment = await CreateAppointmentAsync(clinic, setup.PatientId, new DateTimeOffset(2030, 3, 6, 17, 0, 0, TimeSpan.FromHours(-3)));
+        var refunded = await CreateChargeOkAsync(financial, new { appointmentId = refundedAppointment.Id, dueDate = Iso(today) });
+        await PayAsync(financial, refunded.Id, 250m);
+        await _client.SendAsync(HttpMethod.Post, $"/api/charges/{refunded.Id}/refund", financial.AccessToken, body: new { reason = "Estorno simulado" });
+
+        var monthly = await ReadAsync<List<MonthlyTotalsDto>>(await _client.SendAsync(HttpMethod.Get, "/api/finance/monthly?months=2", financial.AccessToken));
+        Assert.Equal(
+            [new MonthlyTotalsDto(monthStart.AddMonths(-1), 80m, 250m), new MonthlyTotalsDto(monthStart, 250m, 500m)],
+            monthly);
+
+        var thisMonth = await GetPageAsync<PaymentListItemDto>(financial, "/api/finance/payments");
+        Assert.Equal([150m, 100m], thisMonth.Items.Select(p => p.Amount));
+        Assert.All(thisMonth.Items, p =>
+        {
+            Assert.Equal(current.Id, p.ChargeId);
+            Assert.Equal(ChargeStatus.Paid, p.ChargeStatus);
+            Assert.Equal(0m, p.ChargeBalance);
+            Assert.Equal("Paciente Financeiro", p.PatientName);
+            Assert.Equal("Membro psi1", p.ProfessionalName);
+        });
+
+        var wider = await GetPageAsync<PaymentListItemDto>(financial, $"/api/finance/payments?from={Iso(monthStart.AddMonths(-1))}&to={Iso(today)}");
+        Assert.Equal(3, wider.TotalCount);
+
+        var otherProfessional = await GetPageAsync<PaymentListItemDto>(financial, $"/api/finance/payments?professionalUserId={clinic.OtherPsychologist.Session.User.Id}");
+        Assert.Empty(otherProfessional.Items);
+
+        var tooMany = await _client.SendAsync(HttpMethod.Get, "/api/finance/monthly?months=13", financial.AccessToken);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, tooMany.StatusCode);
+
+        var forbidden = await _client.SendAsync(HttpMethod.Get, "/api/finance/payments", clinic.Receptionist.AccessToken);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 }

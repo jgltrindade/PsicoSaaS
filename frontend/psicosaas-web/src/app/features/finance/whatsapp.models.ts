@@ -1,3 +1,5 @@
+import { toApiError } from '../../core/http/api-error';
+
 export type WhatsAppProvider = 'Demo' | 'MetaCloud';
 export type WhatsAppMessageStatus = 'Simulated' | 'Submitted' | 'Failed' | 'Discarded';
 
@@ -37,3 +39,8 @@ export const WHATSAPP_PROVIDER_LABELS: Readonly<Record<WhatsAppProvider, string>
   Demo: 'Demonstração (sem envio automático)',
   MetaCloud: 'WhatsApp Cloud API (Meta)',
 };
+
+/** A API recusa um lembrete igual a outro gerado nas últimas 24 horas. */
+export function isDuplicateReminder(error: unknown): boolean {
+  return toApiError(error).code === 'whatsapp.reminder-duplicated';
+}

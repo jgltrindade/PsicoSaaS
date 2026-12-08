@@ -46,6 +46,8 @@ public sealed class FinanceUseCasesTests
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => useCases.CreateChargeAsync(new CreateChargeRequest { AppointmentId = Guid.NewGuid() }, Ct));
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => useCases.GetSummaryAsync(null, null, Ct));
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => useCases.ListBillableAppointmentsAsync(Today, Today, Ct));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => useCases.GetMonthlyTotalsAsync(null, null, Ct));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => useCases.ListPaymentsAsync(new PaymentListQuery(), Ct));
         Assert.Equal(0, _unitOfWork.Saves);
     }
 
@@ -139,6 +141,29 @@ public sealed class FinanceUseCasesTests
     }
 
     [Fact]
+    public async Task Monthly_history_ends_in_the_requested_month_and_limits_the_count()
+    {
+        await AsFinancial().GetMonthlyTotalsAsync(null, null, Ct);
+        Assert.Equal((new DateOnly(2026, 6, 1), 6), _finance.LastMonthlyRequest);
+
+        await AsFinancial().GetMonthlyTotalsAsync(new DateOnly(2026, 3, 20), 12, Ct);
+        Assert.Equal((new DateOnly(2025, 4, 1), 12), _finance.LastMonthlyRequest);
+
+        await AssertCodeAsync("finance.history-range", () => AsFinancial().GetMonthlyTotalsAsync(null, 0, Ct));
+        await AssertCodeAsync("finance.history-range", () => AsFinancial().GetMonthlyTotalsAsync(null, 13, Ct));
+    }
+
+    [Fact]
+    public async Task Payments_default_to_current_month_and_limit_the_range()
+    {
+        await AsFinancial().ListPaymentsAsync(new PaymentListQuery(), Ct);
+        Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), Today), _finance.LastPaymentsRequest);
+
+        await AssertCodeAsync("finance.range", () => AsFinancial().ListPaymentsAsync(new PaymentListQuery { From = Today, To = Today.AddDays(-1) }, Ct));
+        await AssertCodeAsync("finance.range", () => AsFinancial().ListPaymentsAsync(new PaymentListQuery { From = Today, To = Today.AddDays(367) }, Ct));
+    }
+
+    [Fact]
     public async Task Billable_appointments_are_fetched_in_agenda_windows_and_exclude_cancelled_and_charged()
     {
         var start = new DateOnly(2026, 6, 1);
@@ -201,7 +226,24 @@ public sealed class FinanceUseCasesTests
         public Task<FinanceSummaryDto> GetSummaryAsync(DateOnly periodStart, DateOnly periodEnd, DateOnly today, CancellationToken cancellationToken)
         {
             LastSummaryRequest = (periodStart, periodEnd, today);
-            return Task.FromResult(new FinanceSummaryDto(periodStart, periodEnd, 0, 0, 0, 0, 0, 0, []));
+            var empty = new AgingBucketDto(0, 0);
+            return Task.FromResult(new FinanceSummaryDto(periodStart, periodEnd, 0, 0, 0, 0, 0, 0, [], 0, new OpenBalanceAgingDto(empty, empty, empty, empty)));
+        }
+
+        public (DateOnly FirstMonth, int Months)? LastMonthlyRequest { get; private set; }
+
+        public (DateOnly From, DateOnly To, DateOnly Today)? LastPaymentsRequest { get; private set; }
+
+        public Task<IReadOnlyList<MonthlyTotalsDto>> GetMonthlyTotalsAsync(DateOnly firstMonth, int months, CancellationToken cancellationToken)
+        {
+            LastMonthlyRequest = (firstMonth, months);
+            return Task.FromResult<IReadOnlyList<MonthlyTotalsDto>>([]);
+        }
+
+        public Task<PagedResult<PaymentListItemDto>> ListPaymentsAsync(PaymentListQuery query, DateOnly periodStart, DateOnly periodEnd, DateOnly today, CancellationToken cancellationToken)
+        {
+            LastPaymentsRequest = (periodStart, periodEnd, today);
+            return Task.FromResult(new PagedResult<PaymentListItemDto>([], 1, 20, 0));
         }
 
         public Task<IReadOnlyList<Guid>> ChargedAppointmentIdsAsync(IReadOnlyCollection<Guid> appointmentIds, CancellationToken cancellationToken) =>

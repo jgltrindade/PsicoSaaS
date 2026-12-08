@@ -12,6 +12,8 @@ import { Appointment } from '../agenda/agenda.models';
 import { DashboardPage } from './dashboard.page';
 import { DashboardAppointment, DashboardDay, DashboardService, DashboardSummary } from './dashboard.service';
 
+const EMPTY_AGING = { notDue: { balance: 0, charges: 0 }, late1To7: { balance: 0, charges: 0 }, late8To30: { balance: 0, charges: 0 }, late31Plus: { balance: 0, charges: 0 } };
+
 describe('DashboardPage', () => {
   function appointment(overrides: Partial<Appointment>): Appointment {
     return {
@@ -184,7 +186,7 @@ describe('DashboardPage', () => {
           overdueBalance: 250,
           openCharges: 3,
           overdueCharges: 1,
-          receivedByMethod: [],
+          receivedByMethod: [], openPatients: 0, aging: EMPTY_AGING,
         },
       }),
       { date: '2030-01-07', weekStart: '2030-01-07', week: week('2030-01-07', [0, 0, 0, 0, 0, 0, 0]), appointments: [], next: null },
@@ -256,7 +258,7 @@ describe('DashboardPage', () => {
   it('trocar de organização recarrega a página sem manter dados da organização anterior', async () => {
     let finance: DashboardSummary['finance'] = {
       from: '2030-01-01', to: '2030-01-31', receivedInPeriod: 900, billedInPeriod: 900,
-      openBalance: 0, overdueBalance: 0, openCharges: 0, overdueCharges: 0, receivedByMethod: [],
+      openBalance: 0, overdueBalance: 0, openCharges: 0, overdueCharges: 0, receivedByMethod: [], openPatients: 0, aging: EMPTY_AGING,
     };
     const { fixture, element, session, summaryFn, dayFn } = await render(['Owner'], () => summary({ activePatients: 1, finance }), psychologistDay);
     expect(element.querySelector('[data-testid="dashboard-finance"]')).not.toBeNull();

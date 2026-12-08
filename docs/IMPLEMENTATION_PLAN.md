@@ -347,6 +347,11 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   Descartar lembrete e excluir gravação de áudio passam a confirmar na própria tela (a janela nativa `confirm()`
   é bloqueada em alguns navegadores embutidos), e o lembrete repetido destaca o lembrete existente; `ApiError`
   passa a expor o `code` do Problem Details. Só frontend, sem mudança na API. `dotnet test` 306/306, frontend 184/184.
+- ✅ **Nova página do financeiro (07/12/2026):** proposta 1b dos mock-ups — "A receber" com faixas de atraso que
+  filtram a lista, recebido por forma de pagamento, faturado, gráfico de 6 meses, "Para cobrar hoje" com lembrete
+  em um clique e cobranças em Lista ou Quadro, com botão "Abrir" em cada item (ADR-033). Filtros novos em
+  `/api/charges`, faixas no resumo e `GET /api/finance/monthly` e `/api/finance/payments`. Sem migration.
+  `dotnet test` 311/311, frontend 201/201.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

@@ -25,6 +25,8 @@ public sealed class FinanceUseCases(
 {
     public const int MaxBillableRangeDays = 180;
     public const int MaxSummaryRangeDays = 366;
+    public const int DefaultHistoryMonths = 6;
+    public const int MaxHistoryMonths = 12;
 
     private const string ChargeNotFound = "Cobrança não encontrada.";
     private const string DuplicatedChargeMessage = "Esta consulta já possui uma cobrança. Cancele a cobrança existente para gerar outra.";
@@ -146,6 +148,35 @@ public sealed class FinanceUseCases(
         }
 
         return queries.GetSummaryAsync(start, end, today, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<MonthlyTotalsDto>> GetMonthlyTotalsAsync(DateOnly? until, int? months, CancellationToken cancellationToken)
+    {
+        EnsureFinanceAccess();
+        var count = months ?? DefaultHistoryMonths;
+        if (count is < 1 or > MaxHistoryMonths)
+        {
+            throw new BusinessRuleException("finance.history-range", $"Informe de 1 a {MaxHistoryMonths} meses.");
+        }
+
+        var last = until ?? Today;
+        var firstMonth = new DateOnly(last.Year, last.Month, 1).AddMonths(1 - count);
+        return queries.GetMonthlyTotalsAsync(firstMonth, count, cancellationToken);
+    }
+
+    public Task<PagedResult<PaymentListItemDto>> ListPaymentsAsync(PaymentListQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        EnsureFinanceAccess();
+        var today = Today;
+        var from = query.From ?? new DateOnly(today.Year, today.Month, 1);
+        var to = query.To ?? from.AddMonths(1).AddDays(-1);
+        if (to < from || to.DayNumber - from.DayNumber > MaxSummaryRangeDays)
+        {
+            throw new BusinessRuleException("finance.range", "Informe um período válido de até um ano.");
+        }
+
+        return queries.ListPaymentsAsync(query, from, to, today, cancellationToken);
     }
 
     public async Task<IReadOnlyList<AppointmentDto>> ListBillableAppointmentsAsync(DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)

@@ -1,0 +1,89 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Carregando quadro de cobranças" />
+}
+@if (errorMessage(); as message) {
+  <p class="page-error" role="alert">{{ message }}</p>
+}
+
+<div class="board" data-testid="charge-board">
+  @for (column of columns(); track column.key) {
+    <section [class]="'column column--' + column.key" [attr.aria-labelledby]="'coluna-' + column.key" [attr.data-testid]="'column-' + column.key">
+      <h3 class="column__title" [id]="'coluna-' + column.key">
+        <span>{{ column.title }} · {{ column.total }}</span>
+        <span>{{ sum(column.charges) | currency }}</span>
+      </h3>
+      @for (charge of column.charges; track charge.id) {
+        <article class="card" [attr.data-charge-id]="charge.id">
+          <div class="card__head">
+            <strong>{{ charge.patientName }}</strong>
+            <strong>{{ charge.balance | currency }}</strong>
+          </div>
+          @switch (column.key) {
+            @case ('overdue') {
+              <span class="card__meta">{{ sessionText(charge) }}</span>
+              <span class="card__late">{{ lateText(charge) }}</span>
+            }
+            @case ('soon') {
+              <span class="card__meta" [class.card__soon]="charge.dueDate <= today()">{{ dueText(charge) }}</span>
+            }
+            @default {
+              <span class="card__meta">Vence {{ dueDay(charge) }} · {{ charge.professionalName }}</span>
+            }
+          }
+          @if (charge.paidAmount > 0) {
+            <span class="card__meta">Pagou {{ charge.paidAmount | currency }} de {{ charge.amount | currency }}</span>
+            <div class="card__progress" role="img" [attr.aria-label]="paidPercent(charge) + '% pago'">
+              <div [style.width.%]="paidPercent(charge)"></div>
+            </div>
+          }
+          <div class="card__actions">
+            <a mat-stroked-button [routerLink]="['/financeiro/cobrancas', charge.id]" [attr.aria-label]="'Abrir cobrança de ' + charge.patientName">Abrir</a>
+            @if (column.key === 'overdue') {
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="remindingId() === charge.id"
+                (click)="remind.emit(charge)"
+                [attr.aria-label]="'Gerar lembrete de WhatsApp para ' + charge.patientName"
+                data-testid="board-remind"
+              >
+                Lembrete
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="column__empty">Nenhuma cobrança.</p>
+      }
+      @if (column.total > column.charges.length) {
+        <p class="column__more">Mostrando {{ column.charges.length }} de {{ column.total }}. Use a lista para ver todas.</p>
+      }
+    </section>
+  }
+
+  @if (payments(); as result) {
+    <section class="column column--received" aria-labelledby="coluna-recebido" data-testid="column-received">
+      <h3 class="column__title" id="coluna-recebido">
+        <span>{{ paymentsTitle() }}</span>
+        <span>{{ paymentsSum() | currency }}</span>
+      </h3>
+      @for (payment of result.items; track payment.id) {
+        <article class="card" [attr.data-payment-id]="payment.id">
+          <div class="card__head">
+            <strong>{{ payment.patientName }}</strong>
+            <strong>{{ payment.amount | currency }}</strong>
+          </div>
+          <span class="card__meta">{{ paymentText(payment) }}</span>
+          <div class="card__actions">
+            <a mat-stroked-button [routerLink]="['/financeiro/cobrancas', payment.chargeId]" [attr.aria-label]="'Abrir cobrança de ' + payment.patientName">Abrir</a>
+          </div>
+        </article>
+      } @empty {
+        <p class="column__empty">Nenhum pagamento no mês.</p>
+      }
+      @if (result.totalCount > result.items.length) {
+        <p class="column__more">+ {{ result.totalCount - result.items.length }} pagamentos no mês.</p>
+      }
+    </section>
+  }
+</div>

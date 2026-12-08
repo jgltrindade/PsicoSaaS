@@ -31,6 +31,11 @@ public interface IFinanceQueries
 
     Task<FinanceSummaryDto> GetSummaryAsync(DateOnly periodStart, DateOnly periodEnd, DateOnly today, CancellationToken cancellationToken);
 
+    /// <summary>Um item por mês, de <paramref name="firstMonth"/> (dia 1) em diante, inclusive meses sem movimento.</summary>
+    Task<IReadOnlyList<MonthlyTotalsDto>> GetMonthlyTotalsAsync(DateOnly firstMonth, int months, CancellationToken cancellationToken);
+
+    Task<PagedResult<PaymentListItemDto>> ListPaymentsAsync(PaymentListQuery query, DateOnly periodStart, DateOnly periodEnd, DateOnly today, CancellationToken cancellationToken);
+
     /// <summary>Consultas (entre as informadas) que já têm cobrança ativa.</summary>
     Task<IReadOnlyList<Guid>> ChargedAppointmentIdsAsync(IReadOnlyCollection<Guid> appointmentIds, CancellationToken cancellationToken);
 }

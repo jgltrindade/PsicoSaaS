@@ -555,6 +555,27 @@ implementação e como divergências entre a especificação e o prompt foram re
   instante no contrato atual); pagamentos têm só a data, então a hora usada para ordenar é a do lançamento quando foi
   no mesmo dia.
 
+## ADR-033 — Página do financeiro com faixas de atraso, histórico e quadro
+
+- **Status:** aceita (07/12/2026) — proposta 1b dos mock-ups do financeiro, com o "A receber" da proposta 3 e o
+  quadro da proposta 4 como visualização alternativa.
+- **Decisão:** o painel do mês mostra o saldo a receber dividido em faixas (a vencer, 1–7, 8–30 e mais de 30 dias de
+  atraso), que também filtram a lista; ao lado, recebido por forma de pagamento e faturado. Abaixo, o gráfico de
+  6 meses (o mês corrente marcado como parcial, com a média dos meses fechados) e "Para cobrar hoje", com as
+  vencidas da mais antiga para a mais recente e lembrete por WhatsApp em um clique. As cobranças têm duas
+  visualizações, Lista e Quadro (vencidas, até 7 dias, depois e pagamentos do mês); a escolha fica no
+  `localStorage` do navegador.
+- **Abrir a cobrança:** cada linha e cada cartão têm um botão "Abrir"; o nome do paciente deixa de ser link.
+- **API:** filtros novos na lista de cobranças (`open`, `professionalUserId`, `search`, `sort`),
+  `openPatients` e `aging` no resumo, e os endpoints `GET /api/finance/monthly` e `GET /api/finance/payments`.
+  As faixas são calculadas pelo vencimento em relação a hoje (São Paulo); o resumo continua considerando todas as
+  cobranças em aberto, não só as do mês. Sem migration.
+- **Lembrete pela lista:** no modo Demo, o aviso oferece "Abrir no WhatsApp" (link `wa.me`); lembrete repetido
+  (`whatsapp.reminder-duplicated`) oferece abrir a cobrança, onde o lembrete existente fica destacado (ADR-032).
+- **Limitações conhecidas:** cada coluna do quadro traz até 30 cartões e soma os valores carregados; "Para cobrar
+  hoje" carrega até 50 vencidas. O histórico agrega no servidor por mês em memória, adequado ao volume de um
+  consultório ou clínica pequena.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

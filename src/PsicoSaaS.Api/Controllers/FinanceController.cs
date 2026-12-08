@@ -16,7 +16,10 @@ namespace PsicoSaaS.Api.Controllers;
 [Produces("application/json")]
 public sealed class FinanceController(IFinanceService financeService) : ControllerBase
 {
-    /// <summary>Filtros: status (inclui Overdue, derivado), paciente, consulta e vencimento.</summary>
+    /// <summary>
+    /// Filtros: status (inclui Overdue, derivado), somente com saldo (open), paciente, consulta, psicólogo, nome do
+    /// paciente (search) e vencimento. Ordem: sort=DueDateAsc para a mais antiga primeiro.
+    /// </summary>
     [HttpGet("api/charges")]
     [ProducesResponseType<PagedResult<ChargeDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<ChargeDto>>> List([FromQuery] ChargeListQuery query, CancellationToken cancellationToken) =>
@@ -70,6 +73,20 @@ public sealed class FinanceController(IFinanceService financeService) : Controll
     [ProducesResponseType<FinanceSummaryDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<FinanceSummaryDto>> Summary(DateOnly? from, DateOnly? to, CancellationToken cancellationToken) =>
         Ok(await financeService.GetSummaryAsync(from, to, cancellationToken));
+
+    /// <summary>Recebido e faturado por mês (padrão: 6 meses terminando no mês atual; máximo 12).</summary>
+    [HttpGet("api/finance/monthly")]
+    [ProducesResponseType<IReadOnlyList<MonthlyTotalsDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<IReadOnlyList<MonthlyTotalsDto>>> Monthly(DateOnly? until, int? months, CancellationToken cancellationToken) =>
+        Ok(await financeService.GetMonthlyTotalsAsync(until, months, cancellationToken));
+
+    /// <summary>Pagamentos lançados no período (padrão: mês atual), mais recentes primeiro; estornados ficam de fora.</summary>
+    [HttpGet("api/finance/payments")]
+    [ProducesResponseType<PagedResult<PaymentListItemDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<PagedResult<PaymentListItemDto>>> Payments([FromQuery] PaymentListQuery query, CancellationToken cancellationToken) =>
+        Ok(await financeService.ListPaymentsAsync(query, cancellationToken));
 
     /// <summary>Consultas do período ainda sem cobrança ativa (para gerar cobranças).</summary>
     [HttpGet("api/finance/billable-appointments")]

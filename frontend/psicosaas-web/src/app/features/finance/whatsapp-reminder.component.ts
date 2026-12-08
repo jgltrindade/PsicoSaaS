@@ -19,7 +19,7 @@ import { Subscription } from 'rxjs';
 import { toApiError } from '../../core/http/api-error';
 import { dateKeyOf, formatDateKey, timeOf } from '../../core/time/sao-paulo-time';
 import { FinanceService } from './finance.service';
-import { WHATSAPP_STATUS_LABELS, WhatsAppMessage, canDiscardWhatsAppMessage } from './whatsapp.models';
+import { WHATSAPP_STATUS_LABELS, WhatsAppMessage, canDiscardWhatsAppMessage, isDuplicateReminder } from './whatsapp.models';
 
 /**
  * Lembrete de cobrança por WhatsApp. No modo Demo, a mensagem é apenas registrada como simulada e o
@@ -339,8 +339,4 @@ export class WhatsAppReminderComponent {
       },
     });
   }
-}
-
-function isDuplicateReminder(error: unknown): boolean {
-  return toApiError(error).code === 'whatsapp.reminder-duplicated';
 }

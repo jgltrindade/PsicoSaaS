@@ -63,10 +63,27 @@ public sealed class EfFinanceStore(AppDbContext db) : IChargeRepository, IFinanc
             charges = charges.Where(c => c.DueDate <= dueTo);
         }
 
+        if (query.Open == true)
+        {
+            charges = charges.Where(c => c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid);
+        }
+
+        if (query.ProfessionalUserId is { } professionalUserId)
+        {
+            charges = charges.Where(c => db.Appointments.Any(a => a.Id == c.AppointmentId && a.ProfessionalUserId == professionalUserId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            charges = charges.Where(c => db.Patients.Any(p => p.Id == c.PatientId && p.FullName.Contains(term)));
+        }
+
         var total = await charges.CountAsync(cancellationToken);
-        var ids = await charges
-            .OrderByDescending(c => c.DueDate)
-            .ThenByDescending(c => c.CreatedAtUtc)
+        var ordered = query.Sort == ChargeSort.DueDateAsc
+            ? charges.OrderBy(c => c.DueDate).ThenBy(c => c.CreatedAtUtc)
+            : charges.OrderByDescending(c => c.DueDate).ThenByDescending(c => c.CreatedAtUtc);
+        var ids = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(c => c.Id)
@@ -92,19 +109,124 @@ public sealed class EfFinanceStore(AppDbContext db) : IChargeRepository, IFinanc
             .Where(c => c.DueDate >= periodStart && c.DueDate <= periodEnd && c.Status != ChargeStatus.Cancelled)
             .SumAsync(c => c.Amount, cancellationToken);
 
-        var open = db.Charges.Where(c => c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid);
-        var overdue = open.Where(c => c.DueDate < today);
+        // Só as cobranças com saldo: poucas por organização, então as faixas são calculadas em memória.
+        var open = await db.Charges
+            .Where(c => c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid)
+            .Select(c => new OpenChargeRow(c.PatientId, c.DueDate, c.Amount - c.PaidAmount))
+            .ToListAsync(cancellationToken);
+        var overdue = open.Where(c => c.DueDate < today).ToList();
 
         return new FinanceSummaryDto(
             periodStart,
             periodEnd,
             receivedRows.Sum(r => r.Amount),
             billed,
-            await open.SumAsync(c => c.Amount - c.PaidAmount, cancellationToken),
-            await overdue.SumAsync(c => c.Amount - c.PaidAmount, cancellationToken),
-            await open.CountAsync(cancellationToken),
-            await overdue.CountAsync(cancellationToken),
-            receivedRows.OrderByDescending(r => r.Amount).Select(r => new PaymentMethodTotalDto(r.Method, r.Amount)).ToList());
+            open.Sum(c => c.Balance),
+            overdue.Sum(c => c.Balance),
+            open.Count,
+            overdue.Count,
+            receivedRows.OrderByDescending(r => r.Amount).Select(r => new PaymentMethodTotalDto(r.Method, r.Amount)).ToList(),
+            open.Select(c => c.PatientId).Distinct().Count(),
+            new OpenBalanceAgingDto(
+                Bucket(open, today, int.MinValue, 0),
+                Bucket(open, today, 1, 7),
+                Bucket(open, today, 8, 30),
+                Bucket(open, today, 31, int.MaxValue)));
+    }
+
+    public async Task<IReadOnlyList<MonthlyTotalsDto>> GetMonthlyTotalsAsync(DateOnly firstMonth, int months, CancellationToken cancellationToken)
+    {
+        var lastDay = firstMonth.AddMonths(months).AddDays(-1);
+        var received = await (
+                from payment in db.Payments
+                join charge in db.Charges on payment.ChargeId equals charge.Id
+                where payment.PaidOn >= firstMonth && payment.PaidOn <= lastDay && charge.Status != ChargeStatus.Refunded
+                group payment by payment.PaidOn into byDay
+                select new { Day = byDay.Key, Amount = byDay.Sum(p => p.Amount) })
+            .ToListAsync(cancellationToken);
+        var billed = await db.Charges
+            .Where(c => c.DueDate >= firstMonth && c.DueDate <= lastDay && c.Status != ChargeStatus.Cancelled)
+            .GroupBy(c => c.DueDate)
+            .Select(byDay => new { Day = byDay.Key, Amount = byDay.Sum(c => c.Amount) })
+            .ToListAsync(cancellationToken);
+
+        return Enumerable.Range(0, months).Select(index =>
+        {
+            var month = firstMonth.AddMonths(index);
+            var next = month.AddMonths(1);
+            return new MonthlyTotalsDto(
+                month,
+                received.Where(r => r.Day >= month && r.Day < next).Sum(r => r.Amount),
+                billed.Where(b => b.Day >= month && b.Day < next).Sum(b => b.Amount));
+        }).ToList();
+    }
+
+    public async Task<PagedResult<PaymentListItemDto>> ListPaymentsAsync(PaymentListQuery query, DateOnly periodStart, DateOnly periodEnd, DateOnly today, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var (page, pageSize) = Paging.Normalize(query.Page, query.PageSize);
+
+        var rows =
+            from payment in db.Payments
+            join charge in db.Charges on payment.ChargeId equals charge.Id
+            join appointment in db.Appointments on charge.AppointmentId equals appointment.Id
+            join patient in db.Patients on charge.PatientId equals patient.Id
+            join professional in db.Users on appointment.ProfessionalUserId equals professional.Id
+            where payment.PaidOn >= periodStart && payment.PaidOn <= periodEnd && charge.Status != ChargeStatus.Refunded
+            select new
+            {
+                Payment = payment,
+                Charge = charge,
+                appointment.ProfessionalUserId,
+                PatientName = patient.FullName,
+                ProfessionalName = professional.FullName,
+            };
+
+        if (query.ProfessionalUserId is { } professionalUserId)
+        {
+            rows = rows.Where(r => r.ProfessionalUserId == professionalUserId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            rows = rows.Where(r => r.PatientName.Contains(term));
+        }
+
+        var total = await rows.CountAsync(cancellationToken);
+        var items = await rows
+            .OrderByDescending(r => r.Payment.PaidOn)
+            .ThenByDescending(r => r.Payment.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<PaymentListItemDto>(
+            items.Select(r => new PaymentListItemDto(
+                r.Payment.Id,
+                r.Charge.Id,
+                r.Charge.PatientId,
+                r.PatientName,
+                r.ProfessionalName,
+                r.Payment.Amount,
+                r.Payment.Method,
+                r.Payment.PaidOn,
+                r.Charge.EffectiveStatus(today),
+                r.Charge.Balance)).ToList(),
+            page,
+            pageSize,
+            total);
+    }
+
+    private static AgingBucketDto Bucket(List<OpenChargeRow> open, DateOnly today, int minLateDays, int maxLateDays)
+    {
+        var inBucket = open.Where(c =>
+        {
+            var lateDays = today.DayNumber - c.DueDate.DayNumber;
+            return lateDays >= minLateDays && lateDays <= maxLateDays;
+        }).ToList();
+        return new AgingBucketDto(inBucket.Sum(c => c.Balance), inBucket.Count);
     }
 
     public async Task<IReadOnlyList<Guid>> ChargedAppointmentIdsAsync(IReadOnlyCollection<Guid> appointmentIds, CancellationToken cancellationToken)
@@ -172,4 +294,6 @@ public sealed class EfFinanceStore(AppDbContext db) : IChargeRepository, IFinanc
                 payments.Where(p => p.ChargeId == id).Select(p => p.Dto).ToList());
         }).ToList();
     }
+
+    private sealed record OpenChargeRow(Guid PatientId, DateOnly DueDate, decimal Balance);
 }
