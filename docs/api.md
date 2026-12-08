@@ -136,12 +136,26 @@ ou já usado), `invitation.password`, `invitation.locked`, `invitation.user-inva
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/patients?search=&status=&professionalUserId=&page=&pageSize=` | autenticado | Lista (psicólogo vê só os vinculados) |
+| GET | `/patients?search=&status=&professionalUserId=&unassigned=&filter=&sort=&page=&pageSize=` | autenticado | Lista (psicólogo vê só os vinculados). `filter`: `Today`, `Next7Days`, `NoReturn`, `Overdue` (só papéis financeiros; outros recebem 403) ou `New`; `sort`: `Name` (padrão), `NextAppointment` ou `LastAppointment`; `unassigned=true` lista quem não tem psicólogo |
+| GET | `/patients/summary?professionalUserId=` | autenticado | Contagens do topo da lista: `total`, `active`, `inactive`, `today`, `next7Days`, `noReturn`, `noReturnOver30Days`, `new`, `noProfessional` e, só para papéis financeiros, `overdue` e `overdueAmount` (null para os demais) |
 | GET | `/patients/{id}` | autenticado | Detalhe com vínculos e permissões |
 | POST | `/patients` | `PatientsWrite` | Cadastra (psicólogo fica vinculado automaticamente) |
 | PUT | `/patients/{id}` | `PatientsWrite` | Edita dados e situação |
 | POST | `/patients/{id}/assignments` | `PatientAssignmentsManage` | Vincula psicólogo |
 | DELETE | `/patients/{id}/assignments/{professionalUserId}` | `PatientAssignmentsManage` | Encerra vínculo |
+
+Cada item da lista traz, além de nome, contato, situação e psicólogos (ADR-034):
+
+- `isNew`: cadastrado nos últimos 30 dias.
+- `followUp`: `Scheduled`, `NoReturn`, `NoProfessional` ou `Inactive`.
+- `nextAppointment`: `{ appointmentId, startsAtUtc, professionalUserId, sessionNumber }` ou null.
+- `lastCompletedAtUtc`: última consulta realizada.
+- `missedSinceLast`: falta ou cancelamento depois dela, nos últimos 60 dias (`{ startsAtUtc, status }`).
+- `rhythm`: `Weekly`, `Biweekly` ou `Monthly`, estimado pelas últimas sessões realizadas.
+- `balance`: `{ overdue, upcoming }`, só para papéis financeiros; null para os demais.
+
+Os campos de consulta seguem a visibilidade da agenda: o psicólogo só vê as próprias consultas. Nenhum dado clínico
+entra na lista.
 
 ## Agenda (`/appointments`)
 

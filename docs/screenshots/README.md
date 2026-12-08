@@ -10,8 +10,8 @@ Desktop em 1440 × 900 e celular em 390 × 844, ambos com densidade 2× (PNG).
 | `03-painel-clinica.png` | Painel da proprietária da clínica: consultas do dia, próximos 7 dias e financeiro do mês |
 | `04-agenda-semana.png` | Agenda semanal com consultas de vários psicólogos |
 | `05-agenda-mes.png` | Agenda mensal |
-| `06-pacientes-lista.png` | Pacientes em lista |
-| `07-pacientes-cards.png` | Pacientes em cards (alternância sem recarregar) |
+| `06-pacientes-lista.png` | Pacientes em lista: resumo clicável, filtros rápidos, última e próxima consulta e financeiro |
+| `07-pacientes-cards.png` | Pacientes em cards: próxima consulta ou motivo de atenção em destaque e ações diretas |
 | `08-financeiro.png` | Financeiro: resumo do mês e cobranças |
 | `09-cobranca-pagamentos-whatsapp.png` | Cobrança parcialmente paga com lembrete por WhatsApp (modo Demo) |
 | `10-mensagens-whatsapp.png` | Histórico de mensagens de WhatsApp |
@@ -25,5 +25,5 @@ Desktop em 1440 × 900 e celular em 390 × 844, ambos com densidade 2× (PNG).
 | `18-atendimento-prontuario-audio.png` | Atendimento: registro clínico finalizado com adendo e áudio criptografado |
 | `19-celular-login.png` | Login no celular |
 | `20-celular-painel.png` | Painel no celular |
-| `21-celular-pacientes-cards.png` | Pacientes em cards no celular |
+| `21-celular-pacientes-cards.png` | Pacientes em cards no celular, com resumo e filtros em faixa rolável |
 | `22-celular-agenda-dia.png` | Agenda do dia no celular |

@@ -20,6 +20,12 @@ public sealed class PatientsController(IPatientService patientService) : Control
     public async Task<ActionResult<PagedResult<PatientListItemDto>>> List([FromQuery] PatientListQuery query, CancellationToken cancellationToken) =>
         Ok(await patientService.ListAsync(query, cancellationToken));
 
+    /// <summary>Contagens do topo da lista (mesmo escopo dela); valores financeiros só para papéis financeiros.</summary>
+    [HttpGet("summary")]
+    [ProducesResponseType<PatientSummaryDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<PatientSummaryDto>> Summary([FromQuery] Guid? professionalUserId, CancellationToken cancellationToken) =>
+        Ok(await patientService.GetSummaryAsync(professionalUserId, cancellationToken));
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<PatientDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

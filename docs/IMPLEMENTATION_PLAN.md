@@ -352,6 +352,15 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   em um clique e cobranças em Lista ou Quadro, com botão "Abrir" em cada item (ADR-033). Filtros novos em
   `/api/charges`, faixas no resumo e `GET /api/finance/monthly` e `/api/finance/payments`. Sem migration.
   `dotnet test` 311/311, frontend 201/201.
+- ✅ **Nova lista de pacientes (08/12/2026):** proposta 1b dos mock-ups. A página traz:
+  - quadros de resumo e filtros rápidos que aplicam o mesmo filtro;
+  - filtros por psicólogo (inclusive "Sem psicólogo") e ordenação;
+  - lista com última e próxima consulta e financeiro, este só para papéis financeiros;
+  - cards com a próxima consulta em destaque, ritmo e as ações "Agendar", "Vincular psicólogo" ou
+    "Editar dados", mais WhatsApp (ADR-034).
+
+  Filtros novos e `GET /api/patients/summary`. Os campos de consulta seguem a visibilidade da agenda. Sem migration.
+  `dotnet test` 320/320, frontend 213/213.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

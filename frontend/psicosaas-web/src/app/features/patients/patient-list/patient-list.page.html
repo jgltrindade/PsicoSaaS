@@ -3,6 +3,8 @@
     <h1 class="page-header__title">Pacientes</h1>
     @if (onlyAssigned()) {
       <p class="page-header__subtitle">Exibindo apenas pacientes vinculados a você.</p>
+    } @else if (summary(); as s) {
+      <p class="page-header__subtitle">{{ s.total }} cadastrados · {{ s.active }} ativos</p>
     }
   </div>
   @if (canCreate()) {
@@ -13,40 +15,95 @@
   }
 </header>
 
-<div class="filters">
-  <mat-form-field appearance="outline" class="filters__search" subscriptSizing="dynamic">
-    <mat-label>Buscar por nome ou telefone</mat-label>
-    <mat-icon matPrefix>search</mat-icon>
-    <input matInput [formControl]="searchControl" autocomplete="off" />
-  </mat-form-field>
+@if (tiles().length > 0) {
+  <section class="tiles" aria-label="Resumo dos pacientes" data-testid="summary-tiles">
+    @for (tile of tiles(); track tile.key) {
+      <button
+        type="button"
+        class="tile tile--{{ tile.tone }}"
+        [class.tile--selected]="quickFilter() === tile.key"
+        [attr.aria-pressed]="quickFilter() === tile.key"
+        (click)="selectQuickFilter(tile.key)"
+        [attr.data-testid]="'tile-' + tile.key"
+      >
+        <span class="tile__label">{{ tile.label }}</span>
+        <span class="tile__value">{{ tile.value }}</span>
+        <span class="tile__detail">{{ tile.detail }}</span>
+      </button>
+    }
+  </section>
+}
 
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Situação</mat-label>
-    <mat-select [formControl]="statusControl">
-      <mat-option [value]="null">Todos</mat-option>
-      <mat-option value="Active">{{ statusLabels.Active }}</mat-option>
-      <mat-option value="Inactive">{{ statusLabels.Inactive }}</mat-option>
-    </mat-select>
-  </mat-form-field>
+<section class="toolbar" aria-label="Filtros">
+  @if (quickFilters().length > 0) {
+    <div class="chips" role="group" aria-label="Filtros rápidos">
+      @for (option of quickFilters(); track option.key) {
+        <button
+          type="button"
+          class="chip chip--{{ option.tone }}"
+          [class.chip--selected]="quickFilter() === option.key"
+          [attr.aria-pressed]="quickFilter() === option.key"
+          (click)="selectQuickFilter(option.key)"
+          [attr.data-testid]="'chip-' + option.key"
+        >
+          @if (quickFilter() === option.key) {
+            <mat-icon class="chip__check" aria-hidden="true">check</mat-icon>
+          }
+          {{ option.label }}
+          <span class="chip__count">{{ option.count }}</span>
+        </button>
+      }
+    </div>
+  }
 
-  <mat-button-toggle-group
-    class="filters__view"
-    [value]="viewMode()"
-    (change)="onViewModeChange($event)"
-    aria-label="Modo de visualização"
-    hideSingleSelectionIndicator
-    data-testid="view-mode"
-  >
-    <mat-button-toggle value="table" aria-label="Visualizar em lista" data-testid="view-table">
-      <mat-icon>view_list</mat-icon>
-      <span class="filters__view-label">Lista</span>
-    </mat-button-toggle>
-    <mat-button-toggle value="cards" aria-label="Visualizar em cards" data-testid="view-cards">
-      <mat-icon>grid_view</mat-icon>
-      <span class="filters__view-label">Cards</span>
-    </mat-button-toggle>
-  </mat-button-toggle-group>
-</div>
+  <div class="filters">
+    <mat-form-field appearance="outline" class="filters__search" subscriptSizing="dynamic">
+      <mat-label>Buscar por nome ou telefone</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [formControl]="searchControl" autocomplete="off" />
+    </mat-form-field>
+
+    @if (!onlyAssigned()) {
+      <mat-form-field appearance="outline" class="filters__select" subscriptSizing="dynamic">
+        <mat-label>Psicólogo</mat-label>
+        <mat-select [value]="professionalFilter()" (selectionChange)="onProfessionalChange($event)" data-testid="professional-filter">
+          <mat-option [value]="allProfessionalsValue">Todos</mat-option>
+          @for (professional of professionals(); track professional.userId) {
+            <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
+          }
+          <mat-option [value]="unassignedValue">Sem psicólogo</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="filters__select" subscriptSizing="dynamic">
+      <mat-label>Ordenar por</mat-label>
+      <mat-select [value]="sort()" (selectionChange)="onSortChange($event)" data-testid="sort">
+        <mat-option value="Name">Nome</mat-option>
+        <mat-option value="NextAppointment">Próxima consulta</mat-option>
+        <mat-option value="LastAppointment">Última consulta</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-button-toggle-group
+      class="filters__view"
+      [value]="viewMode()"
+      (change)="onViewModeChange($event)"
+      aria-label="Modo de visualização"
+      hideSingleSelectionIndicator
+      data-testid="view-mode"
+    >
+      <mat-button-toggle value="table" aria-label="Visualizar em lista" data-testid="view-table">
+        <mat-icon>view_list</mat-icon>
+        <span class="filters__view-label">Lista</span>
+      </mat-button-toggle>
+      <mat-button-toggle value="cards" aria-label="Visualizar em cards" data-testid="view-cards">
+        <mat-icon>grid_view</mat-icon>
+        <span class="filters__view-label">Cards</span>
+      </mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+</section>
 
 @if (errorMessage(); as message) {
   <p class="page-error" role="alert">{{ message }}</p>
@@ -71,11 +128,20 @@
     @if (items().length > 0) {
       <ul class="cards-grid" data-testid="patient-cards">
         @for (patient of items(); track patient.id) {
-          <li><app-patient-card [patient]="patient" [canEdit]="canEdit()" /></li>
+          <li>
+            <app-patient-card
+              [patient]="patient"
+              [now]="now()"
+              [canSchedule]="canSchedule()"
+              [canManageAssignments]="canManageAssignments()"
+              [canEdit]="canEdit()"
+              (schedule)="schedule($event)"
+            />
+          </li>
         }
       </ul>
     } @else if (!loading()) {
-      <p class="cards-empty">Nenhum paciente encontrado.</p>
+      <p class="empty">Nenhum paciente encontrado.</p>
     }
     <div class="cards-paginator">
       <ng-container *ngTemplateOutlet="paginator" />
@@ -88,36 +154,87 @@
     }
 
     <table mat-table [dataSource]="items()" aria-label="Lista de pacientes">
-      <ng-container matColumnDef="fullName">
-        <th mat-header-cell *matHeaderCellDef>Nome</th>
+      <ng-container matColumnDef="patient">
+        <th mat-header-cell *matHeaderCellDef>Paciente</th>
         <td mat-cell *matCellDef="let patient">
-          <a [routerLink]="['/pacientes', patient.id]" class="table-link">{{ patient.fullName }}</a>
+          <div class="who">
+            <span
+              class="avatar avatar--tone-{{ patient.followUp === 'Inactive' || patient.followUp === 'NoProfessional' ? 'neutral' : tone(patient.fullName) }}"
+              aria-hidden="true"
+              >{{ initials(patient.fullName) }}</span
+            >
+            <div class="who__text">
+              <span class="who__name">
+                {{ patient.fullName }}
+                @if (patient.isNew) {
+                  <span class="badge badge--info">Novo</span>
+                }
+              </span>
+              <span class="cell-note">{{ patient.phone | phone }}</span>
+            </div>
+          </div>
         </td>
       </ng-container>
 
-      <ng-container matColumnDef="phone">
-        <th mat-header-cell *matHeaderCellDef>Telefone</th>
-        <td mat-cell *matCellDef="let patient">{{ patient.phone | phone }}</td>
+      <ng-container matColumnDef="professionals">
+        <th mat-header-cell *matHeaderCellDef>Psicólogo</th>
+        <td mat-cell *matCellDef="let patient">
+          @if (professionalNames(patient); as names) {
+            {{ names }}
+          } @else {
+            <span class="text-error">Sem vínculo</span>
+          }
+        </td>
       </ng-container>
 
-      <ng-container matColumnDef="professionals">
-        <th mat-header-cell *matHeaderCellDef>Psicólogos</th>
-        <td mat-cell *matCellDef="let patient">{{ professionalNames(patient) }}</td>
+      <ng-container matColumnDef="last">
+        <th mat-header-cell *matHeaderCellDef>Última consulta</th>
+        <td mat-cell *matCellDef="let patient">
+          @let lastInfo = last(patient);
+          <span [class.cell-muted]="!patient.lastCompletedAtUtc">{{ lastInfo.text }}</span>
+          @if (lastInfo.note) {
+            <span class="cell-note cell-note--warning">{{ lastInfo.note }}</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="next">
+        <th mat-header-cell *matHeaderCellDef>Próxima consulta</th>
+        <td mat-cell *matCellDef="let patient">
+          @let nextInfo = next(patient);
+          <span class="next next--{{ nextInfo.tone }}" data-testid="next-cell">{{ nextInfo.text }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="finance">
+        <th mat-header-cell *matHeaderCellDef>Financeiro</th>
+        <td mat-cell *matCellDef="let patient">
+          @if (finance(patient); as f) {
+            <span [class.text-error]="f.overdue" [class.cell-muted]="f.text === 'Em dia'">{{ f.text }}</span>
+          }
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef>Situação</th>
         <td mat-cell *matCellDef="let patient">
           <span class="status-badge" [class.status-badge--inactive]="patient.status === 'Inactive'">
-            {{ statusLabels[patient.status === 'Inactive' ? 'Inactive' : 'Active'] }}
+            {{ patient.status === 'Inactive' ? 'Inativo' : 'Ativo' }}
           </span>
         </td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let patient" class="actions-cell">
+          <a mat-stroked-button [routerLink]="['/pacientes', patient.id]" [attr.aria-label]="'Abrir ' + patient.fullName">Abrir</a>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns()" [class.row--inactive]="row.status === 'Inactive'"></tr>
       <tr class="mat-mdc-row" *matNoDataRow>
-        <td class="mat-mdc-cell table-empty" [attr.colspan]="columns.length">
+        <td class="mat-mdc-cell empty" [attr.colspan]="columns().length">
           @if (!loading()) {
             Nenhum paciente encontrado.
           }

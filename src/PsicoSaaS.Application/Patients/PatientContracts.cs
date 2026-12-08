@@ -16,9 +16,64 @@ public sealed class PatientListQuery
     /// <summary>Restringe aos pacientes vinculados a um psicólogo da organização.</summary>
     public Guid? ProfessionalUserId { get; init; }
 
+    /// <summary>Só pacientes sem psicólogo com vínculo ativo (ignorado com <see cref="ProfessionalUserId"/>).</summary>
+    public bool? Unassigned { get; init; }
+
+    /// <summary>Filtro rápido da lista (combina com busca, situação e psicólogo).</summary>
+    public PatientListFilter? Filter { get; init; }
+
+    public PatientListSort? Sort { get; init; }
+
     public int? Page { get; init; }
 
     public int? PageSize { get; init; }
+}
+
+/// <summary>Filtros rápidos. As datas seguem o calendário de São Paulo; as consultas, a visibilidade da agenda.</summary>
+public enum PatientListFilter
+{
+    /// <summary>Próxima consulta (agendada ou confirmada, ainda não terminada) hoje.</summary>
+    Today = 1,
+
+    /// <summary>Próxima consulta de hoje até daqui a 6 dias.</summary>
+    Next7Days = 2,
+
+    /// <summary>Ativo, com psicólogo vinculado e sem consulta futura agendada ou confirmada.</summary>
+    NoReturn = 3,
+
+    /// <summary>Com cobrança vencida (somente papéis financeiros).</summary>
+    Overdue = 4,
+
+    /// <summary>Cadastrado nos últimos 30 dias.</summary>
+    New = 5,
+}
+
+public enum PatientListSort
+{
+    Name = 1,
+
+    /// <summary>Próxima consulta mais cedo primeiro; quem não tem fica no fim.</summary>
+    NextAppointment = 2,
+
+    /// <summary>Consulta realizada mais recente primeiro; quem não tem fica no fim.</summary>
+    LastAppointment = 3,
+}
+
+/// <summary>Situação do acompanhamento, derivada na leitura.</summary>
+public enum PatientFollowUp
+{
+    Scheduled = 1,
+    NoReturn = 2,
+    NoProfessional = 3,
+    Inactive = 4,
+}
+
+/// <summary>Ritmo estimado pelo intervalo mediano entre as últimas consultas realizadas.</summary>
+public enum PatientRhythm
+{
+    Weekly = 1,
+    Biweekly = 2,
+    Monthly = 3,
 }
 
 public class SavePatientRequest
@@ -74,13 +129,53 @@ public sealed class AssignProfessionalRequest
 
 public sealed record ProfessionalDto(Guid UserId, string FullName);
 
+/// <summary>
+/// Item da lista. Datas de consulta vêm da agenda visível ao usuário (psicólogo: só as próprias);
+/// <paramref name="Balance"/> só para papéis financeiros. Nenhum dado clínico.
+/// </summary>
+/// <param name="IsNew">Cadastrado nos últimos 30 dias.</param>
+/// <param name="LastCompletedAtUtc">Início da consulta realizada mais recente.</param>
+/// <param name="MissedSinceLast">Falta ou cancelamento mais recente depois da última consulta realizada (até 60 dias).</param>
 public sealed record PatientListItemDto(
     Guid Id,
     string FullName,
     string Phone,
     string? Email,
     PatientStatus Status,
-    IReadOnlyList<ProfessionalDto> Professionals);
+    IReadOnlyList<ProfessionalDto> Professionals,
+    bool IsNew,
+    PatientFollowUp FollowUp,
+    PatientNextAppointmentDto? NextAppointment,
+    DateTime? LastCompletedAtUtc,
+    PatientMissedAppointmentDto? MissedSinceLast,
+    PatientRhythm? Rhythm,
+    PatientBalanceDto? Balance);
+
+/// <param name="SessionNumber">Consultas realizadas com o mesmo profissional antes desta + 1.</param>
+public sealed record PatientNextAppointmentDto(Guid AppointmentId, DateTime StartsAtUtc, Guid ProfessionalUserId, int SessionNumber);
+
+/// <param name="Status">NoShow (falta) ou Cancelled (desmarcada).</param>
+public sealed record PatientMissedAppointmentDto(DateTime StartsAtUtc, AppointmentStatus Status);
+
+/// <summary>Saldos em aberto: vencido (vencimento antes de hoje) e a vencer.</summary>
+public sealed record PatientBalanceDto(decimal Overdue, decimal Upcoming);
+
+/// <summary>
+/// Contagens do topo da lista, no mesmo escopo dela. <paramref name="Overdue"/> e
+/// <paramref name="OverdueAmount"/> só para papéis financeiros.
+/// </summary>
+public sealed record PatientSummaryDto(
+    int Total,
+    int Active,
+    int Inactive,
+    int Today,
+    int Next7Days,
+    int NoReturn,
+    int NoReturnOver30Days,
+    int New,
+    int NoProfessional,
+    int? Overdue,
+    decimal? OverdueAmount);
 
 /// <summary>CanAccessClinical: psicólogo com vínculo ativo (prontuário e áudio).</summary>
 public sealed record PatientPermissionsDto(bool CanEdit, bool CanManageAssignments, bool CanAccessClinical);
@@ -104,6 +199,8 @@ public sealed record PatientDetailDto(
 public interface IPatientService
 {
     Task<PagedResult<PatientListItemDto>> ListAsync(PatientListQuery query, CancellationToken cancellationToken);
+
+    Task<PatientSummaryDto> GetSummaryAsync(Guid? professionalUserId, CancellationToken cancellationToken);
 
     Task<PatientDetailDto> GetAsync(Guid id, CancellationToken cancellationToken);
 

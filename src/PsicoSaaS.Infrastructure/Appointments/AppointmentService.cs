@@ -227,22 +227,7 @@ public sealed class AppointmentService(
         return appointment;
     }
 
-    private IQueryable<Appointment> VisibleAppointments()
-    {
-        var tenant = tenantContext.Required;
-        if (AccessRules.CanViewAllAppointments(tenant))
-        {
-            return db.Appointments;
-        }
-
-        if (tenant.IsInRole(OrganizationRole.Psychologist))
-        {
-            var userId = tenant.UserId;
-            return db.Appointments.Where(a => a.ProfessionalUserId == userId);
-        }
-
-        return db.Appointments.Where(_ => false);
-    }
+    private IQueryable<Appointment> VisibleAppointments() => db.Appointments.VisibleTo(tenantContext.Required);
 
     /// <summary>
     /// Serializa agendamentos concorrentes do mesmo profissional: bloqueia a linha da associação

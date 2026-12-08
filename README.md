@@ -22,7 +22,11 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 - Página inicial com os atendimentos do dia escolhido numa faixa de 7 dias, o próximo atendimento em destaque (contato, número da sessão e resumo do prontuário) e os pacientes que precisam de atenção.
 
 **Para a clínica (proprietário, administração e recepção)**
-- Pacientes em lista ou em cards, com busca, situação e psicólogos vinculados.
+- Pacientes em lista ou em cards:
+  - resumo clicável: ativos, consultas nos próximos 7 dias, sem retorno marcado, cobrança vencida e novos;
+  - filtros rápidos, busca, filtro por psicólogo e ordenação;
+  - última e próxima consulta de cada paciente;
+  - nos cards, ações diretas: agendar, vincular psicólogo ou WhatsApp.
 - Equipe por convite (o gestor nunca vê dados de outras organizações), papéis por organização e unidades de atendimento.
 - Auditoria de acessos e operações administrativas, sem senhas, tokens ou conteúdo clínico.
 - Minha conta: sessões ativas, encerramento de sessões e troca de senha.
@@ -44,7 +48,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 | Pacientes em cards | Cobrança e lembrete por WhatsApp |
 |---|---|
-| ![Pacientes em cards com contato e psicólogos vinculados](docs/screenshots/07-pacientes-cards.png) | ![Cobrança parcialmente paga com lembrete por WhatsApp em modo demonstração](docs/screenshots/09-cobranca-pagamentos-whatsapp.png) |
+| ![Pacientes em cards com resumo clicável, filtros rápidos e a próxima consulta em destaque](docs/screenshots/07-pacientes-cards.png) | ![Cobrança parcialmente paga com lembrete por WhatsApp em modo demonstração](docs/screenshots/09-cobranca-pagamentos-whatsapp.png) |
 | **Auditoria** | **Login (ilustração sorteada a cada acesso)** |
 | ![Auditoria de acessos e operações](docs/screenshots/13-auditoria.png) | ![Tela de login com ilustração de consultório](docs/screenshots/01-login-consultorio.png) |
 

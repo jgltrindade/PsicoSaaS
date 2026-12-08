@@ -576,6 +576,45 @@ implementação e como divergências entre a especificação e o prompt foram re
   hoje" carrega até 50 vencidas. O histórico agrega no servidor por mês em memória, adequado ao volume de um
   consultório ou clínica pequena.
 
+## ADR-034 — Lista de pacientes com resumo, filtros rápidos e acompanhamento
+
+- **Status:** aceita (08/12/2026) — proposta 1b dos mock-ups de pacientes: a lista da proposta 1 com a
+  visualização em cards e os filtros rápidos da proposta 2. Os quadros de resumo e os filtros rápidos ficam juntos
+  e aplicam o mesmo filtro.
+- **Decisão:** o topo mostra quadros clicáveis:
+  - Ativos;
+  - Consulta nos próximos 7 dias;
+  - Sem retorno marcado;
+  - Com cobrança vencida (só papéis financeiros);
+  - Novos em 30 dias.
+
+  Abaixo ficam os filtros rápidos com contagem, a busca, o seletor de psicólogo (com "Sem psicólogo"), a
+  ordenação (nome, próxima consulta ou última consulta) e Lista/Cards. A escolha de visualização continua no
+  `localStorage`.
+- **Lista:** colunas Paciente (com "Novo"), Psicólogo, Última consulta (com a falta ou desmarcação, ou há quantos
+  dias, quando não há retorno), Próxima consulta, Financeiro (só papéis financeiros) e Situação, com o botão
+  "Abrir".
+- **Cards:** a próxima consulta ou o motivo de atenção aparece em destaque, com etiquetas de ritmo, "Novo" e saldo.
+  A ação ao lado de "Abrir" depende da situação:
+  - "Agendar": abre o agendamento com o paciente já escolhido;
+  - "Vincular psicólogo": quando não há psicólogo;
+  - "Editar dados": quando o paciente está inativo.
+
+  O WhatsApp abre a conversa (`wa.me`) sem mensagem pronta e sem dado clínico.
+- **Regras:**
+  - "Sem retorno": paciente ativo, com psicólogo e sem consulta agendada ou confirmada no futuro.
+  - "Próximos 7 dias": de hoje até hoje + 6, no fuso de São Paulo.
+  - "Novo": cadastrado nos últimos 30 dias.
+  - O ritmo (semanal, quinzenal, mensal) é uma estimativa: a mediana dos intervalos entre as últimas sessões
+    realizadas (no mínimo 3).
+- **Visibilidade:**
+  - Os campos de consulta seguem a agenda: o psicólogo só vê as próprias consultas, mesmo de paciente que divide
+    com outro profissional.
+  - Saldo, quadro e filtro de cobrança vencida são só para Owner, ClinicAdmin e Financial; para os demais papéis,
+    o filtro `Overdue` responde 403.
+- **API:** `filter`, `sort` e `unassigned` em `GET /api/patients`, campos novos no item e
+  `GET /api/patients/summary`. Os dados são calculados em consultas agrupadas por página. Sem migration.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita

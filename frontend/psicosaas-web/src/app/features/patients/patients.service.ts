@@ -2,7 +2,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { PagedResult, PatientDetail, PatientFormValue, PatientListItem, PatientListQuery, Professional } from './patients.models';
+import {
+  PagedResult,
+  PatientDetail,
+  PatientFormValue,
+  PatientListItem,
+  PatientListQuery,
+  PatientSummary,
+  Professional,
+} from './patients.models';
 
 @Injectable({ providedIn: 'root' })
 export class PatientsService {
@@ -18,7 +26,24 @@ export class PatientsService {
     if (query.status) {
       params = params.set('status', query.status);
     }
+    if (query.filter) {
+      params = params.set('filter', query.filter);
+    }
+    if (query.professionalUserId) {
+      params = params.set('professionalUserId', query.professionalUserId);
+    } else if (query.unassigned) {
+      params = params.set('unassigned', true);
+    }
+    if (query.sort && query.sort !== 'Name') {
+      params = params.set('sort', query.sort);
+    }
     return this.http.get<PagedResult<PatientListItem>>(this.baseUrl, { params });
+  }
+
+  /** Contagens do topo da lista (mesmo escopo dela). */
+  summary(professionalUserId?: string | null): Observable<PatientSummary> {
+    const params = professionalUserId ? new HttpParams().set('professionalUserId', professionalUserId) : undefined;
+    return this.http.get<PatientSummary>(`${this.baseUrl}/summary`, { params });
   }
 
   get(id: string): Observable<PatientDetail> {

@@ -7,6 +7,7 @@ using PsicoSaaS.Domain.Common;
 using PsicoSaaS.Domain.Entities;
 using PsicoSaaS.Domain.Enums;
 using PsicoSaaS.Domain.Exceptions;
+using PsicoSaaS.Infrastructure.Appointments;
 using PsicoSaaS.Infrastructure.Persistence;
 
 namespace PsicoSaaS.Infrastructure.Patients;
@@ -23,6 +24,9 @@ public sealed class PatientService(
     TimeProvider timeProvider) : IPatientService
 {
     private const string PatientNotFound = "Paciente não encontrado.";
+    private const int NewPatientDays = 30;
+    private const int LongWithoutVisitDays = 30;
+    private const int MissedLookbackDays = 60;
 
     private DateTime UtcNow => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -30,6 +34,10 @@ public sealed class PatientService(
     {
         ArgumentNullException.ThrowIfNull(query);
         var (page, pageSize) = Paging.Normalize(query.Page, query.PageSize);
+        var tenant = tenantContext.Required;
+        var window = ListWindow.From(timeProvider);
+        var appointments = db.Appointments.VisibleTo(tenant);
+        var upcoming = Upcoming(appointments, window.NowUtc);
 
         var patients = VisiblePatients();
 
@@ -51,22 +59,85 @@ public sealed class PatientService(
         {
             patients = patients.Where(p => p.Assignments.Any(a => a.IsActive && a.ProfessionalUserId == professionalUserId));
         }
+        else if (query.Unassigned == true)
+        {
+            patients = patients.Where(p => !p.Assignments.Any(a => a.IsActive));
+        }
+
+        if (query.Filter is { } filter)
+        {
+            if (filter == PatientListFilter.Overdue && !AccessRules.CanManageFinance(tenant))
+            {
+                throw new ForbiddenAccessException("Seu papel não permite consultar cobranças.");
+            }
+
+            patients = ApplyFilter(patients, filter, upcoming, window);
+        }
 
         var total = await patients.CountAsync(cancellationToken);
-        var rows = await patients
-            .OrderBy(p => p.FullName)
-            .ThenBy(p => p.Id)
+        var rows = await Sort(patients, query.Sort, appointments, upcoming)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(p => new { p.Id, p.FullName, p.Phone, p.Email, p.Status })
+            .Select(p => new PatientRow(p.Id, p.FullName, p.Phone, p.Email, p.Status, p.CreatedAtUtc))
             .ToListAsync(cancellationToken);
 
-        var professionals = await LoadProfessionalsAsync(rows.Select(r => r.Id).ToList(), cancellationToken);
-        var items = rows
-            .Select(r => new PatientListItemDto(r.Id, r.FullName, r.Phone, r.Email, r.Status, professionals.GetValueOrDefault(r.Id, [])))
-            .ToList();
-
+        var items = await DescribeAsync(rows, tenant, appointments, window, cancellationToken);
         return new PagedResult<PatientListItemDto>(items, page, pageSize, total);
+    }
+
+    public async Task<PatientSummaryDto> GetSummaryAsync(Guid? professionalUserId, CancellationToken cancellationToken)
+    {
+        var tenant = tenantContext.Required;
+        var window = ListWindow.From(timeProvider);
+        var appointments = db.Appointments.VisibleTo(tenant);
+        var upcoming = Upcoming(appointments, window.NowUtc);
+
+        var patients = VisiblePatients();
+        if (professionalUserId is { } id)
+        {
+            patients = patients.Where(p => p.Assignments.Any(a => a.IsActive && a.ProfessionalUserId == id));
+        }
+
+        var total = await patients.CountAsync(cancellationToken);
+        var active = await patients.CountAsync(p => p.Status == PatientStatus.Active, cancellationToken);
+        var today = await ApplyFilter(patients, PatientListFilter.Today, upcoming, window).CountAsync(cancellationToken);
+        var next7Days = await ApplyFilter(patients, PatientListFilter.Next7Days, upcoming, window).CountAsync(cancellationToken);
+        var noReturn = ApplyFilter(patients, PatientListFilter.NoReturn, upcoming, window);
+        var noReturnCount = await noReturn.CountAsync(cancellationToken);
+
+        var longAgo = window.NowUtc.AddDays(-LongWithoutVisitDays);
+        var noReturnLong = await noReturn.CountAsync(
+            p => p.CreatedAtUtc < longAgo
+                && !appointments.Any(a => a.PatientId == p.Id && a.Status == AppointmentStatus.Completed && a.StartsAtUtc >= longAgo),
+            cancellationToken);
+        var newPatients = await ApplyFilter(patients, PatientListFilter.New, upcoming, window).CountAsync(cancellationToken);
+        var noProfessional = await patients.CountAsync(p => p.Status == PatientStatus.Active && !p.Assignments.Any(a => a.IsActive), cancellationToken);
+
+        int? overdue = null;
+        decimal? overdueAmount = null;
+        if (AccessRules.CanManageFinance(tenant))
+        {
+            var businessToday = window.Today;
+            var overdueCharges = db.Charges.Where(c =>
+                (c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid)
+                && c.DueDate < businessToday
+                && patients.Any(p => p.Id == c.PatientId));
+            overdue = await overdueCharges.Select(c => c.PatientId).Distinct().CountAsync(cancellationToken);
+            overdueAmount = await overdueCharges.SumAsync(c => (decimal?)(c.Amount - c.PaidAmount), cancellationToken) ?? 0m;
+        }
+
+        return new PatientSummaryDto(
+            total,
+            active,
+            total - active,
+            today,
+            next7Days,
+            noReturnCount,
+            noReturnLong,
+            newPatients,
+            noProfessional,
+            overdue,
+            overdueAmount);
     }
 
     public async Task<PatientDetailDto> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -178,6 +249,168 @@ public sealed class PatientService(
 
     /// <summary>Pacientes visíveis ao usuário: todos (papéis administrativos) ou apenas os vinculados.</summary>
     private IQueryable<Patient> VisiblePatients() => db.Patients.VisibleTo(tenantContext.Required);
+
+    /// <summary>Consultas agendadas ou confirmadas que ainda não terminaram.</summary>
+    private static IQueryable<Appointment> Upcoming(IQueryable<Appointment> appointments, DateTime nowUtc) =>
+        appointments.Where(a => (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed) && a.EndsAtUtc > nowUtc);
+
+    private IQueryable<Patient> ApplyFilter(IQueryable<Patient> patients, PatientListFilter filter, IQueryable<Appointment> upcoming, ListWindow window)
+    {
+        var startOfTomorrow = window.StartOfTomorrowUtc;
+        var startOfDay7 = window.StartOfDay7Utc;
+        var newSince = window.NowUtc.AddDays(-NewPatientDays);
+        var today = window.Today;
+
+        return filter switch
+        {
+            PatientListFilter.Today => patients.Where(p => upcoming.Any(a => a.PatientId == p.Id && a.StartsAtUtc < startOfTomorrow)),
+            PatientListFilter.Next7Days => patients.Where(p => upcoming.Any(a => a.PatientId == p.Id && a.StartsAtUtc < startOfDay7)),
+            PatientListFilter.NoReturn => patients.Where(p =>
+                p.Status == PatientStatus.Active
+                && p.Assignments.Any(a => a.IsActive)
+                && !upcoming.Any(a => a.PatientId == p.Id)),
+            PatientListFilter.Overdue => patients.Where(p => db.Charges.Any(c =>
+                c.PatientId == p.Id
+                && (c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid)
+                && c.DueDate < today)),
+            PatientListFilter.New => patients.Where(p => p.CreatedAtUtc >= newSince),
+            _ => throw new BusinessRuleException("patient.filter-invalid", "Filtro de pacientes desconhecido."),
+        };
+    }
+
+    /// <summary>Ordenação estável (nome e id desempatam); quem não tem a data vai para o fim.</summary>
+    private static IOrderedQueryable<Patient> Sort(
+        IQueryable<Patient> patients,
+        PatientListSort? sort,
+        IQueryable<Appointment> appointments,
+        IQueryable<Appointment> upcoming)
+    {
+        var ordered = sort switch
+        {
+            PatientListSort.NextAppointment => patients
+                .OrderBy(p => !upcoming.Any(a => a.PatientId == p.Id))
+                .ThenBy(p => upcoming.Where(a => a.PatientId == p.Id).Min(a => (DateTime?)a.StartsAtUtc)),
+            PatientListSort.LastAppointment => patients
+                .OrderByDescending(p => appointments
+                    .Where(a => a.PatientId == p.Id && a.Status == AppointmentStatus.Completed)
+                    .Max(a => (DateTime?)a.StartsAtUtc)),
+            _ => patients.OrderBy(p => p.FullName),
+        };
+
+        return ordered.ThenBy(p => p.FullName).ThenBy(p => p.Id);
+    }
+
+    /// <summary>
+    /// Completa a página com a agenda visível (próxima, última, faltas, ritmo) e, para papéis financeiros,
+    /// os saldos em aberto. Consultas por lote de ids, nunca uma por paciente.
+    /// </summary>
+    private async Task<IReadOnlyList<PatientListItemDto>> DescribeAsync(
+        IReadOnlyList<PatientRow> rows,
+        TenantInfo tenant,
+        IQueryable<Appointment> appointments,
+        ListWindow window,
+        CancellationToken cancellationToken)
+    {
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = rows.Select(r => r.Id).ToList();
+        var nowUtc = window.NowUtc;
+        var professionals = await LoadProfessionalsAsync(ids, cancellationToken);
+
+        var completed = await appointments
+            .Where(a => ids.Contains(a.PatientId) && a.Status == AppointmentStatus.Completed)
+            .Select(a => new { a.PatientId, a.ProfessionalUserId, a.StartsAtUtc })
+            .ToListAsync(cancellationToken);
+
+        var upcoming = await Upcoming(appointments, nowUtc)
+            .Where(a => ids.Contains(a.PatientId))
+            .Select(a => new { a.Id, a.PatientId, a.ProfessionalUserId, a.StartsAtUtc })
+            .ToListAsync(cancellationToken);
+
+        var missedSince = nowUtc.AddDays(-MissedLookbackDays);
+        var missed = await appointments
+            .Where(a => ids.Contains(a.PatientId)
+                && (a.Status == AppointmentStatus.NoShow || a.Status == AppointmentStatus.Cancelled)
+                && a.StartsAtUtc <= nowUtc
+                && a.StartsAtUtc >= missedSince)
+            .Select(a => new { a.PatientId, a.StartsAtUtc, a.Status })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<Guid, PatientBalanceDto>? balances = null;
+        if (AccessRules.CanManageFinance(tenant))
+        {
+            var today = window.Today;
+            var open = await db.Charges
+                .Where(c => ids.Contains(c.PatientId) && (c.Status == ChargeStatus.Pending || c.Status == ChargeStatus.PartiallyPaid))
+                .Select(c => new { c.PatientId, c.DueDate, Balance = c.Amount - c.PaidAmount })
+                .ToListAsync(cancellationToken);
+            balances = open
+                .GroupBy(c => c.PatientId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new PatientBalanceDto(g.Where(c => c.DueDate < today).Sum(c => c.Balance), g.Where(c => c.DueDate >= today).Sum(c => c.Balance)));
+        }
+
+        var newSince = nowUtc.AddDays(-NewPatientDays);
+        return rows.Select(row =>
+        {
+            var history = completed.Where(c => c.PatientId == row.Id).ToList();
+            DateTime? last = history.Count == 0 ? null : history.Max(c => c.StartsAtUtc);
+
+            var nextRow = upcoming.Where(u => u.PatientId == row.Id).MinBy(u => u.StartsAtUtc);
+            var next = nextRow is null
+                ? null
+                : new PatientNextAppointmentDto(
+                    nextRow.Id,
+                    nextRow.StartsAtUtc,
+                    nextRow.ProfessionalUserId,
+                    history.Count(c => c.ProfessionalUserId == nextRow.ProfessionalUserId && c.StartsAtUtc < nextRow.StartsAtUtc) + 1);
+
+            var missedRow = missed
+                .Where(m => m.PatientId == row.Id && (last is null || m.StartsAtUtc > last))
+                .MaxBy(m => m.StartsAtUtc);
+
+            var patientProfessionals = professionals.GetValueOrDefault(row.Id, []);
+            var followUp = row.Status == PatientStatus.Inactive ? PatientFollowUp.Inactive
+                : next is not null ? PatientFollowUp.Scheduled
+                : patientProfessionals.Count == 0 ? PatientFollowUp.NoProfessional
+                : PatientFollowUp.NoReturn;
+
+            return new PatientListItemDto(
+                row.Id,
+                row.FullName,
+                row.Phone,
+                row.Email,
+                row.Status,
+                patientProfessionals,
+                row.CreatedAtUtc >= newSince,
+                followUp,
+                next,
+                last,
+                missedRow is null ? null : new PatientMissedAppointmentDto(missedRow.StartsAtUtc, missedRow.Status),
+                PatientRhythmEstimator.Estimate(history.Select(c => c.StartsAtUtc).ToList()),
+                balances is null ? null : balances.GetValueOrDefault(row.Id, new PatientBalanceDto(0m, 0m)));
+        }).ToList();
+    }
+
+    private sealed record PatientRow(Guid Id, string FullName, string Phone, string? Email, PatientStatus Status, DateTime CreatedAtUtc);
+
+    /// <summary>Instantes de referência da lista: agora e os limites de "hoje" e dos próximos 7 dias (São Paulo).</summary>
+    private sealed record ListWindow(DateTime NowUtc, DateOnly Today, DateTime StartOfTomorrowUtc, DateTime StartOfDay7Utc)
+    {
+        public static ListWindow From(TimeProvider timeProvider)
+        {
+            var today = BusinessCalendar.Today(timeProvider);
+            return new ListWindow(
+                timeProvider.GetUtcNow().UtcDateTime,
+                today,
+                BusinessCalendar.StartOfDay(today.AddDays(1)).UtcDateTime,
+                BusinessCalendar.StartOfDay(today.AddDays(7)).UtcDateTime);
+        }
+    }
 
     private async Task EnsureCanManageAssignmentsAsync(Guid patientId, CancellationToken cancellationToken)
     {

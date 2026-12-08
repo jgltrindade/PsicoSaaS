@@ -5,6 +5,31 @@ export interface Professional {
   fullName: string;
 }
 
+/** Situação do acompanhamento, derivada pela API. */
+export type PatientFollowUp = 'Scheduled' | 'NoReturn' | 'NoProfessional' | 'Inactive';
+export type PatientRhythm = 'Weekly' | 'Biweekly' | 'Monthly';
+export type PatientListFilter = 'Today' | 'Next7Days' | 'NoReturn' | 'Overdue' | 'New';
+export type PatientListSort = 'Name' | 'NextAppointment' | 'LastAppointment';
+
+export interface PatientNextAppointment {
+  appointmentId: string;
+  startsAtUtc: string;
+  professionalUserId: string;
+  /** Consultas realizadas com o mesmo profissional antes desta + 1. */
+  sessionNumber: number;
+}
+
+export interface PatientMissedAppointment {
+  startsAtUtc: string;
+  status: 'NoShow' | 'Cancelled';
+}
+
+/** Saldos em aberto (somente para papéis financeiros). */
+export interface PatientBalance {
+  overdue: number;
+  upcoming: number;
+}
+
 export interface PatientListItem {
   id: string;
   fullName: string;
@@ -12,6 +37,30 @@ export interface PatientListItem {
   email: string | null;
   status: PatientStatus;
   professionals: Professional[];
+  /** Cadastrado nos últimos 30 dias. */
+  isNew: boolean;
+  followUp: PatientFollowUp;
+  nextAppointment: PatientNextAppointment | null;
+  lastCompletedAtUtc: string | null;
+  /** Falta ou cancelamento depois da última consulta realizada. */
+  missedSinceLast: PatientMissedAppointment | null;
+  rhythm: PatientRhythm | null;
+  balance: PatientBalance | null;
+}
+
+/** Contagens do topo da lista; overdue/overdueAmount só para papéis financeiros. */
+export interface PatientSummary {
+  total: number;
+  active: number;
+  inactive: number;
+  today: number;
+  next7Days: number;
+  noReturn: number;
+  noReturnOver30Days: number;
+  new: number;
+  noProfessional: number;
+  overdue: number | null;
+  overdueAmount: number | null;
 }
 
 export interface PatientDetail {
@@ -42,6 +91,12 @@ export interface PagedResult<T> {
 export interface PatientListQuery {
   search?: string;
   status?: PatientStatus | null;
+  filter?: PatientListFilter | null;
+  /** Um psicólogo; ignora `unassigned`. */
+  professionalUserId?: string | null;
+  /** Só pacientes sem psicólogo vinculado. */
+  unassigned?: boolean;
+  sort?: PatientListSort | null;
   page: number;
   pageSize: number;
 }
