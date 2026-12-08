@@ -152,6 +152,96 @@ Somente em Development, com dados fictícios. **Senha de todas as contas: `Psico
 
 O seed cria pacientes sem CPF, consultas em torno da data da primeira execução, cobranças (uma paga e uma parcialmente paga), instruções de pagamento e duas unidades na clínica.
 
+### Massa de demonstração (10 organizações)
+
+Uma base maior, para portfólio e testes funcionais (ADR-035). Ela é criada por um comando explícito, só em Development; o seed pequeno acima continua igual.
+
+```powershell
+dotnet run --project src/PsicoSaaS.Api --launch-profile https -- --seed-demo-data
+```
+
+- **Sem duplicação:** cria só as organizações do catálogo que ainda não existem. Rodar de novo não duplica nada nem altera o que já existe.
+- **Determinística:** usa semente fixa. Os horários são distribuídos em torno da data de execução: de 6 meses atrás a 2 meses à frente, sem atendimentos entre 24/12 e 01/01.
+- **Só contagens na saída:** imprime uma tabela por organização, sem conteúdo clínico. "Membros" e "Psi" contam vínculos por organização: quem atende em duas aparece nas duas.
+- **Sem integrações externas:** não envia e-mail nem WhatsApp e não chama nada fora da aplicação.
+- **Precisa das migrations aplicadas:** com migration pendente, sai com código 3 sem gravar nada.
+- **Mesmo terminal da API:** rode no mesmo terminal e perfil do Windows em que a API roda. O texto clínico é criptografado com o key ring desse perfil (`LocalData:RootPath`).
+
+Resultado de uma execução em 08/12/2026:
+
+| Entidade | Quantidade |
+|---|---:|
+| Organizações | 10 |
+| Usuários | 39 (24 psicólogos) |
+| Pacientes | 553 |
+| Consultas | ~1.800 a 1.900 |
+| Registros clínicos (criptografados) | ~800 a 820 |
+| Cobranças | ~1.100 a 1.150 |
+| Pagamentos | ~890 |
+| Convites | 27 |
+
+| Organização | Cenário | Psicólogos |
+|---|---|---:|
+| Consultório Helena Duarte (Demo) | Consultório autônomo (São Paulo/SP) | 1 |
+| Consultório Marcos Vieira (Demo) | Consultório autônomo (Belo Horizonte/MG) | 1 |
+| Espaço Escuta Lívia Moraes (Demo) | Consultório autônomo (Curitiba/PR) | 1 |
+| Consultório Tiago Albuquerque (Demo) | Consultório autônomo (Campinas/SP) | 1 |
+| Clínica Recomeço (Demo) | Clínica pequena (Porto Alegre/RS) | 2 |
+| Núcleo Ser Inteiro (Demo) | Clínica pequena (Campinas/SP) | 2 |
+| Clínica Caminhos (Demo) | Clínica pequena (Salvador/BA) | 3 |
+| Instituto Equilíbrio (Demo) | Clínica média (Rio de Janeiro/RJ) | 4 |
+| Clínica Horizonte (Demo) | Clínica média (Recife/PE) | 5 |
+| Centro Integrado Vida Plena (Demo) | Clínica maior (Florianópolis/SC) | 6 |
+
+**Logins sugeridos.** Senha de todas as contas: `PsicoDemo#2026`. Os e-mails são `nome.sobrenome@demo.psicosaas.test`, sem acentos, e a lista completa está em `src/PsicoSaaS.Infrastructure/Seeding/Demo/DemoCatalog.cs`.
+
+| E-mail | Perfil |
+|---|---|
+| `helena.duarte@demo.psicosaas.test` | Proprietária + Psicóloga de consultório individual |
+| `roberto.falcao@demo.psicosaas.test` | Proprietário de clínica sem papel clínico (Instituto Equilíbrio) |
+| `claudia.rezende@demo.psicosaas.test` | Administração de clínica (Instituto Equilíbrio) |
+| `larissa.cordeiro@demo.psicosaas.test` | Psicóloga de clínica (Vida Plena) |
+| `isabela.teixeira@demo.psicosaas.test` | Psicóloga em duas clínicas (Equilíbrio e Vida Plena; troca pelo menu) |
+| `tiago.albuquerque@demo.psicosaas.test` | Consultório próprio + psicólogo no Núcleo Ser Inteiro |
+| `priscila.antunes@demo.psicosaas.test` | Recepção (Instituto Equilíbrio) |
+| `wagner.coelho@demo.psicosaas.test` | Financeiro (Vida Plena) |
+| `debora.lins@demo.psicosaas.test` | Recepção + Financeiro (Núcleo Ser Inteiro) |
+
+**O que há para explorar:**
+- **Pacientes:** aguardando a primeira consulta, em acompanhamento, sem retorno, com alta (inativos), sem psicólogo e cadastrados recentemente. Há crianças, adolescentes, adultos e idosos, com contato de emergência e observações administrativas.
+- **Agenda:** consultas realizadas, agendadas, confirmadas, canceladas (com motivo), faltas e remarcações. São presenciais (com unidade) ou online.
+- **Prontuário:** rascunhos, finalizados, adendos e "Para a próxima sessão".
+- **Financeiro:** cobranças pagas, parciais, pendentes, vencidas, canceladas e estornadas, com seis formas de pagamento e três regras de vencimento.
+- **Equipe:** convites aceitos, pendentes, expirados e revogados.
+
+**Limitações:**
+- O cadastro de paciente não tem endereço: os endereços fictícios estão nas unidades das clínicas.
+- O CPF é opcional e não é gerado.
+- "Remarcada" aparece como observação da consulta remarcada.
+
+**Para conferir:**
+- No MySQL, as contagens por organização:
+
+  ```sql
+  SELECT o.Name, (SELECT COUNT(*) FROM Patients p WHERE p.OrganizationId = o.Id) AS Pacientes,
+         (SELECT COUNT(*) FROM Appointments a WHERE a.OrganizationId = o.Id) AS Consultas
+  FROM Organizations o WHERE o.Name LIKE '%(Demo)';
+  ```
+
+- O texto clínico fica protegido: `SELECT LEFT(ContentProtected, 40) FROM ClinicalRecords LIMIT 5;`.
+- `--verify-protected-data` confere se tudo pode ser lido com o key ring atual.
+- Os testes `DemoDataGeneratorTests` e `DemoDataSeedTests` cobrem volumes, regras, criptografia e isolamento entre organizações.
+
+**Remover e recriar.** O comando abaixo mostra o que será apagado e só continua se você digitar `APAGAR DADOS DEMO`:
+
+```powershell
+dotnet run --project src/PsicoSaaS.Api --launch-profile https -- --reset-demo-data
+```
+
+- **O que apaga:** as organizações do catálogo e todos os seus dados, inclusive auditoria e áudios de quem usou a demo, além dos usuários do catálogo que ficarem sem organização.
+- **O que preserva:** uma organização do catálogo que tenha qualquer membro fora dele, o seed pequeno e qualquer outro dado.
+- **Para recriar:** rode `--seed-demo-data` de novo.
+
 ## Configuração
 
 Em desenvolvimento, os segredos ficam em **User Secrets**, fora do repositório; `scripts/setup-local-secrets.ps1` gera a senha do usuário do banco e a chave JWT sem exibi-las. Rodar o script de novo gera **novos** segredos (execute o passo 3 do início rápido outra vez). Em outros ambientes, use variáveis de ambiente no formato `Secao__Chave`.

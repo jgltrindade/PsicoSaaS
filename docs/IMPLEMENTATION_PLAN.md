@@ -361,6 +361,16 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
 
   Filtros novos e `GET /api/patients/summary`. Os campos de consulta seguem a visibilidade da agenda. Sem migration.
   `dotnet test` 320/320, frontend 213/213.
+- ✅ **Massa de demonstração (08/12/2026):** comando `--seed-demo-data`, só em Development, separado do seed
+  pequeno (ADR-035).
+  - **Volume:** 10 organizações fictícias (4 consultórios, 3 clínicas pequenas, 2 médias e 1 maior), com 39
+    usuários (24 psicólogos), 553 pacientes, cerca de 1.850 consultas, 810 registros clínicos criptografados,
+    1.130 cobranças, 890 pagamentos e 27 convites.
+  - **Regras:** a geração usa o domínio e aplica as regras dos serviços.
+  - **Gravação:** determinística, idempotente e com uma transação por organização.
+  - **Remoção:** `--reset-demo-data` pede confirmação digitada e só remove a demonstração.
+
+  Sem migration e sem mudança no frontend. `dotnet test` 335/335, frontend 213/213.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

@@ -35,6 +35,7 @@ using PsicoSaaS.Infrastructure.Patients;
 using PsicoSaaS.Infrastructure.Persistence;
 using PsicoSaaS.Infrastructure.Security;
 using PsicoSaaS.Infrastructure.Seeding;
+using PsicoSaaS.Infrastructure.Seeding.Demo;
 using PsicoSaaS.Infrastructure.Team;
 using PsicoSaaS.Infrastructure.Tenancy;
 
@@ -155,6 +156,7 @@ public static class DependencyInjection
         services.AddScoped<IInvitationAcceptanceService, InvitationAcceptanceService>();
 
         services.AddScoped<DevelopmentDataSeeder>();
+        services.AddScoped<DemoDataSeeder>();
 
         return services;
     }

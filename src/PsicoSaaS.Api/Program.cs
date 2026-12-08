@@ -8,8 +8,11 @@ using PsicoSaaS.Infrastructure;
 using PsicoSaaS.Infrastructure.LocalData;
 using PsicoSaaS.Infrastructure.Seeding;
 
+string[] maintenanceSwitches = [ProtectedDataCommand.Switch, DemoDataCommand.SeedSwitch, DemoDataCommand.ResetSwitch];
 var verifyProtectedData = args.Contains(ProtectedDataCommand.Switch);
-var builder = WebApplication.CreateBuilder(args.Where(a => a != ProtectedDataCommand.Switch).ToArray());
+var seedDemoData = args.Contains(DemoDataCommand.SeedSwitch);
+var resetDemoData = args.Contains(DemoDataCommand.ResetSwitch);
+var builder = WebApplication.CreateBuilder(args.Where(a => !maintenanceSwitches.Contains(a)).ToArray());
 
 // Não anuncia o servidor ("Server: Kestrel").
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -51,6 +54,17 @@ if (app.Configuration.GetValue("LocalData:MigrateLegacyData", true))
 if (verifyProtectedData)
 {
     return await ProtectedDataCommand.RunAsync(app.Services, Console.Out);
+}
+
+// Massa de demonstração (ADR-035): comandos explícitos, só em Development; a API não sobe.
+if (seedDemoData)
+{
+    return await DemoDataCommand.SeedAsync(app.Services, app.Environment, Console.Out);
+}
+
+if (resetDemoData)
+{
+    return await DemoDataCommand.ResetAsync(app.Services, app.Environment, Console.In, Console.Out);
 }
 
 app.UseSecurityHeaders();

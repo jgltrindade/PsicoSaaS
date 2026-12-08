@@ -615,6 +615,79 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **API:** `filter`, `sort` e `unassigned` em `GET /api/patients`, campos novos no item e
   `GET /api/patients/summary`. Os dados são calculados em consultas agrupadas por página. Sem migration.
 
+## ADR-035 — Massa de demonstração com 10 organizações (seed determinístico por comando)
+
+- **Status:** aceita (08/12/2026).
+- **Contexto:** o seed pequeno (duas organizações, quatro pacientes) não exercita listas, filtros, indicadores
+  financeiros nem o isolamento entre muitos tenants. O portfólio e os testes funcionais precisam de uma base maior
+  e variada, sem dados reais e sem contornar as regras do domínio.
+- **Decisão:** um comando explícito, só em Development, separado do seed que roda na subida da API:
+  - `dotnet run --project src/PsicoSaaS.Api -- --seed-demo-data` cria a massa;
+  - `--reset-demo-data` a remove, depois que a frase `APAGAR DADOS DEMO` é digitada.
+
+  O seed pequeno continua igual, e a API não sobe nesses modos.
+- **Catálogo fixo** (`Seeding/Demo/DemoCatalog.cs`). São 10 organizações com "(Demo)" no nome:
+  - 4 consultórios autônomos;
+  - 3 clínicas pequenas, com 2 a 3 psicólogos;
+  - 2 clínicas médias, com 4 a 5 psicólogos;
+  - 1 clínica maior, com 6 psicólogos.
+
+  Ao todo são 39 usuários, 24 deles psicólogos; dois atendem em duas organizações. Os papéis cobrem Owner,
+  ClinicAdmin, Psychologist, Receptionist e Financial, com as mesmas combinações que o cadastro e os convites
+  permitem. Cada membro tem uma grade (dias, horário, duração e valor). Os e-mails dos membros ficam em
+  `@demo.psicosaas.test`; os dos pacientes e convidados, em `example.com`/`example.test`.
+- **Geração** (`DemoDataGenerator`):
+  - **Entidades:** construtores e métodos do domínio (`Confirm`, `Complete`, `MarkNoShow`, `Cancel`,
+    `Reschedule`, `RegisterPayment`, `Refund`, `Finalize`, `AddAddendum`, `Accept`, `Revoke`), sem SQL.
+  - **Regras dos serviços aplicadas e testadas:**
+    - consulta em aberto só para paciente ativo e com vínculo ativo;
+    - profissional com papel Psychologist;
+    - sem sobreposição na agenda do profissional, inclusive entre organizações, nem na do paciente;
+    - cobrança nunca para consulta cancelada (salvo a cancelada ou estornada junto com ela) e no máximo uma
+      ativa por consulta;
+    - pagamento dentro do saldo e sem data futura, lançado por um papel financeiro;
+    - registro clínico só do psicólogo da consulta realizada, no máximo um por consulta.
+  - **Pacientes:**
+    - têm perfis de acompanhamento: longo, em andamento, encerrado (com alta e paciente inativo), poucas
+      sessões sem retorno, aguardando a primeira consulta, mensal, sem consulta e sem psicólogo;
+    - os primeiros pacientes de cada organização cobrem todos esses perfis;
+    - o ritmo é semanal, quinzenal ou mensal, em dia e horário fixos.
+  - **Agenda:** vai de 182 dias atrás a 60 dias à frente, sem atendimento entre 24/12 e 01/01.
+  - **Financeiro:** cada organização tem uma regra de vencimento (no dia, 7 dias depois ou dia 10 do mês
+    seguinte) e cada paciente um perfil de pagamento (em dia, atrasado, parcial, inadimplente). Daí saem
+    cobranças pagas, parciais, pendentes, vencidas (situação calculada), canceladas e estornadas.
+  - **Prontuário:** texto sintético escrito para o projeto (`DemoClinicalTexts`), sem nomes. Só existe em
+    memória e é protegido com o `IClinicalDataProtector` da aplicação antes de criar o registro.
+  - **Convites:** o token é aleatório e só o hash fica no banco. Há convites aceitos (ligados aos membros),
+    pendentes, expirados e revogados, um deles revogado por reenvio.
+  - **Determinismo:** `Random` com semente fixa por organização. A mesma data de referência gera os mesmos dados;
+    em outro dia, a mesma distribuição desloca-se no tempo. Os IDs continuam UUID v7.
+- **Gravação** (`DemoDataSeeder`):
+  - Cada organização é gravada numa transação, com ela como organização ativa: o `SaveChanges` recusa gravar em
+    outra, e as FKs compostas impedem referência cruzada.
+  - Usuários são criados pelo `UserManager`, com a senha `DemoPassword` guardada como hash.
+  - Idempotente: uma organização do catálogo que já existe é pulada, e nada fora do catálogo é alterado.
+  - Não envia e-mail nem WhatsApp, não cria mensagens e não chama integração externa.
+  - O log e a saída do comando mostram só contagens.
+- **Remoção:** apaga só as organizações do catálogo cujos membros são todos usuários do catálogo, com todos os
+  seus dados (inclusive auditoria, mensagens, mapas mentais e arquivos de áudio de quem usou a demo). Também apaga
+  os usuários do catálogo que ficaram sem organização. Uma organização do catálogo com qualquer outro membro é
+  preservada. Cada organização é removida numa transação.
+- **Limitações:**
+  - `Patient` não tem endereço: os endereços fictícios ficam nas unidades das clínicas, para não criar migration
+    só para a demonstração.
+  - O CPF é opcional e não é gerado.
+  - "Remarcada" não é um status: é a remarcação real (`Reschedule`) com a observação "Remarcada a pedido do
+    paciente".
+  - O texto clínico usa o key ring de quem executa: rode o comando no mesmo perfil do Windows e na mesma pasta
+    de dados da API.
+- **Testes:**
+  - `DemoDataGeneratorTests` (sem banco, em três datas de referência): volumes, cenários, regras de agenda,
+    financeiro, prontuário, convites e determinismo.
+  - `DemoDataSeedTests` (MySQL): idempotência, integridade entre organizações, criptografia, isolamento pela API
+    (404 para dados de outra organização e na troca de organização; 404 no prontuário sem vínculo e 403 para a
+    recepção) e remoção restrita à demonstração.
+
 ## ADR-007 — Identificadores e tipos de dados
 
 - **Status:** aceita
