@@ -44,7 +44,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 ![Atendimento: registro clínico finalizado com adendo e áudio criptografado da sessão](docs/screenshots/18-atendimento-prontuario-audio.png)
 
-![Agenda semanal com consultas de dois psicólogos](docs/screenshots/04-agenda-semana.png)
+![Agenda semanal com consultas de vários psicólogos](docs/screenshots/04-agenda-semana.png)
 
 | Pacientes em cards | Cobrança e lembrete por WhatsApp |
 |---|---|
@@ -54,7 +54,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 | Celular: painel | Celular: pacientes | Celular: login |
 |---|---|---|
-| <img src="docs/screenshots/20-celular-painel.png" alt="Painel no celular" width="260"> | <img src="docs/screenshots/21-celular-pacientes-cards.png" alt="Pacientes em cards no celular" width="260"> | <img src="docs/screenshots/19-celular-login.png" alt="Login no celular" width="260"> |
+| <img src="docs/screenshots/20-celular-painel.png" alt="Início no celular" width="260"> | <img src="docs/screenshots/21-celular-pacientes-cards.png" alt="Pacientes em cards no celular" width="260"> | <img src="docs/screenshots/19-celular-login.png" alt="Login no celular" width="260"> |
 
 <sub>Dados fictícios do seed de demonstração. Todas as 22 capturas estão em [docs/screenshots](docs/screenshots).</sub>
 
