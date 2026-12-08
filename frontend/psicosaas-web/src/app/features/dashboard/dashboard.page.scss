@@ -47,7 +47,6 @@
 .home-rail__time,
 .home-card__details,
 .home-attention__reason,
-.home-week__weekday,
 .home-week__count,
 .home-next__meta,
 .home-next__facts dt,
@@ -80,7 +79,8 @@
 .home-rail,
 .home-attention,
 .home-search,
-.home-card__body {
+.home-card__body,
+.home-day__heading {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -90,6 +90,10 @@
 .home-main,
 .home-aside {
   gap: 16px;
+}
+
+.home-day__heading {
+  gap: 2px;
 }
 
 .home-day,
@@ -109,60 +113,83 @@
   font: var(--mat-sys-title-large);
 }
 
-.home-week {
+.home-day__head {
+  align-items: center;
+}
+
+// Navegação da faixa (Hoje, período e setas) ao lado do título.
+.home-week__nav {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
 }
 
-.home-week__arrow.mat-mdc-button-base {
-  min-width: 44px;
-  height: auto;
-  padding: 0;
-
-  .mat-icon {
-    margin: 0;
-  }
+.home-week__today {
+  margin-right: 8px;
 }
 
+.home-week__range {
+  margin-right: 4px;
+  font: var(--mat-sys-title-small);
+  white-space: nowrap;
+}
+
+// Dias em pílulas: "Ter 9" e a quantidade de consultas num contador.
 .home-week__days {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
 }
 
 .home-week__day {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 8px 2px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
   color: var(--mat-sys-on-surface);
-  font: inherit;
+  font: var(--mat-sys-label-large);
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover {
     background: var(--mat-sys-surface-container);
   }
 
+  &.is-today,
   &.is-selected {
     border-color: var(--mat-sys-primary);
-    background: var(--mat-sys-primary);
+    color: var(--mat-sys-primary);
+  }
 
-    &,
-    span {
-      color: var(--mat-sys-on-primary);
-    }
+  &.is-selected {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
   }
 }
 
-.home-week__weekday,
 .home-week__count {
+  min-width: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  line-height: 20px;
+  text-align: center;
+  background: var(--mat-sys-surface-container-highest);
   font: var(--mat-sys-label-small);
-  white-space: nowrap;
+  font-weight: 700;
+
+  .is-empty & {
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  .is-selected & {
+    background: var(--mat-sys-on-primary);
+    color: var(--mat-sys-primary);
+  }
 }
 
-.home-week__number,
 .home-rail__time,
 .home-card__name,
 .home-next__band-title {
@@ -452,8 +479,26 @@
 }
 
 @container (max-width: 639.98px) {
-  .home-week__unit {
-    display: none;
+  // No celular o período fica à esquerda da navegação e as pílulas rolam de lado em vez de quebrar.
+  .home-week__nav {
+    width: 100%;
+  }
+
+  .home-week__range {
+    order: -1;
+    flex: 1;
+  }
+
+  .home-week__days {
+    margin: 0 -20px;
+    padding: 2px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .home-week__day {
+    flex: 0 0 auto;
+    padding: 0 10px;
   }
 
   .home-rail__item {
@@ -469,11 +514,5 @@
   .home-next__facts,
   .home-finance__tiles {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@container (max-width: 419.98px) {
-  .home-week__days {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

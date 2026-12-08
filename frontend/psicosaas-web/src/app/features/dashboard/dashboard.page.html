@@ -31,41 +31,50 @@
   <div class="home-main">
     <section class="home-day" aria-labelledby="home-day-title">
       <div class="home-day__head">
-        <h2 id="home-day-title" class="home-day__title">Atendimentos · {{ selectedLabel() }}</h2>
-        <span class="home-day__stats" data-testid="day-stats">
-          {{ dayStats().total }} {{ dayStats().total === 1 ? 'consulta' : 'consultas' }}
-          @if (dayStats().completed) {
-            · {{ dayStats().completed }} {{ dayStats().completed === 1 ? 'concluída' : 'concluídas' }}
-          }
-          @if (dayStats().upcoming) {
-            · {{ dayStats().upcoming }} a seguir
-          }
-          · <a routerLink="/agenda">Abrir agenda</a>
-        </span>
-      </div>
-      <div class="home-week">
-        <button mat-stroked-button type="button" class="home-week__arrow" aria-label="Semana anterior" (click)="shiftWeek(-1)" [disabled]="loadingDay()">
-          <mat-icon>chevron_left</mat-icon>
-        </button>
-        <div class="home-week__days" role="group" aria-label="Escolha o dia" data-testid="week-days">
-          @for (d of weekDays(); track d.date) {
-            <button
-              type="button"
-              class="home-week__day"
-              [class.is-selected]="d.selected"
-              [attr.aria-pressed]="d.selected"
-              [attr.aria-label]="d.weekday + ' ' + d.dayNumber + (d.isToday ? ', hoje' : '') + ': ' + d.count + (d.count === 1 ? ' consulta' : ' consultas')"
-              (click)="selectDay(d.date)"
-            >
-              <span class="home-week__weekday">{{ d.isToday ? 'Hoje' : d.weekday }}</span>
-              <span class="home-week__number">{{ d.dayNumber }}</span>
-              <span class="home-week__count" aria-hidden="true">{{ d.count }}<span class="home-week__unit"> {{ d.count === 1 ? 'consulta' : 'consultas' }}</span></span>
-            </button>
-          }
+        <div class="home-day__heading">
+          <h2 id="home-day-title" class="home-day__title">Atendimentos · {{ selectedLabel() }}</h2>
+          <span class="home-day__stats" data-testid="day-stats">
+            {{ dayStats().total }} {{ dayStats().total === 1 ? 'consulta' : 'consultas' }}
+            @if (dayStats().completed) {
+              · {{ dayStats().completed }} {{ dayStats().completed === 1 ? 'concluída' : 'concluídas' }}
+            }
+            @if (dayStats().upcoming) {
+              · {{ dayStats().upcoming }} a seguir
+            }
+            · <a routerLink="/agenda">Abrir agenda</a>
+          </span>
         </div>
-        <button mat-stroked-button type="button" class="home-week__arrow" aria-label="Próxima semana" (click)="shiftWeek(1)" [disabled]="loadingDay()">
-          <mat-icon>chevron_right</mat-icon>
-        </button>
+        @if (weekDays().length) {
+          <div class="home-week__nav">
+            <button mat-stroked-button type="button" class="home-week__today" (click)="goToday()" [disabled]="loadingDay() || todaySelected()" data-testid="week-today">
+              Hoje
+            </button>
+            <span class="home-week__range" data-testid="week-range">{{ weekRange() }}</span>
+            <button mat-icon-button type="button" aria-label="Semana anterior" (click)="shiftWeek(-1)" [disabled]="loadingDay()">
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <button mat-icon-button type="button" aria-label="Próxima semana" (click)="shiftWeek(1)" [disabled]="loadingDay()">
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+      <div class="home-week__days" role="group" aria-label="Escolha o dia" data-testid="week-days">
+        @for (d of weekDays(); track d.date) {
+          <button
+            type="button"
+            class="home-week__day"
+            [class.is-selected]="d.selected"
+            [class.is-today]="d.isToday"
+            [class.is-empty]="d.count === 0"
+            [attr.aria-pressed]="d.selected"
+            [attr.aria-label]="d.weekday + ' ' + d.dayNumber + (d.isToday ? ', hoje' : '') + ': ' + d.count + (d.count === 1 ? ' consulta' : ' consultas')"
+            (click)="selectDay(d.date)"
+          >
+            <span class="home-week__label">{{ d.isToday ? 'Hoje' : d.weekday }} {{ d.dayNumber }}</span>
+            <span class="home-week__count" aria-hidden="true">{{ d.count }}</span>
+          </button>
+        }
       </div>
       @if (loadingDay()) {
         <mat-progress-bar mode="indeterminate" aria-label="Carregando atendimentos do dia" />

@@ -19,7 +19,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 - Áudio do atendimento gravado no navegador ou enviado como arquivo, liberado só após confirmar a autorização do paciente.
 - Página do paciente com dados e contato num só card, prontuário em destaque e **mapa mental**: notas em blocos, conexões, imagens, áudios e trechos dos registros, com modo em tela cheia e salvamento automático criptografado.
 - Acesso clínico **apenas aos pacientes vinculados**. Administração, recepção e financeiro não abrem prontuários nem áudios.
-- Página inicial com os atendimentos do dia escolhido numa faixa de 7 dias, o próximo atendimento em destaque (contato, número da sessão e resumo do prontuário) e os pacientes que precisam de atenção.
+- Página inicial com os atendimentos do dia escolhido numa faixa de 7 dias (pílulas com a quantidade de consultas e atalho para hoje), o próximo atendimento em destaque (contato, número da sessão e resumo do prontuário) e os pacientes que precisam de atenção.
 
 **Para a clínica (proprietário, administração e recepção)**
 - Pacientes em lista ou em cards:
@@ -40,7 +40,7 @@ Plataforma web de gestão para **psicólogos independentes e clínicas**: pacien
 
 ## Telas
 
-![Painel da clínica: consultas de hoje, próximos 7 dias, pacientes ativos e financeiro do mês](docs/screenshots/03-painel-clinica.png)
+![Início da clínica: dia escolhido na faixa de 7 dias, próximo atendimento em destaque e pacientes que precisam de atenção](docs/screenshots/03-painel-clinica.png)
 
 ![Atendimento: registro clínico finalizado com adendo e áudio criptografado da sessão](docs/screenshots/18-atendimento-prontuario-audio.png)
 

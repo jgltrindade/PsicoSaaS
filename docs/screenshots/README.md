@@ -7,7 +7,7 @@ Desktop em 1440 × 900 e celular em 390 × 844, ambos com densidade 2× (PNG).
 |---|---|
 | `01-login-consultorio.png` | Login com ilustração de consultório (uma de 8, sorteada a cada acesso) |
 | `02-login-noite.png` | Login com a ilustração "sessão ao entardecer" |
-| `03-painel-clinica.png` | Painel da proprietária da clínica: consultas do dia, próximos 7 dias e financeiro do mês |
+| `03-painel-clinica.png` | Início do proprietário da clínica: dia escolhido na faixa de 7 dias, próximo atendimento em destaque, pacientes que precisam de atenção e financeiro do mês |
 | `04-agenda-semana.png` | Agenda semanal com consultas de vários psicólogos |
 | `05-agenda-mes.png` | Agenda mensal |
 | `06-pacientes-lista.png` | Pacientes em lista: resumo clicável, filtros rápidos, última e próxima consulta e financeiro |
@@ -20,10 +20,10 @@ Desktop em 1440 × 900 e celular em 390 × 844, ambos com densidade 2× (PNG).
 | `13-auditoria.png` | Auditoria de acessos e operações |
 | `14-minha-conta.png` | Minha conta: sessões ativas e troca de senha |
 | `15-menu-recolhido.png` | Barra lateral recolhida (trilho de ícones) |
-| `16-painel-psicologa.png` | Painel da psicóloga (apenas os próprios atendimentos) |
+| `16-painel-psicologa.png` | Início da psicóloga: só os próprios atendimentos, resumo do prontuário no próximo atendimento e registros para finalizar |
 | `17-paciente-detalhe.png` | Detalhe do paciente com consultas e prontuário (visível ao psicólogo vinculado) |
 | `18-atendimento-prontuario-audio.png` | Atendimento: registro clínico finalizado com adendo e áudio criptografado |
 | `19-celular-login.png` | Login no celular |
-| `20-celular-painel.png` | Painel no celular |
+| `20-celular-painel.png` | Início no celular, com as pílulas dos dias em faixa rolável |
 | `21-celular-pacientes-cards.png` | Pacientes em cards no celular, com resumo e filtros em faixa rolável |
 | `22-celular-agenda-dia.png` | Agenda do dia no celular |

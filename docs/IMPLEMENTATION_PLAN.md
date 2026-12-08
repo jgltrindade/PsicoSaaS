@@ -371,6 +371,11 @@ A auditoria classificou 2 achados como **alta** criticidade; ambos foram corrigi
   - **Remoção:** `--reset-demo-data` pede confirmação digitada e só remove a demonstração.
 
   Sem migration e sem mudança no frontend. `dotnet test` 335/335, frontend 213/213.
+- ✅ **Seletor de dia da página inicial (08/12/2026):** variação 3A dos mock-ups. Os dias viram pílulas ("Ter 9")
+  com a quantidade de consultas num contador; o dia escolhido fica preenchido e hoje, contornado. Período
+  ("8 – 14 dez"), setas e o botão "Hoje" ficam ao lado do título. No celular as pílulas rolam de lado em vez de
+  quebrar em duas linhas. Só frontend; orçamento de estilo por componente passou para 8 kB (aviso) e 9 kB (erro).
+  Frontend 214/214.
 
 **Resultados verificados em 17/11/2026:** ver o relatório da rodada (builds sem avisos, 237 testes de backend,
 118 de frontend, script de cabeçalhos OK).

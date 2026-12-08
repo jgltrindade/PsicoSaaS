@@ -93,6 +93,23 @@ export class DashboardPage implements OnInit {
     })),
   );
 
+  protected readonly todaySelected = computed(() => this.day()?.date === this.todayKey());
+
+  /** "8 – 14 dez" ou, na virada do mês, "29 dez – 4 jan". */
+  protected readonly weekRange = computed(() => {
+    const week = this.day()?.week ?? [];
+    if (!week.length) {
+      return '';
+    }
+    const first = week[0].date;
+    const last = week[week.length - 1].date;
+    const day = (date: string) => Number(date.slice(8, 10));
+    const month = (date: string) => formatDateKey(date, { month: 'short' }).replace('.', '');
+    return first.slice(0, 7) === last.slice(0, 7)
+      ? `${day(first)} – ${day(last)} ${month(last)}`
+      : `${day(first)} ${month(first)} – ${day(last)} ${month(last)}`;
+  });
+
   protected readonly dayStats = computed(() => {
     const appointments = (this.day()?.appointments ?? []).map((a) => a.appointment);
     const active = appointments.filter((a) => a.status !== 'Cancelled');
@@ -160,6 +177,14 @@ export class DashboardPage implements OnInit {
     const today = this.todayKey();
     const containsToday = today >= weekStart && today <= addDays(weekStart, WEEK_LENGTH - 1);
     this.loadDay(containsToday ? today : weekStart, weekStart);
+  }
+
+  /** Volta para hoje: mantém a faixa atual se ela já contém hoje; senão, a faixa começa hoje (como ao abrir a página). */
+  protected goToday(): void {
+    const current = this.day();
+    const today = this.todayKey();
+    const inCurrentWeek = !!current?.week.some((d) => d.date === today);
+    this.loadDay(today, inCurrentWeek ? current!.weekStart : today);
   }
 
   protected newAppointment(): void {

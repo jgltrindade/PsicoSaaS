@@ -509,6 +509,9 @@ implementação e como divergências entre a especificação e o prompt foram re
 - **Frontend:** a página recarrega ao trocar de organização (a rota `/` reaproveita o componente) e cancela a
   requisição anterior a cada nova carga, para nunca exibir dados de outra organização ou de outro dia. O nome do
   psicólogo só aparece em clínicas, para quem não é apenas psicólogo.
+- **Seletor de dia (08/12/2026, variação 3A dos mock-ups):** pílulas com o dia e um contador de consultas; período,
+  setas e "Hoje" ao lado do título. "Hoje" mantém a faixa atual se ela contém hoje; senão a faixa volta a começar
+  hoje, como ao abrir a página. No celular as pílulas rolam de lado.
 - **Arquitetura:** o painel continua em Infrastructure com `AppDbContext` (fora das fases já migradas do ADR-027).
 
 ## ADR-031 — Atendimento em etapas e campo "Para a próxima sessão"

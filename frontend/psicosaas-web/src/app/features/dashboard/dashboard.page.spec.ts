@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import { OrganizationRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { addDays } from '../../core/time/sao-paulo-time';
 import { PT_BR_TEST_PROVIDERS } from '../../shared/testing/pt-br-locale';
 import { Appointment } from '../agenda/agenda.models';
 import { DashboardPage } from './dashboard.page';
@@ -42,8 +43,7 @@ describe('DashboardPage', () => {
   }
 
   function week(start: string, counts: number[]): DashboardDay['week'] {
-    const first = Number(start.slice(8, 10));
-    return counts.map((activeAppointments, i) => ({ date: `${start.slice(0, 8)}${String(first + i).padStart(2, '0')}`, activeAppointments }));
+    return counts.map((activeAppointments, i) => ({ date: addDays(start, i), activeAppointments }));
   }
 
   function summary(overrides: Partial<DashboardSummary>): DashboardSummary {
@@ -141,8 +141,13 @@ describe('DashboardPage', () => {
     const days = element.querySelectorAll('[data-testid="week-days"] button');
     expect(days.length).toBe(7);
     expect(days[0].getAttribute('aria-pressed')).toBe('true');
-    expect(days[0].textContent).toContain('Hoje');
-    expect(days[1].textContent).toContain('2 consultas');
+    expect(days[0].textContent).toContain('Hoje 7');
+    expect(days[1].textContent).toMatch(/Ter 8\s*2/);
+    expect(days[1].getAttribute('aria-label')).toBe('Ter 8: 2 consultas');
+    expect(days[3].getAttribute('aria-label')).toBe('Qui 10: 1 consulta');
+    expect(element.querySelector('[data-testid="week-range"]')?.textContent?.trim()).toBe('7 – 13 jan');
+    // Hoje já está selecionado: o botão não tem para onde levar.
+    expect((element.querySelector('[data-testid="week-today"]') as HTMLButtonElement).disabled).toBe(true);
 
     const next = element.querySelector('[data-testid="next-appointment"]')!;
     expect(next.textContent).toContain('Mariana Alves');
@@ -239,6 +244,38 @@ describe('DashboardPage', () => {
     fixture.detectChanges();
     // A semana de volta contém hoje: seleciona hoje.
     expect(dayFn).toHaveBeenLastCalledWith('2030-01-07', '2030-01-07');
+  });
+
+  it('"Hoje" volta para hoje e o período mostra a virada do mês', async () => {
+    const { fixture, element, dayFn } = await render(['Psychologist'], summary({ activePatients: 1 }), (date, weekStart) => {
+      const start = weekStart ?? '2030-01-07';
+      return { date: date ?? '2030-01-07', weekStart: start, week: week(start, [1, 1, 1, 1, 1, 1, 1]), appointments: [], next: null };
+    });
+    const today = () => element.querySelector('[data-testid="week-today"]') as HTMLButtonElement;
+    const range = () => element.querySelector('[data-testid="week-range"]')?.textContent?.trim();
+
+    // Outro dia da mesma faixa: "Hoje" seleciona hoje sem mudar a faixa.
+    (element.querySelectorAll('[data-testid="week-days"] button')[3] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(today().disabled).toBe(false);
+    today().click();
+    fixture.detectChanges();
+    expect(dayFn).toHaveBeenLastCalledWith('2030-01-07', '2030-01-07');
+
+    // Duas semanas para trás (cruza o mês): "Hoje" traz a faixa de volta a começar hoje.
+    (element.querySelector('button[aria-label="Semana anterior"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (element.querySelector('button[aria-label="Semana anterior"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(dayFn).toHaveBeenLastCalledWith('2029-12-24', '2029-12-24');
+    expect(range()).toBe('24 – 30 dez');
+    (element.querySelector('button[aria-label="Próxima semana"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(range()).toBe('31 dez – 6 jan');
+    today().click();
+    fixture.detectChanges();
+    expect(dayFn).toHaveBeenLastCalledWith('2030-01-07', '2030-01-07');
+    expect(range()).toBe('7 – 13 jan');
   });
 
   it('nova consulta abre o formulário no dia escolhido e a busca leva à lista de pacientes', async () => {
