@@ -191,7 +191,7 @@ export interface MindMapExpandedData {
       align-items: center;
       gap: 4px;
       padding: 2px 8px;
-      border-radius: var(--app-radius);
+      border-radius: var(--app-radius-sm);
       background: var(--mat-sys-surface-container-lowest);
       font: var(--mat-sys-label-medium);
     }

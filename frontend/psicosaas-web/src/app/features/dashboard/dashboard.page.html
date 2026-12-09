@@ -1,6 +1,6 @@
 <header class="home-header">
   <div>
-    <h1 class="home-header__title">Olá, {{ firstName() }}</h1>
+    <h1 class="home-header__title">Olá, <em>{{ firstName() }}</em></h1>
     <p class="home-header__subtitle" data-testid="dashboard-today">
       {{ todayLabel() }}
       @if (summary(); as s) {
@@ -71,8 +71,8 @@
             [attr.aria-label]="d.weekday + ' ' + d.dayNumber + (d.isToday ? ', hoje' : '') + ': ' + d.count + (d.count === 1 ? ' consulta' : ' consultas')"
             (click)="selectDay(d.date)"
           >
-            <span class="home-week__label">{{ d.isToday ? 'Hoje' : d.weekday }} {{ d.dayNumber }}</span>
-            <span class="home-week__count" aria-hidden="true">{{ d.count }}</span>
+            <span class="home-week__label"><span class="home-week__weekday">{{ d.isToday ? 'Hoje' : d.weekday }}{{ ' ' }}</span><span class="home-week__number">{{ d.dayNumber }}</span></span>
+            <span class="home-week__count" aria-hidden="true">{{ d.count }} <span class="home-week__count-word">{{ d.count === 1 ? 'consulta' : 'consultas' }}</span></span>
           </button>
         }
       </div>

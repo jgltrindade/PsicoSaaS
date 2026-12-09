@@ -198,7 +198,7 @@ import { WHATSAPP_STATUS_LABELS, WhatsAppMessage, canDiscardWhatsAppMessage, isD
     }
     .wa-status {
       padding: 2px 10px;
-      border-radius: var(--app-radius);
+      border-radius: var(--app-radius-sm);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);

@@ -2,10 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  --aging-not-due: color-mix(in srgb, var(--mat-sys-primary) 38%, var(--mat-sys-surface));
-  --aging-late-1: #f5a35c;
-  --aging-late-8: var(--mat-sys-error);
-  --aging-late-31: #5d0f0f;
+  // Faixas de atraso: neutro para o que não venceu, depois brasa do claro ao escuro.
+  --aging-not-due: #cfc6b5;
+  --aging-late-1: #e8a37e;
+  --aging-late-8: #c0582f;
+  --aging-late-31: #7a2a12;
 }
 
 .page-header {
@@ -17,9 +18,9 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--app-line-strong);
   border-radius: 999px;
-  background: var(--mat-sys-surface-container-lowest);
+  background: transparent;
 }
 
 .month-switcher__label {
@@ -30,10 +31,10 @@
 
 .card {
   box-sizing: border-box;
-  padding: 20px 24px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
-  background: var(--mat-sys-surface-container-lowest);
+  padding: 28px 32px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-card);
 }
 
 .card__header {
@@ -46,7 +47,19 @@
 
 .card__title {
   margin: 0;
-  font: var(--mat-sys-title-medium);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.receivable .card__title {
+  font-family: var(--app-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
 }
 
 .muted {
@@ -63,13 +76,13 @@
 
 .late-text {
   font-weight: 500;
-  color: var(--mat-sys-error);
+  color: var(--app-ember);
 }
 
 .panel {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -82,16 +95,21 @@
 }
 
 .receivable__total {
-  font: var(--mat-sys-display-small);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: clamp(3.5rem, 8vw, 6.5rem);
   line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .split-bar {
   display: flex;
   height: 14px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--mat-sys-surface-container-high);
+  gap: 2px;
+  border-radius: 4px;
+  background: var(--app-line-soft);
 }
 
 .split-bar--thin {
@@ -115,21 +133,21 @@
 }
 
 .method--0 {
-  background: var(--mat-sys-primary);
+  background: var(--app-ink);
 }
 
 .method--1 {
-  background: color-mix(in srgb, var(--mat-sys-primary) 70%, var(--mat-sys-surface));
+  background: #4a524d;
 }
 
 .method--2 {
-  background: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-surface));
+  background: #858b84;
 }
 
 .method--3,
 .method--4,
 .method--5 {
-  background: color-mix(in srgb, var(--mat-sys-primary) 25%, var(--mat-sys-surface));
+  background: #bfc2b9;
 }
 
 .aging {
@@ -143,41 +161,41 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  padding: 14px 16px;
+  border: 1px solid var(--app-line);
   border-radius: 10px;
-  background: var(--mat-sys-surface-container-lowest);
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--mat-sys-surface-container-low);
+    border-color: var(--app-ink);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--app-ink);
     outline-offset: 2px;
   }
 }
 
 .aging__bucket--late .aging__value {
-  color: var(--mat-sys-error);
+  color: var(--app-ember);
 }
 
 .aging__bucket--active {
-  border-color: var(--mat-sys-primary);
-  background: var(--mat-sys-primary-container);
-  box-shadow: inset 0 0 0 1px var(--mat-sys-primary);
+  border-color: var(--app-ink);
+  background: var(--app-ember-tint);
+  box-shadow: inset 0 0 0 1px var(--app-ink);
 }
 
 .aging__label {
   display: flex;
   align-items: center;
   gap: 6px;
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+  color: var(--app-ink);
 }
 
 .swatch {
@@ -187,7 +205,11 @@
 }
 
 .aging__value {
-  font: var(--mat-sys-title-large);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .aging__count {
@@ -196,10 +218,10 @@
 }
 
 .panel__side {
-  flex: 1 1 260px;
+  flex: 1 1 320px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
 }
 
 .kpi {
@@ -207,23 +229,65 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 18px 20px;
+  padding: 24px 28px;
+}
+
+// Recebido no mês: o cartão escuro da coluna.
+.panel__side .kpi:first-child {
+  border-color: var(--app-ink);
+  background: var(--app-ink);
+  color: var(--app-paper);
+
+  .kpi__label,
+  .muted {
+    color: #c9c3b6;
+  }
+
+  .split-bar {
+    background: var(--app-ink-line);
+  }
+
+  .method--0 {
+    background: var(--app-paper);
+  }
+
+  .method--1 {
+    background: #c9c3b6;
+  }
+
+  .method--2 {
+    background: #8f978f;
+  }
+
+  .method--3,
+  .method--4,
+  .method--5 {
+    background: #5d655f;
+  }
 }
 
 .kpi__label {
   margin: 0;
-  font: var(--mat-sys-title-small);
-  color: var(--mat-sys-on-surface-variant);
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
 }
 
 .kpi__value {
-  font: var(--mat-sys-headline-medium);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 3.25rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
-  gap: 16px;
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -255,8 +319,8 @@
   flex-wrap: wrap;
   gap: 6px 10px;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-line-soft);
 
   &:last-child {
     border-bottom: 0;
@@ -289,7 +353,7 @@
 
 .charges__toolbar {
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 20px 28px;
 }
 
 .charges__filters {
@@ -306,7 +370,7 @@
 
 .table-container {
   overflow-x: auto;
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  border-top: 1px solid var(--app-line);
 }
 
 table {

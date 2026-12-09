@@ -142,7 +142,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     .sessions__badge {
       margin-left: 8px;
       padding: 2px 8px;
-      border-radius: var(--app-radius);
+      border-radius: var(--app-radius-sm);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);

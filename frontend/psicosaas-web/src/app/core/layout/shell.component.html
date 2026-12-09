@@ -1,77 +1,66 @@
 <a class="skip-link" href="#conteudo" (click)="skipToContent($event, main)">Pular para o conteúdo</a>
 
-<!-- autosize: a margem do conteúdo acompanha a largura da barra quando ela é recolhida ou expandida. -->
-<mat-sidenav-container class="shell" autosize>
-  <mat-sidenav
-    #drawer
-    id="menu-principal"
-    class="shell__sidenav"
-    [class.shell__sidenav--collapsed]="railMode()"
-    [mode]="isHandset() ? 'over' : 'side'"
-    [opened]="!isHandset()"
-    [attr.role]="isHandset() ? 'dialog' : 'navigation'"
-    aria-label="Menu principal"
-  >
-    <div class="shell__brand">
-      <mat-icon aria-hidden="true">psychology</mat-icon>
-      <span class="shell__brand-text">PsicoSaaS</span>
-    </div>
-    <mat-nav-list>
-      @for (item of navItems(); track item.link) {
-        <a
-          mat-list-item
-          [routerLink]="item.link"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: item.exact }"
-          ariaCurrentWhenActive="page"
-          [activated]="rla.isActive"
-          [matTooltip]="item.label"
-          [matTooltipDisabled]="!railMode()"
-          matTooltipPosition="right"
-          (click)="isHandset() && drawer.close()"
-        >
-          <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
-          <span matListItemTitle class="shell__nav-label">{{ item.label }}</span>
-        </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
+<div class="shell">
+  <header class="shell__bar-wrap">
+    <div class="shell__bar">
+      <a class="shell__brand" routerLink="/" aria-label="PsicoSaaS, início">
+        <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <circle cx="13" cy="13" r="12" stroke="currentColor" stroke-width="1.5" />
+          <path d="M8 15c2-5 8-5 10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="13" cy="10" r="2" fill="var(--app-ember-on-ink)" />
+        </svg>
+        <span class="shell__brand-text">PsicoSaaS</span>
+      </a>
 
-  <mat-sidenav-content class="shell__content">
-    <mat-toolbar class="shell__toolbar">
+      <span class="shell__organization" data-testid="active-organization" [title]="activeOrganization()?.name ?? ''">
+        {{ activeOrganization()?.name }}
+      </span>
+
       @if (isHandset()) {
-        <button mat-icon-button type="button" aria-label="Abrir menu" (click)="drawer.toggle()">
-          <mat-icon>menu</mat-icon>
-        </button>
-      } @else {
+        <span class="shell__spacer"></span>
         <button
-          mat-icon-button
           type="button"
-          data-testid="toggle-sidenav"
+          class="shell__icon-button"
           aria-controls="menu-principal"
-          [attr.aria-expanded]="!collapsed()"
-          [attr.aria-label]="collapsed() ? 'Expandir menu' : 'Recolher menu'"
-          [matTooltip]="collapsed() ? 'Expandir menu' : 'Recolher menu'"
-          (click)="toggleCollapsed()"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="menuOpen() ? 'Fechar menu' : 'Abrir menu'"
+          (click)="toggleMenu()"
         >
-          <mat-icon>{{ collapsed() ? 'menu' : 'menu_open' }}</mat-icon>
+          <mat-icon aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
         </button>
       }
 
-      <span class="shell__organization" data-testid="active-organization">{{ activeOrganization()?.name }}</span>
-      <span class="shell__spacer"></span>
+      <nav
+        id="menu-principal"
+        class="shell__nav"
+        aria-label="Menu principal"
+        [class.shell__nav--mobile]="isHandset()"
+        [hidden]="isHandset() && !menuOpen()"
+      >
+        @for (item of navItems(); track item.link) {
+          <a
+            class="shell__nav-link"
+            [routerLink]="item.link"
+            routerLinkActive="shell__nav-link--active"
+            [routerLinkActiveOptions]="{ exact: item.exact }"
+            ariaCurrentWhenActive="page"
+            (click)="menuOpen.set(false)"
+          >
+            {{ item.label }}
+          </a>
+        }
+      </nav>
 
       @if (session(); as current) {
         <button
-          mat-button
           type="button"
+          class="shell__avatar"
           [matMenuTriggerFor]="userMenu"
           [disabled]="switching()"
           aria-label="Menu do usuário"
+          [matTooltip]="current.user.fullName"
         >
-          <mat-icon>account_circle</mat-icon>
-          <span class="shell__user-name">{{ current.user.fullName }}</span>
+          {{ initials() }}
         </button>
 
         <mat-menu #userMenu="matMenu" xPosition="before">
@@ -103,10 +92,10 @@
           </button>
         </mat-menu>
       }
-    </mat-toolbar>
+    </div>
+  </header>
 
-    <main class="shell__main" id="conteudo" tabindex="-1" #main>
-      <router-outlet />
-    </main>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  <main class="shell__main" id="conteudo" tabindex="-1" #main>
+    <router-outlet />
+  </main>
+</div>

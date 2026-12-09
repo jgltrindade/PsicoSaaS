@@ -1,8 +1,9 @@
 :host {
   display: block;
   overflow-x: auto;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--app-line);
   border-radius: var(--app-radius);
+  background: var(--app-card);
 }
 
 .month {
@@ -18,8 +19,11 @@
 .month__weekday {
   padding: 8px;
   text-align: center;
-  font: var(--mat-sys-label-large);
-  background: var(--mat-sys-surface-container);
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
 }
 
 .month__cell {
@@ -47,10 +51,11 @@
   min-width: 28px;
   padding: 2px 6px;
   border: 0;
-  border-radius: var(--app-radius);
+  border-radius: 999px;
   background: transparent;
   color: inherit;
-  font: var(--mat-sys-label-large);
+  font-family: var(--app-font-serif);
+  font-size: 1.25rem;
   cursor: pointer;
 }
 
@@ -73,13 +78,13 @@
 }
 
 .chip--scheduled {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  background: var(--app-sand-tint);
+  color: var(--app-sand-on-tint);
 }
 
 .chip--confirmed {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  background: var(--app-sage-tint);
+  color: var(--app-sage-on-tint);
 }
 
 .chip--completed {

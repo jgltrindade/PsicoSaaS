@@ -5,6 +5,12 @@ import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
+    // Apresentação pública: abre com ou sem sessão.
+    path: 'conheca',
+    title: 'PsicoSaaS | Gestão para psicólogos e clínicas',
+    loadComponent: () => import('./features/landing/landing.page').then((m) => m.LandingPage),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     title: 'Entrar | PsicoSaaS',

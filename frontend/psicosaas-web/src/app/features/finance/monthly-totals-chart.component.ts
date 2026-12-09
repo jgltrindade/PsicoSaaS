@@ -57,7 +57,9 @@ interface BarGroup {
   styles: `
     :host {
       display: block;
-      --finance-billed: color-mix(in srgb, var(--mat-sys-primary) 28%, var(--mat-sys-surface));
+      // Par validado para daltonismo e contraste sobre o card (#fffdf8).
+      --finance-billed: #cf8034;
+      --finance-received: #1a7d5e;
     }
     .chart {
       display: flex;
@@ -66,9 +68,9 @@ interface BarGroup {
       height: 100%;
       box-sizing: border-box;
       padding: 20px 24px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-lowest);
+      border: 1px solid var(--app-line);
+      border-radius: var(--app-radius);
+      background: var(--app-card);
     }
     .chart__header {
       display: flex;
@@ -79,7 +81,10 @@ interface BarGroup {
     }
     .chart__title {
       margin: 0;
-      font: var(--mat-sys-title-medium);
+      font-family: var(--app-font-serif);
+      font-weight: 400;
+      font-size: 1.75rem;
+      line-height: 1.15;
     }
     .chart__legend {
       display: flex;
@@ -104,8 +109,8 @@ interface BarGroup {
     }
     .swatch--received,
     .bar--received {
-      background: var(--mat-sys-primary);
-      fill: var(--mat-sys-primary);
+      background: var(--finance-received);
+      fill: var(--finance-received);
     }
     .chart__body {
       flex: 1 1 auto;
@@ -120,10 +125,11 @@ interface BarGroup {
       stroke: var(--mat-sys-outline-variant);
     }
     .grid {
-      stroke: var(--mat-sys-surface-container-high);
+      stroke: var(--app-line-soft);
     }
     .tick {
-      font-size: 11px;
+      font-family: var(--app-font-mono);
+      font-size: 10px;
       fill: var(--mat-sys-on-surface-variant);
     }
     .month {

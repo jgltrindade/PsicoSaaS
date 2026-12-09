@@ -3,19 +3,23 @@
   flex-direction: column;
   gap: 16px;
   // Âmbar fixo: o tema não tem tom de aviso (mesmo par usado nos cards).
-  --patients-warning-bg: #ffdcc2;
-  --patients-warning-fg: #6e3900;
+  --patients-warning-bg: var(--app-sand-tint);
+  --patients-warning-fg: var(--app-sand-on-tint);
 }
 
 .page-header {
-  margin-bottom: 0;
+  margin-bottom: 8px;
 }
 
-// Quadros de resumo: cada um é um filtro (o mesmo dos botões rápidos).
+// Quadros de resumo: uma faixa única, separada por filetes; cada quadro é um filtro.
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-line);
 }
 
 .tile {
@@ -23,72 +27,64 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-left-width: 4px;
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-surface-container-lowest);
-  color: var(--mat-sys-on-surface);
+  padding: 20px 22px;
+  border: 0;
+  background: var(--app-card);
+  color: var(--app-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 200ms ease;
 }
 
 .tile:hover {
-  background: var(--mat-sys-surface-container-low);
+  background: var(--app-card-muted);
 }
 
 .tile:focus-visible {
-  outline: 2px solid var(--mat-sys-primary);
-  outline-offset: 2px;
+  outline: 2px solid var(--app-ink);
+  outline-offset: -4px;
 }
 
-.tile--neutral {
-  border-left-color: var(--mat-sys-primary);
-}
+.tile--selected,
+.tile--selected:hover {
+  background: var(--app-ink);
+  color: var(--app-paper);
 
-.tile--warning {
-  border-left-color: #c46a1b;
-}
+  .tile__label,
+  .tile__detail {
+    color: #c9c3b6;
+  }
 
-.tile--error {
-  border-left-color: var(--mat-sys-error);
-}
-
-.tile--selected {
-  border-color: var(--mat-sys-primary);
-  background: var(--mat-sys-secondary-container);
-}
-
-.tile--selected.tile--warning {
-  border-left-color: #c46a1b;
-}
-
-.tile--selected.tile--error {
-  border-left-color: var(--mat-sys-error);
+  .tile__value {
+    color: var(--app-paper);
+  }
 }
 
 .tile__label {
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  font-family: var(--app-font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
 }
 
 .tile__value {
-  font: var(--mat-sys-headline-medium);
-  line-height: 1.1;
+  font-family: var(--app-font-serif);
+  font-size: 3.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.tile--warning .tile__value,
+.tile--error .tile__value {
+  color: var(--app-ember);
 }
 
 .tile__detail {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.tile--warning .tile__detail {
-  color: var(--patients-warning-fg);
-}
-
-.tile--error .tile__detail {
-  color: var(--mat-sys-error);
+  font-size: 0.8125rem;
+  color: var(--app-muted);
 }
 
 // Barra: botões rápidos em cima; busca, psicólogo, ordenação e lista/cards embaixo.
@@ -108,18 +104,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-surface-container-lowest);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--app-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
 .chip:hover {
-  background: var(--mat-sys-surface-container-low);
+  border-color: var(--app-ink);
 }
 
 .chip:focus-visible {
@@ -127,10 +124,11 @@
   outline-offset: 2px;
 }
 
-.chip--selected {
-  border-color: transparent;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+.chip--selected,
+.chip--selected:hover {
+  border-color: var(--app-ink);
+  background: var(--app-ink);
+  color: var(--app-paper);
 }
 
 .chip__check {
@@ -142,9 +140,11 @@
 .chip__count {
   min-width: 20px;
   padding: 1px 6px;
-  border-radius: var(--app-radius-sm);
-  background: var(--mat-sys-surface-container-highest);
-  font: var(--mat-sys-label-medium);
+  border-radius: 999px;
+  background: #ede7dc;
+  color: var(--app-ink);
+  font-size: 0.75rem;
+  font-weight: 500;
   text-align: center;
 }
 
@@ -183,10 +183,7 @@
 
 // Cards: painel levemente tingido e grade responsiva (1 coluna no celular).
 .cards-panel {
-  padding: 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-surface-container-low);
+  padding: 0;
 }
 
 .cards-grid {
@@ -216,8 +213,9 @@
 // Lista
 .table-container {
   overflow-x: auto;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--app-line);
   border-radius: var(--app-radius);
+  background: var(--app-card);
 }
 
 .table-container table {
@@ -251,7 +249,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 0.9375rem;
 }
 
 .avatar {
@@ -259,15 +258,16 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  font: var(--mat-sys-label-large);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .avatar--tone-0 {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  background: var(--app-sage-tint);
+  color: var(--app-sage-on-tint);
 }
 
 .avatar--tone-1 {
@@ -276,12 +276,12 @@
 }
 
 .avatar--tone-2 {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  background: #e3e8ee;
+  color: #2e3d4d;
 }
 
 .avatar--tone-neutral {
-  background: var(--mat-sys-surface-container-highest);
+  background: #ede7dc;
   color: var(--mat-sys-on-surface);
 }
 
@@ -323,8 +323,8 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: var(--app-radius-sm);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  background: var(--app-ink);
+  color: var(--app-paper);
   font-weight: 500;
 }
 

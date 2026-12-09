@@ -1,8 +1,5 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Tema "Papel & Tinta": fundo de papel quente, tinta esverdeada, um destaque (brasa) e um tom de
+// confirmação (sálvia). O Material 3 continua gerando os tokens; aqui eles são sobrescritos pela paleta.
 @use '@angular/material' as mat;
 
 html {
@@ -10,72 +7,216 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$green-palette,
+        tertiary: mat.$orange-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'Inter',
+        brand-family: 'Inter',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
 
-  // Cantos discretos: os tokens de forma do Material 3 (cards 12px, diálogos 28px...) ficam entre 2px e 6px.
-  // corner-full continua valendo para o que é naturalmente redondo (botões de ícone, toggles, avatares).
-  --app-radius: 4px;
-  --app-radius-sm: 2px;
+  // Paleta
+  --app-paper: #f4f0e8;
+  --app-paper-deep: #e8e2d6;
+  --app-card: #fffdf8;
+  --app-card-muted: #f9f6f0;
+  --app-ink: #17201c;
+  --app-ink-soft: #26302b;
+  --app-ink-line: #34403a;
+  --app-muted: #59605a;
+  --app-line: #e2dcd0;
+  --app-line-soft: #eae4d8;
+  --app-line-strong: #cfc7b8;
+  --app-ember: #a8461f;
+  --app-ember-deep: #7a2a12;
+  --app-ember-tint: #f6e3d8;
+  --app-ember-on-ink: #f0a07d;
+  --app-sage: #2f6150;
+  --app-sage-tint: #e4ede7;
+  --app-sage-on-tint: #1f4a3c;
+  --app-sand-tint: #f3e6cf;
+  --app-sand-on-tint: #5e4416;
+
+  // Tipografia
+  --app-font-sans: 'Inter', system-ui, sans-serif;
+  --app-font-serif: 'Instrument Serif', Georgia, serif;
+  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  // Formas: cards com 12px, chips discretos, botões em pílula.
+  --app-radius: 12px;
+  --app-radius-sm: 4px;
+  --app-radius-field: 8px;
   --mat-sys-corner-extra-small: var(--app-radius-sm);
-  --mat-sys-corner-small: var(--app-radius);
+  --mat-sys-corner-small: var(--app-radius-field);
   --mat-sys-corner-medium: var(--app-radius);
   --mat-sys-corner-large: var(--app-radius);
-  --mat-sys-corner-extra-large: 6px;
+  --mat-sys-corner-extra-large: 20px;
 
-  // Só os botões de ação principal (preenchidos) mantêm o formato de pílula; os demais ficam retos.
+  // Tokens de cor do Material apontando para a paleta.
+  --mat-sys-background: var(--app-paper);
+  --mat-sys-surface: var(--app-paper);
+  --mat-sys-surface-bright: var(--app-card);
+  --mat-sys-surface-container-lowest: var(--app-card);
+  --mat-sys-surface-container-low: var(--app-card-muted);
+  --mat-sys-surface-container: #f0ebe1;
+  --mat-sys-surface-container-high: #ece6db;
+  --mat-sys-surface-container-highest: #e8e2d6;
+  --mat-sys-on-surface: var(--app-ink);
+  --mat-sys-on-surface-variant: var(--app-muted);
+  --mat-sys-on-background: var(--app-ink);
+  --mat-sys-outline: var(--app-line-strong);
+  --mat-sys-outline-variant: var(--app-line);
+  --mat-sys-primary: var(--app-ink);
+  --mat-sys-on-primary: var(--app-paper);
+  --mat-sys-primary-container: var(--app-sage-tint);
+  --mat-sys-on-primary-container: var(--app-sage-on-tint);
+  --mat-sys-secondary: var(--app-sage);
+  --mat-sys-on-secondary: var(--app-paper);
+  --mat-sys-secondary-container: var(--app-sand-tint);
+  --mat-sys-on-secondary-container: var(--app-sand-on-tint);
+  --mat-sys-tertiary: var(--app-sage);
+  --mat-sys-on-tertiary: var(--app-paper);
+  --mat-sys-tertiary-container: var(--app-sage-tint);
+  --mat-sys-on-tertiary-container: var(--app-sage-on-tint);
+  --mat-sys-error: var(--app-ember);
+  --mat-sys-on-error: #fff8f2;
+  --mat-sys-error-container: var(--app-ember-tint);
+  --mat-sys-on-error-container: #7a2f12;
+  --mat-sys-inverse-surface: var(--app-ink);
+  --mat-sys-inverse-on-surface: var(--app-paper);
+  --mat-sys-inverse-primary: var(--app-paper);
+
+  // Títulos grandes em serifa; o resto da interface em Inter.
+  --mat-sys-display-large: 400 4rem / 1 var(--app-font-serif);
+  --mat-sys-display-medium: 400 3.5rem / 1 var(--app-font-serif);
+  --mat-sys-display-small: 400 2.75rem / 1.05 var(--app-font-serif);
+  --mat-sys-headline-large: 400 2.5rem / 1.1 var(--app-font-serif);
+  --mat-sys-headline-medium: 400 2.125rem / 1.15 var(--app-font-serif);
+  --mat-sys-headline-small: 400 1.75rem / 1.2 var(--app-font-serif);
+
   @include mat.button-overrides(
     (
-      outlined-container-shape: var(--app-radius),
-      protected-container-shape: var(--app-radius),
-      text-container-shape: var(--app-radius),
-      tonal-container-shape: var(--app-radius),
+      filled-container-shape: 999px,
+      outlined-container-shape: 999px,
+      protected-container-shape: 999px,
+      text-container-shape: 999px,
+      tonal-container-shape: 999px,
+      outlined-outline-color: var(--app-line-strong),
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--app-card),
+      outlined-outline-color: var(--app-line),
+      elevated-container-color: var(--app-card),
+      elevated-container-elevation: none,
+      title-text-font: var(--app-font-serif),
+      title-text-size: 1.625rem,
+      title-text-line-height: 1.2,
+      title-text-weight: 400,
+    )
+  );
+
+  @include mat.button-toggle-overrides(
+    (
+      shape: 999px,
+      selected-state-background-color: var(--app-ink),
+      selected-state-text-color: var(--app-paper),
+      divider-color: var(--app-line-strong),
+    )
+  );
+
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: 999px,
+      outline-color: var(--app-line-strong),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--app-card),
+      subhead-font: var(--app-font-serif),
+      subhead-size: 2rem,
+      subhead-weight: 400,
+      subhead-line-height: 1.15,
+    )
+  );
+
+  @include mat.table-overrides(
+    (
+      background-color: var(--app-card),
+      row-item-outline-color: var(--app-line-soft),
+      header-headline-color: var(--app-muted),
     )
   );
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background-color: var(--app-paper);
+  color: var(--app-ink);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font-size: 0.9375rem;
   margin: 0;
   height: 100%;
 }
+
+a {
+  color: var(--app-ink);
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--app-ember);
+  }
+}
+
+/* Utilitários da identidade visual. */
+.app-serif {
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-eyebrow {
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
 /* Estilos compartilhados entre páginas. */
 .page-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 16px 24px;
+  margin-bottom: 28px;
 }
 
 .page-header__title {
   margin: 0;
-  font: var(--mat-sys-headline-small);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 4.5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .page-header__subtitle {
-  margin: 4px 0 0;
-  color: var(--mat-sys-on-surface-variant);
+  margin: 10px 0 0;
+  color: var(--app-muted);
 }
-
 .page-header__actions {
   display: flex;
   flex-wrap: wrap;
@@ -85,7 +226,7 @@ body {
 .page-error {
   margin: 0 0 16px;
   padding: 12px;
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-field);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 }
@@ -93,7 +234,7 @@ body {
 .status-badge {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-sm);
   font: var(--mat-sys-label-medium);
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
@@ -108,7 +249,7 @@ body {
 .charge-status {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-sm);
   font: var(--mat-sys-label-medium);
   white-space: nowrap;
   background: var(--mat-sys-surface-container-highest);
