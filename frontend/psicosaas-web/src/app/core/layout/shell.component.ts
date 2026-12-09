@@ -1,14 +1,10 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
@@ -37,36 +33,13 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Auditoria', icon: 'policy', link: '/auditoria', exact: false, roles: ['Owner', 'ClinicAdmin'] },
 ];
 
-/** Preferência local de cada navegador (não é dado do usuário nem vai para a API). */
-export const SIDENAV_COLLAPSED_KEY = 'psicosaas.sidenav.collapsed';
-
-function readCollapsedPreference(): boolean {
-  try {
-    return localStorage.getItem(SIDENAV_COLLAPSED_KEY) === 'true';
-  } catch {
-    return false; // armazenamento bloqueado (modo privado, política do navegador)
-  }
-}
-
-function storeCollapsedPreference(collapsed: boolean): void {
-  try {
-    localStorage.setItem(SIDENAV_COLLAPSED_KEY, String(collapsed));
-  } catch {
-    // Sem armazenamento: a preferência vale só nesta sessão da página.
-  }
-}
-
 @Component({
   selector: 'app-shell',
   imports: [
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
-    MatToolbarModule,
-    MatSidenavModule,
-    MatListModule,
     MatIconModule,
-    MatButtonModule,
     MatMenuModule,
     MatDividerModule,
     MatTooltipModule,
@@ -87,9 +60,8 @@ export class ShellComponent {
     { initialValue: false },
   );
 
-  /** Barra lateral recolhida (preferência do desktop; no celular o menu continua sobreposto). */
-  protected readonly collapsed = signal(readCollapsedPreference());
-  protected readonly railMode = computed(() => !this.isHandset() && this.collapsed());
+  /** Painel de links aberto no celular (no desktop os links ficam sempre na barra). */
+  protected readonly menuOpen = signal(false);
 
   protected readonly session = this.auth.session;
   protected readonly activeOrganization = this.auth.activeOrganization;
@@ -99,6 +71,15 @@ export class ShellComponent {
   });
   protected readonly activeRoles = computed(() => formatRoles(this.activeOrganization()?.roles ?? []));
   protected readonly switching = signal(false);
+
+  /** Iniciais do nome para o avatar (primeiro e último nome). */
+  protected readonly initials = computed(() => {
+    const parts = (this.session()?.user.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    const first = parts[0][0];
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+    return (first + last).toUpperCase();
+  });
 
   /** Menu filtrado por papel (apenas UX; a API valida cada acesso). */
   protected readonly navItems = computed(() =>
@@ -120,9 +101,8 @@ export class ShellComponent {
     });
   }
 
-  protected toggleCollapsed(): void {
-    this.collapsed.update((value) => !value);
-    storeCollapsedPreference(this.collapsed());
+  protected toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
   }
 
   protected logout(): void {

@@ -186,7 +186,7 @@ import { AuditCategory, AuditEvent, AuditFilters, AuditService, SECURITY_EVENT_L
       display: inline-block;
       margin-right: 6px;
       padding: 1px 8px;
-      border-radius: var(--app-radius);
+      border-radius: var(--app-radius-sm);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-surface-container-high);
     }

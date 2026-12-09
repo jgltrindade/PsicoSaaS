@@ -7,7 +7,7 @@
   gap: 16px;
   padding: 24px 16px;
   box-sizing: border-box;
-  background: var(--mat-sys-surface-container-low);
+  background: var(--app-paper);
 }
 
 // Login: ilustração de atendimento sorteada a cada acesso (data-scene, ver login-scenes.ts). Decorativa, via CSS:
@@ -15,26 +15,26 @@
 $login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, escritorio;
 
 .auth-page--illustrated {
-  background-color: var(--mat-sys-surface-container-low);
+  background-color: var(--app-paper);
   background-position: center, center bottom;
   background-size: auto, cover;
   background-repeat: no-repeat;
 
   .auth-card {
-    box-shadow: var(--mat-sys-level2);
+    box-shadow: 0 24px 48px -28px rgb(23 32 28 / 0.45);
   }
 
   .auth-page__disclaimer {
     padding: 6px 12px;
-    border-radius: var(--app-radius);
-    background: rgb(255 255 255 / 0.85);
+    border-radius: 999px;
+    background: rgb(255 253 248 / 0.9);
   }
 }
 
 @each $scene in $login-scenes {
   .auth-page--illustrated[data-scene='#{$scene}'] {
     background-image:
-      linear-gradient(rgb(248 249 255 / 0.3), rgb(248 249 255 / 0.3)),
+      linear-gradient(rgb(244 240 232 / 0.35), rgb(244 240 232 / 0.35)),
       url('/images/login/#{$scene}.svg');
   }
 }
@@ -54,7 +54,11 @@ $login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, es
 
 .auth-card__title {
   margin: 0;
-  font: var(--mat-sys-headline-small);
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 
 .auth-form {
@@ -67,7 +71,7 @@ $login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, es
 .auth-card__error {
   margin: 16px 0 0;
   padding: 12px;
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-field);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 }
@@ -75,7 +79,7 @@ $login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, es
 .auth-card__notice {
   margin: 16px 0 0;
   padding: 12px;
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-field);
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
 }
@@ -94,4 +98,18 @@ $login-scenes: consultorio, escuta, jardim, infantil, grupo, recepcao, noite, es
   text-align: center;
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
+}
+
+.auth-page__about {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--app-ink);
+  color: var(--app-paper);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: #fff;
+  }
 }

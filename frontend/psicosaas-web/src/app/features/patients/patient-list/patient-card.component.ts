@@ -109,13 +109,13 @@ export function avatarTone(fullName: string): number {
       height: 100%;
       box-sizing: border-box;
       padding: 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      border: 1px solid var(--app-line);
       border-radius: var(--app-radius);
-      background: var(--mat-sys-surface-container-lowest);
+      background: var(--app-card);
     }
     .card--dashed {
       border-style: dashed;
-      border-color: var(--mat-sys-outline);
+      border-color: var(--app-ink);
     }
     .card__head {
       display: flex;
@@ -129,7 +129,10 @@ export function avatarTone(fullName: string): number {
     }
     .card__name {
       margin: 0;
-      font: var(--mat-sys-title-medium);
+      font-family: var(--app-font-serif);
+      font-weight: 400;
+      font-size: 1.625rem;
+      line-height: 1.15;
       overflow-wrap: anywhere;
     }
     .card__line {
@@ -144,22 +147,23 @@ export function avatarTone(fullName: string): number {
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      font: var(--mat-sys-title-medium);
+      font-size: 0.9375rem;
+      font-weight: 600;
     }
     .avatar--tone-0 {
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
+      background: var(--app-sage-tint);
+      color: var(--app-sage-on-tint);
     }
     .avatar--tone-1 {
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
     .avatar--tone-2 {
-      background: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
+      background: #e3e8ee;
+      color: #2e3d4d;
     }
     .avatar--tone-neutral {
-      background: var(--mat-sys-surface-container-highest);
+      background: #ede7dc;
       color: var(--mat-sys-on-surface);
     }
     .status {
@@ -176,8 +180,8 @@ export function avatarTone(fullName: string): number {
       font: var(--mat-sys-body-small);
     }
     .status--today {
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
+      background: var(--app-ink);
+      color: var(--app-paper);
     }
     .status--scheduled {
       background: var(--mat-sys-surface-container);
@@ -230,8 +234,8 @@ export function avatarTone(fullName: string): number {
       flex: 1 1 auto;
     }
     .action-open {
-      --mat-button-filled-container-color: var(--mat-sys-secondary-container);
-      --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container);
+      --mat-button-filled-container-color: var(--app-ink);
+      --mat-button-filled-label-text-color: var(--app-paper);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

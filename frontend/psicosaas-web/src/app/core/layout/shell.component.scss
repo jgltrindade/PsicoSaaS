@@ -1,73 +1,62 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
-  height: 100%;
+  min-height: 100%;
 }
 
 .shell {
-  height: 100%;
-
-  // Barra lateral reta, com fundo levemente diferente e borda separando-a do conteúdo.
-  @include mat.sidenav-overrides(
-    (
-      container-shape: 0,
-      container-divider-color: var(--mat-sys-outline-variant),
-      container-background-color: var(--mat-sys-surface-container-low),
-    )
-  );
+  min-height: 100%;
+  background: var(--app-paper);
 }
 
-.shell__sidenav {
-  box-sizing: border-box;
-  width: 240px;
-  padding: 0 12px;
+// Barra-pílula escura que flutua sobre o papel; fica no topo ao rolar.
+.shell__bar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 14px 24px 0;
+}
 
-  // Itens do menu sem cantos arredondados (o indicador do item ativo também).
-  @include mat.list-overrides((active-indicator-shape: 0));
+.shell__bar {
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: var(--app-ink);
+  color: var(--app-paper);
+  box-shadow: 0 10px 30px -18px rgb(23 32 28 / 0.6);
 }
 
 .shell__brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 4px 12px;
-  font: var(--mat-sys-title-large);
-  color: var(--mat-sys-primary);
-  white-space: nowrap;
-}
+  color: var(--app-paper);
+  text-decoration: none;
 
-// Recolhida (só desktop): trilho de ícones; os rótulos continuam disponíveis para leitores de tela.
-.shell__sidenav--collapsed {
-  width: 72px;
-  padding: 0 8px;
-
-  .shell__brand {
-    justify-content: center;
-    padding-inline: 0;
-  }
-
-  .shell__brand-text,
-  .shell__nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  &:hover {
+    color: #fff;
   }
 }
 
-.shell__toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  gap: 8px;
-  background: var(--mat-sys-surface-container);
+.shell__brand-text {
+  font-family: var(--app-font-serif);
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .shell__organization {
-  font: var(--mat-sys-title-medium);
+  box-sizing: border-box;
+  max-width: 240px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--app-ink-soft);
+  color: #d9d3c7;
+  font-size: 0.8125rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -77,8 +66,94 @@
   flex: 1;
 }
 
-.shell__user-name {
-  margin-left: 4px;
+.shell__nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 2px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.shell__nav-link {
+  padding: 9px 16px;
+  border-radius: 999px;
+  color: #d9d3c7;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: background-color 200ms ease, color 200ms ease;
+
+  &:hover {
+    color: #fff;
+    background: var(--app-ink-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-paper);
+    outline-offset: 2px;
+  }
+}
+
+.shell__nav-link--active,
+.shell__nav-link--active:hover {
+  background: var(--app-paper);
+  color: var(--app-ink);
+  font-weight: 500;
+}
+
+// Celular: os links abrem num painel abaixo da marca, dentro da própria barra.
+.shell__nav--mobile {
+  order: 10;
+  flex-basis: 100%;
+  flex-direction: column;
+  padding: 6px 4px 8px 0;
+
+  .shell__nav-link {
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+}
+
+.shell__bar:has(.shell__nav--mobile:not([hidden])) {
+  border-radius: 24px;
+}
+
+.shell__icon-button,
+.shell__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-paper);
+    outline-offset: 2px;
+  }
+}
+
+.shell__icon-button {
+  background: var(--app-ink-soft);
+  color: var(--app-paper);
+}
+
+.shell__avatar {
+  background: var(--app-sage);
+  color: var(--app-paper);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
 }
 
 .shell__menu-header {
@@ -96,7 +171,10 @@
 }
 
 .shell__main {
-  padding: 24px;
+  box-sizing: border-box;
+  max-width: 1408px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
 
   &:focus {
     outline: none;
@@ -110,25 +188,45 @@
   left: 8px;
   z-index: 1000;
   padding: 8px 16px;
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  border-radius: 999px;
+  background: var(--app-paper);
+  color: var(--app-ink);
   font: var(--mat-sys-label-large);
   transform: translateY(-200%);
 
   &:focus {
     transform: none;
-    outline: 2px solid var(--mat-sys-on-primary);
+    outline: 2px solid var(--app-ink);
     outline-offset: 2px;
   }
 }
 
 @media (max-width: 599.98px) {
-  .shell__user-name {
+  .shell__bar-wrap {
+    padding: 10px 12px 0;
+  }
+
+  .shell__brand-text {
     display: none;
   }
 
+  .shell__organization {
+    min-width: 0;
+    max-width: 160px;
+  }
+
+  .shell__bar {
+    gap: 8px 10px;
+    padding-left: 14px;
+  }
+
   .shell__main {
-    padding: 16px;
+    padding: 28px 16px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell__nav-link {
+    transition: none;
   }
 }

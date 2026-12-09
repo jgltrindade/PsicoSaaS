@@ -1,0 +1,169 @@
+<div class="lp">
+  <a class="lp-announce" href="#recursos" (click)="scrollTo($event, 'recursos')">
+    <span class="lp-announce__tag">Novo</span>
+    <span>Mapa mental do paciente, com salvamento automático criptografado</span>
+    <span aria-hidden="true">→</span>
+  </a>
+
+  <div class="lp-nav-wrap">
+    <nav class="lp-nav" aria-label="Site">
+      <a class="lp-nav__brand" routerLink="/conheca">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <circle cx="13" cy="13" r="12" stroke="currentColor" stroke-width="1.5" />
+          <path d="M8 15c2-5 8-5 10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="13" cy="10" r="2" fill="var(--app-ember-on-ink)" />
+        </svg>
+        <span>PsicoSaaS</span>
+      </a>
+      <div class="lp-nav__links">
+        <a href="#recursos" (click)="scrollTo($event, 'recursos')">Recursos</a>
+        <a href="#atendimento" (click)="scrollTo($event, 'atendimento')">Atendimento</a>
+        <a href="#seguranca" (click)="scrollTo($event, 'seguranca')">Segurança</a>
+        <a href="#comecar" (click)="scrollTo($event, 'comecar')">Para clínicas</a>
+      </div>
+      <div class="lp-nav__actions">
+        <a class="lp-nav__login" routerLink="/login">Entrar</a>
+        <a class="lp-btn lp-btn--paper" routerLink="/cadastro">Criar organização</a>
+      </div>
+    </nav>
+  </div>
+
+  <main id="conteudo">
+    <section class="lp-hero lp-container">
+      <div class="lp-hero__copy">
+        <p class="app-eyebrow">Gestão para psicólogos e clínicas</p>
+        <h1 class="lp-hero__title">O consultório inteiro, <em>em ordem</em> e em sigilo.</h1>
+        <p class="lp-hero__lead">
+          Agenda, prontuário criptografado, áudio protegido e cobranças num só lugar. Para quem atende sozinho e para clínicas
+          com recepção, financeiro e vários psicólogos.
+        </p>
+        <div class="lp-hero__actions">
+          <a class="lp-btn lp-btn--ink" routerLink="/cadastro">Criar organização</a>
+          <a class="lp-btn lp-btn--outline" routerLink="/login">Entrar na demonstração</a>
+        </div>
+        <ul class="lp-hero__facts app-eyebrow">
+          <li>Prontuário criptografado</li>
+          <li>Isolamento por organização</li>
+          <li>Fuso de Brasília</li>
+        </ul>
+      </div>
+
+      <!-- Prévia ilustrativa do produto (dados fictícios). -->
+      <div class="lp-preview" aria-hidden="true">
+        <div class="lp-preview__head">
+          <span class="app-eyebrow">Terça, 8 de dezembro</span>
+          <span class="app-eyebrow">3 consultas</span>
+        </div>
+        <div class="lp-preview__days">
+          @for (day of previewDays; track day.n) {
+            <span class="lp-preview__day" [class.is-selected]="$first" [class.is-empty]="day.c === 0">
+              <b>{{ day.n }}</b>{{ day.c }}
+            </span>
+          }
+        </div>
+        <div class="lp-preview__next">
+          <span class="lp-preview__now">Agora · 09:00</span>
+          <span class="lp-preview__name">Francisco Galvão</span>
+          <span class="lp-preview__meta">19ª sessão · Online · Isabela Teixeira</span>
+          <span class="lp-preview__remember">
+            <span class="app-eyebrow">Para lembrar</span>
+            Retomar o registro de situações de desconforto combinado na última sessão.
+          </span>
+        </div>
+        <div class="lp-preview__later">
+          <span>13:00 · Wesley Mota</span>
+          <span>20:00 · Bruna Lima</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="atendimento" class="lp-steps" aria-label="Etapas do atendimento">
+      <ol class="lp-container lp-steps__list">
+        @for (step of steps; track step.title; let i = $index) {
+          <li>
+            <span class="lp-steps__n">0{{ i + 1 }}</span>
+            <h2 class="lp-steps__title">{{ step.title }}</h2>
+            <p>{{ step.text }}</p>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section id="recursos" class="lp-container lp-features">
+      <div class="lp-features__head">
+        <h2 class="lp-h2">Tudo o que acontece entre uma sessão e outra.</h2>
+        <p>Cada papel vê só o que precisa. A recepção agenda, o financeiro cobra, o psicólogo atende.</p>
+      </div>
+      <div class="lp-bento">
+        @for (feature of features; track feature.label) {
+          <article class="lp-bento__card" [class.lp-bento__card--wide]="feature.wide" [class.lp-bento__card--sage]="feature.sage">
+            <span class="app-eyebrow">{{ feature.label }}</span>
+            <div>
+              <h3>{{ feature.title }}</h3>
+              <p>{{ feature.text }}</p>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section id="seguranca" class="lp-security">
+      <div class="lp-container lp-security__inner">
+        <div>
+          <p class="app-eyebrow lp-security__eyebrow">Sigilo por desenho</p>
+          <h2 class="lp-security__title">Quem não atende, <em>não lê.</em></h2>
+        </div>
+        <ol class="lp-security__list">
+          @for (rule of securityRules; track rule; let i = $index) {
+            <li><span class="lp-security__n">0{{ i + 1 }}</span>{{ rule }}</li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="comecar" class="lp-container lp-cta-wrap">
+      <div class="lp-cta">
+        <div>
+          <h2 class="lp-h2">Comece pela agenda <em>de amanhã</em>.</h2>
+          <p>
+            Crie a organização, convide a equipe e cadastre as unidades. Um consultório individual usa o mesmo sistema de uma
+            clínica.
+          </p>
+        </div>
+        <div class="lp-cta__actions">
+          <a class="lp-btn lp-btn--ink" routerLink="/cadastro">Criar organização</a>
+          <a class="lp-btn lp-btn--outline" routerLink="/login">Já tenho conta</a>
+          <small>Projeto de portfólio executado localmente. Não utilize dados reais de pacientes.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-container lp-footer__cols">
+      @for (column of footerColumns; track column.title) {
+        <div>
+          <p class="app-eyebrow lp-footer__title">{{ column.title }}</p>
+          <ul>
+            @for (link of column.links; track link.label) {
+              <li>
+                @if (link.route) {
+                  <a [routerLink]="link.route">{{ link.label }}</a>
+                } @else {
+                  <a [href]="'#' + link.anchor" (click)="scrollTo($event, link.anchor!)">{{ link.label }}</a>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <div class="lp-footer__wordmark" aria-hidden="true">PsicoSaaS</div>
+    <div class="lp-footer__bottom">
+      <div class="lp-container lp-footer__bottom-inner">
+        <span>© {{ year }} PsicoSaaS · Projeto de portfólio</span>
+        <span class="app-eyebrow">.NET 10 · Angular 22 · MySQL 8.4</span>
+      </div>
+    </div>
+  </footer>
+</div>
