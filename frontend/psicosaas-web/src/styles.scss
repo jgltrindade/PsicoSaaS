@@ -194,6 +194,43 @@ a {
   color: var(--app-muted);
 }
 
+// Tons por psicólogo na agenda: fundo claro, texto escuro e uma cor cheia (bolinha, seleção).
+.app-tone--sage {
+  --tone-bg: #e4ede7;
+  --tone-fg: #1f4a3c;
+  --tone-dot: #2f6150;
+}
+
+.app-tone--sand {
+  --tone-bg: #f3e6cf;
+  --tone-fg: #5e4416;
+  --tone-dot: #87631f;
+}
+
+.app-tone--slate {
+  --tone-bg: #e3e8ee;
+  --tone-fg: #2e3d4d;
+  --tone-dot: #4a5e73;
+}
+
+.app-tone--ember {
+  --tone-bg: #f6e3d8;
+  --tone-fg: #7a2f12;
+  --tone-dot: #a8461f;
+}
+
+.app-tone--plum {
+  --tone-bg: #ece3ec;
+  --tone-fg: #4a2e4a;
+  --tone-dot: #7a4f7a;
+}
+
+.app-tone--olive {
+  --tone-bg: #e9ead6;
+  --tone-fg: #41461c;
+  --tone-dot: #646a2a;
+}
+
 /* Estilos compartilhados entre páginas. */
 .page-header {
   display: flex;

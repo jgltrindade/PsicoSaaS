@@ -1,7 +1,6 @@
 import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -59,7 +58,6 @@ export function initialEncounterStep(appointment: Appointment, record: ClinicalR
     RouterLink,
     CurrencyPipe,
     NgTemplateOutlet,
-    MatCardModule,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
@@ -140,10 +138,10 @@ export class EncounterPage {
     }
     const elapsed = Math.floor((now.getTime() - start) / 60_000);
     if (now.getTime() <= end) {
-      return { label: `${elapsed} min`, detail: `de ${a.durationMinutes} min · termina às ${timeOf(a.endsAtUtc)}`, progress: (elapsed / a.durationMinutes) * 100, over: false };
+      return { label: `Em sessão · ${elapsed} min`, detail: `de ${a.durationMinutes} min`, progress: (elapsed / a.durationMinutes) * 100, over: false };
     }
     const over = Math.floor((now.getTime() - end) / 60_000);
-    return { label: `Horário encerrado às ${timeOf(a.endsAtUtc)}`, detail: over > 0 ? `+${over} min` : '', progress: 100, over: true };
+    return { label: `Encerrada às ${timeOf(a.endsAtUtc)}`, detail: over > 0 ? `+${over} min` : '', progress: 100, over: true };
   });
 
   protected readonly canComplete = computed(() => {

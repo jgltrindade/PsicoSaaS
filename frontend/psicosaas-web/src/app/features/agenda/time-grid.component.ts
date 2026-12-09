@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 
 import { dateKeyOf, formatDateKey, minutesOfDay, timeOf, todayKey } from '../../core/time/sao-paulo-time';
-import { APPOINTMENT_STATUS_LABELS, Appointment } from './agenda.models';
+import { APPOINTMENT_STATUS_LABELS, Appointment, MODALITY_LABELS } from './agenda.models';
 import { PositionedEvent, layoutDayEvents } from './calendar-layout';
 
 const PX_PER_MINUTE = 1;
@@ -11,6 +11,8 @@ const DEFAULT_END_HOUR = 21;
 interface DayColumn {
   key: string;
   label: string;
+  weekday: string;
+  number: string;
   isToday: boolean;
   events: PositionedEvent<Appointment>[];
 }
@@ -28,14 +30,17 @@ export interface SlotSelection {
       <div class="grid__header">
         <div class="grid__corner"></div>
         @for (day of columns(); track day.key) {
-          <div class="grid__day-label" [class.grid__day-label--today]="day.isToday">{{ day.label }}</div>
+          <div class="grid__day-label" [class.grid__day-label--today]="day.isToday" [attr.aria-label]="day.label">
+            <span class="grid__weekday">{{ day.weekday }}{{ day.isToday ? ' · hoje' : '' }}</span>
+            <span class="grid__day-number">{{ day.number }}</span>
+          </div>
         }
       </div>
 
       <div class="grid__body" [style.height.px]="bodyHeight()">
         <div class="grid__hours" aria-hidden="true">
           @for (hour of hours(); track hour) {
-            <div class="grid__hour" [style.height.px]="60 * pxPerMinute">{{ hour }}:00</div>
+            <div class="grid__hour" [style.height.px]="60 * pxPerMinute">{{ hour < 10 ? '0' + hour : hour }}h</div>
           }
         </div>
 
@@ -57,11 +62,16 @@ export interface SlotSelection {
               }
             }
 
+            @if (day.isToday && nowOffset() !== null) {
+              <div class="grid__now" [style.top.px]="nowOffset()" aria-hidden="true"></div>
+            }
+
             @for (event of day.events; track event.item.id) {
               <button
                 type="button"
-
-                [class]="'event event--' + event.item.status.toLowerCase()"
+                [class]="'event event--' + event.item.status.toLowerCase() + ' app-tone--' + (tones()[event.item.professionalUserId] ?? 'sage')"
+                [class.event--selected]="event.item.id === selectedId()"
+                [attr.aria-pressed]="event.item.id === selectedId()"
                 [style.top.px]="(event.start - startMinutes()) * pxPerMinute"
                 [style.height.px]="(event.end - event.start) * pxPerMinute"
                 [style.left]="'calc(' + (event.lane / event.lanes) * 100 + '% + 2px)'"
@@ -69,11 +79,8 @@ export interface SlotSelection {
                 [attr.aria-label]="describe(event.item)"
                 (click)="appointmentSelected.emit(event.item)"
               >
-                <span class="event__time">{{ time(event.item.startsAtUtc) }}</span>
                 <span class="event__title">{{ event.item.patientName }}</span>
-                @if (showProfessional()) {
-                  <span class="event__subtitle">{{ event.item.professionalName }}</span>
-                }
+                <span class="event__meta">{{ meta(event.item) }}</span>
               </button>
             }
           </div>
@@ -88,12 +95,20 @@ export class TimeGridComponent {
   readonly days = input.required<string[]>();
   readonly appointments = input.required<Appointment[]>();
   readonly canCreate = input(false);
-  readonly showProfessional = input(false);
+  /** Tom de cor de cada psicólogo (classe app-tone--*), por id. */
+  readonly tones = input<Record<string, string>>({});
+  readonly selectedId = input<string | null>(null);
 
   readonly appointmentSelected = output<Appointment>();
   readonly slotSelected = output<SlotSelection>();
 
   protected readonly pxPerMinute = PX_PER_MINUTE;
+  private readonly now = signal(new Date());
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(new Date()), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
 
   /** Amplia o intervalo padrão (7h–21h) se houver consultas fora dele. */
   private readonly hourRange = computed(() => {
@@ -116,6 +131,12 @@ export class TimeGridComponent {
   );
   protected readonly bodyHeight = computed(() => this.hours().length * 60 * PX_PER_MINUTE);
 
+  /** Linha do horário atual na coluna de hoje, se estiver dentro da grade. */
+  protected readonly nowOffset = computed(() => {
+    const minutes = minutesOfDay(this.now()) - this.startMinutes();
+    return minutes >= 0 && minutes <= this.hours().length * 60 ? minutes * PX_PER_MINUTE : null;
+  });
+
   protected readonly columns = computed<DayColumn[]>(() => {
     const today = todayKey();
     const byDay = new Map<string, Appointment[]>();
@@ -126,7 +147,9 @@ export class TimeGridComponent {
 
     return this.days().map((key) => ({
       key,
-      label: formatDateKey(key, { weekday: 'short', day: '2-digit', month: '2-digit' }),
+      label: formatDateKey(key, { weekday: 'long', day: 'numeric', month: 'long' }),
+      weekday: formatDateKey(key, { weekday: 'short' }).replace('.', ''),
+      number: formatDateKey(key, { day: 'numeric' }),
       isToday: key === today,
       events: layoutDayEvents(
         (byDay.get(key) ?? []).map((item) => {
@@ -137,8 +160,12 @@ export class TimeGridComponent {
     }));
   });
 
-  protected time(value: string): string {
-    return timeOf(value);
+  protected meta(appointment: Appointment): string {
+    const parts = [timeOf(appointment.startsAtUtc), appointment.unitName ?? MODALITY_LABELS[appointment.modality]];
+    if (appointment.status === 'Cancelled' || appointment.status === 'NoShow') {
+      parts.push(APPOINTMENT_STATUS_LABELS[appointment.status]);
+    }
+    return parts.join(' · ');
   }
 
   protected describe(appointment: Appointment): string {

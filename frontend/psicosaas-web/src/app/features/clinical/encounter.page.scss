@@ -7,21 +7,28 @@
 
 .back-link {
   align-self: flex-start;
-  margin-left: -12px;
+  font-size: 0.875rem;
+  color: var(--app-muted);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--app-ember);
+  }
 }
 
+// ---------- Cabeçalho ----------
 .enc-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: 16px 24px;
 }
 
 .enc-header__identity {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 20px;
   min-width: 0;
 }
 
@@ -48,65 +55,97 @@
   letter-spacing: -0.02em;
 }
 
+.enc-header__subtitle {
+  margin: 6px 0 0;
+}
+
 .enc-header__subtitle,
 .enc-muted,
-.enc-clock__text span,
-.enc-step__text span,
+.enc-step__text > span:last-child,
 .enc-checklist__text span,
 .enc-remember__from,
 .enc-facts dt {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
-.enc-header__subtitle {
-  margin: 8px 0 0;
-}
-
-.enc-clock {
-  flex: 0 1 340px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.enc-clock__text {
+.enc-header__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 10px;
 }
 
-.enc-clock--over strong {
-  color: var(--app-ember);
+// Relógio da sessão em pílula: neutro antes, brasa durante e depois do horário.
+.enc-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--app-paper-deep);
+  font-size: 0.875rem;
+
+  strong {
+    font-weight: 500;
+  }
 }
 
-// Etapas: filetes no topo, como uma régua; a atual ganha a cor de destaque.
+.enc-clock__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-muted);
+}
+
+.enc-clock--live,
+.enc-clock--over {
+  background: var(--app-ember-tint);
+  color: #7a2f12;
+
+  .enc-clock__dot {
+    background: var(--app-ember);
+  }
+}
+
+.enc-pill-link {
+  padding: 11px 20px;
+  border: 1px solid var(--app-ink);
+  border-radius: 999px;
+  color: var(--app-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--app-ink);
+    color: var(--app-paper);
+  }
+}
+
+// ---------- Etapas: régua com filete no topo; a atual em brasa ----------
 .enc-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 16px;
-  margin: 8px 0;
+  margin: 16px 0;
   padding: 0;
   border-top: 1px solid var(--app-line-strong);
   list-style: none;
 }
 
 .enc-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  display: block;
   width: 100%;
   margin-top: -2px;
-  padding: 14px 0 4px;
+  padding: 16px 16px 0 0;
   border: 0;
   border-top: 3px solid transparent;
   background: transparent;
-  color: var(--app-ink);
+  color: var(--app-muted);
   font: inherit;
   text-align: left;
   cursor: pointer;
 
-  &:hover .enc-step__text strong {
+  &:hover strong {
     color: var(--app-ember);
   }
 
@@ -115,44 +154,22 @@
     outline-offset: 2px;
   }
 
+  &.is-done,
+  &.is-current {
+    color: var(--app-ink);
+  }
+
   &.is-done {
     border-top-color: var(--app-ink);
   }
 
   &.is-current {
     border-top-color: var(--app-ember);
+
+    .enc-step__n {
+      color: var(--app-ember);
+    }
   }
-}
-
-.enc-step__marker {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--app-line-strong);
-  border-radius: 50%;
-  font-family: var(--app-font-mono);
-  font-size: 0.6875rem;
-
-  .mat-icon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
-  }
-}
-
-.is-done .enc-step__marker {
-  border-color: var(--app-ink);
-  background: var(--app-ink);
-  color: var(--app-paper);
-}
-
-.is-current .enc-step__marker {
-  border-color: var(--app-ember);
-  background: var(--app-ember);
-  color: #fff8f2;
 }
 
 .enc-step__text {
@@ -161,12 +178,22 @@
   min-width: 0;
 
   strong {
+    margin-top: 4px;
     font-weight: 600;
   }
 
-  span {
+  > span:last-child {
     font-size: 0.8125rem;
   }
+}
+
+.enc-step__n {
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
 }
 
 .enc-notice {
@@ -176,11 +203,11 @@
   background: var(--app-paper-deep);
 }
 
-// Um só editor e um só painel de áudio: cada etapa só os coloca em outra área da grade.
+// ---------- Grade: um só editor e um só áudio; cada etapa só os muda de lugar ----------
 .encounter {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  gap: 16px 24px;
   align-items: start;
 }
 
@@ -190,10 +217,22 @@
 
 .encounter__editor {
   grid-area: editor;
+  padding: 40px 48px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-card);
+}
+
+.encounter__remember {
+  grid-area: remember;
 }
 
 .encounter__audio {
   grid-area: audio;
+  padding: 24px;
+  border-radius: var(--app-radius);
+  background: var(--app-ink);
+  color: var(--app-paper);
 }
 
 .encounter__aside {
@@ -206,10 +245,17 @@
 .encounter--prepare,
 .encounter--conclude {
   grid-template-areas: 'main aside' 'audio aside';
+  grid-template-rows: auto 1fr;
 
   .encounter__editor {
     display: none;
   }
+}
+
+// Em Concluir o bilhete "Para lembrar" volta para a lateral, acima dos atalhos.
+.encounter--conclude {
+  grid-template-areas: 'main remember' 'main aside' 'audio aside';
+  grid-template-rows: auto auto 1fr;
 }
 
 .encounter--prepare:not(.encounter--recording),
@@ -219,21 +265,17 @@
   }
 }
 
-.encounter--session {
-  grid-template-areas: 'audio aside' 'editor aside';
-}
-
-.encounter--record {
-  grid-template-areas: 'editor audio' 'editor aside';
-}
-
 .encounter--session,
 .encounter--record {
+  grid-template-areas: 'editor remember' 'editor audio' 'editor aside';
+  grid-template-rows: auto auto 1fr;
+
   .encounter__main {
     display: none;
   }
 }
 
+// ---------- Painéis ----------
 .enc-panel {
   display: flex;
   flex-direction: column;
@@ -246,6 +288,7 @@
 
 // Para lembrar: o bilhete da sessão anterior, em sálvia, com o texto em serifa.
 .enc-panel--remember {
+  gap: 10px;
   border-color: var(--app-sage);
   background: var(--app-sage);
   color: var(--app-paper);
@@ -263,20 +306,30 @@
 
   a {
     color: var(--app-paper);
+    font-size: 0.875rem;
   }
+}
+
+.enc-remember__title {
+  margin: 0;
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9ddd3;
 }
 
 .enc-panel--links {
   align-items: flex-start;
-  background: var(--app-card-muted);
 }
 
 .enc-panel__title {
   margin: 0;
   font-family: var(--app-font-serif);
   font-weight: 400;
-  font-size: 1.75rem;
-  line-height: 1.15;
+  font-size: 2.25rem;
+  line-height: 1.1;
 }
 
 .enc-panel__actions {
@@ -320,7 +373,6 @@
 .enc-checklist {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -330,10 +382,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--app-line-soft);
-    border-radius: var(--app-radius);
-    background: var(--app-card-muted);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--app-line-soft);
+
+    &:last-child {
+      border-bottom: 0;
+    }
   }
 
   .mat-icon {
@@ -351,22 +405,29 @@
   flex-direction: column;
 }
 
-@container (max-width: 879.98px) {
+@container (max-width: 899.98px) {
   .encounter {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .encounter--prepare,
   .encounter--conclude {
-    grid-template-areas: 'main' 'audio' 'aside';
+    grid-template-areas: 'main' 'remember' 'audio' 'aside';
+    grid-template-rows: none;
   }
 
   .encounter--session {
-    grid-template-areas: 'audio' 'editor' 'aside';
+    grid-template-areas: 'audio' 'editor' 'remember' 'aside';
+    grid-template-rows: none;
   }
 
   .encounter--record {
-    grid-template-areas: 'editor' 'audio' 'aside';
+    grid-template-areas: 'editor' 'remember' 'audio' 'aside';
+    grid-template-rows: none;
+  }
+
+  .encounter__editor {
+    padding: 24px;
   }
 
   .enc-facts {
@@ -379,7 +440,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .enc-step__text span {
+  .enc-step__text > span:last-child {
     display: none;
   }
 }

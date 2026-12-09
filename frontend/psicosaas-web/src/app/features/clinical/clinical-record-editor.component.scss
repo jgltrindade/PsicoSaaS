@@ -1,9 +1,103 @@
 .record__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 8px 12px;
-  margin-bottom: 12px;
+  margin-bottom: 28px;
+}
+
+.record__badge {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: var(--app-radius-sm);
+  background: #ede7dc;
+  color: #3d443f;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.record__badge--final {
+  background: var(--app-sage-tint);
+  color: var(--app-sage-on-tint);
+}
+
+.record__label {
+  display: block;
+  margin: 0 0 8px;
+  font-family: var(--app-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+.record__hint ~ .record__label {
+  margin-top: 28px;
+}
+
+// Folha: sem caixa, só os filetes de cima e de baixo; o texto clínico em serifa.
+.record__sheet,
+.record__box {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  color: var(--app-ink);
+  resize: vertical;
+
+  &:focus {
+    outline: 2px solid var(--app-ink);
+    outline-offset: 2px;
+  }
+}
+
+.record__sheet {
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--app-line-soft);
+  border-bottom: 1px solid var(--app-line-soft);
+  background: transparent;
+  font-family: var(--app-font-serif);
+  font-size: 1.375rem;
+  line-height: 1.5;
+
+  &[aria-invalid='true'] {
+    border-bottom-color: var(--app-ember);
+  }
+}
+
+.record__box {
+  padding: 14px 16px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-field);
+  background: var(--app-card-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.record__error {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--app-ember);
+}
+
+.record__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--app-line-soft);
+}
+
+.record__footnote {
+  max-width: 420px;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--app-muted);
 }
 
 .record__title {
@@ -15,7 +109,6 @@
 }
 
 .record__save {
-  margin-left: auto;
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
 }
@@ -25,7 +118,10 @@
 }
 
 .record__hint {
-  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
 }
@@ -47,6 +143,7 @@
 // O texto clínico é escrito e lido em serifa, como numa folha.
 .record__field textarea,
 .record__content {
+  color: var(--app-ink);
   font-family: var(--app-font-serif);
   font-size: 1.3125rem;
   line-height: 1.5;

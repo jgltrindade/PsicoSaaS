@@ -1,16 +1,15 @@
 :host {
   display: block;
-  overflow: auto;
-  max-height: calc(100vh - 260px);
-  min-height: 400px;
+  // A grade cresce com o dia inteiro, como uma folha; só rola de lado em telas estreitas.
+  overflow-x: auto;
   border: 1px solid var(--app-line);
   border-radius: var(--app-radius);
   background: var(--app-card);
 }
 
 .grid {
-  --hours-width: 52px;
-  min-width: calc(var(--hours-width) + var(--days) * 110px);
+  --hours-width: 56px;
+  min-width: calc(var(--hours-width) + var(--days) * 108px);
 }
 
 .grid__header {
@@ -18,52 +17,62 @@
   top: 0;
   z-index: 3;
   display: grid;
-  grid-template-columns: var(--hours-width) repeat(var(--days), 1fr);
+  grid-template-columns: var(--hours-width) repeat(var(--days), minmax(0, 1fr));
   background: var(--app-card);
   border-bottom: 1px solid var(--app-line);
 }
 
 .grid__day-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: 12px 10px;
   border-left: 1px solid var(--app-line);
-  font-family: var(--app-font-serif);
-  font-size: 1.375rem;
-  line-height: 1.1;
 }
 
-.grid__day-label::first-letter {
+.grid__weekday {
+  font-family: var(--app-font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+.grid__day-number {
+  font-family: var(--app-font-serif);
+  font-size: 1.75rem;
+  line-height: 1;
 }
 
 .grid__day-label--today {
   background: var(--app-ink);
   color: var(--app-paper);
+
+  .grid__weekday {
+    color: #a9b0a9;
+  }
 }
 
 .grid__body {
   position: relative;
   display: grid;
-  grid-template-columns: var(--hours-width) repeat(var(--days), 1fr);
+  grid-template-columns: var(--hours-width) repeat(var(--days), minmax(0, 1fr));
 }
 
 .grid__hour {
   box-sizing: border-box;
-  padding: 2px 6px 0 0;
+  padding: 4px 8px 0 0;
   text-align: right;
   font-family: var(--app-font-mono);
   font-size: 0.625rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--app-muted);
-  border-top: 1px solid var(--app-line-soft);
 }
 
 .grid__column {
   position: relative;
   border-left: 1px solid var(--app-line);
-}
-
-.grid__column--today {
-  background: color-mix(in srgb, var(--app-ember) 4%, transparent);
 }
 
 .grid__slot,
@@ -76,9 +85,9 @@
   background: transparent;
 }
 
+// Meia hora: só um respiro, sem linha. A grade lê como folha pautada de hora em hora.
 .grid__slot:nth-child(even) {
-  border-top-style: dashed;
-  border-top-color: color-mix(in srgb, var(--mat-sys-outline-variant) 60%, transparent);
+  border-top-color: transparent;
 }
 
 .grid__slot {
@@ -87,8 +96,28 @@
 
 .grid__slot:hover,
 .grid__slot:focus-visible {
-  background: color-mix(in srgb, var(--app-ink) 6%, transparent);
+  background: color-mix(in srgb, var(--app-ink) 5%, transparent);
   outline: none;
+}
+
+.grid__now {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--app-ember);
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--app-ember);
+  }
 }
 
 .event {
@@ -98,13 +127,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
   overflow: hidden;
-  padding: 5px 8px;
-  border: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--event-bg);
-  color: var(--event-fg);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  font: inherit;
   font-size: 0.75rem;
   line-height: 1.3;
   text-align: left;
@@ -112,7 +141,7 @@
 }
 
 .event:hover {
-  outline: 1px solid var(--event-fg);
+  border-color: var(--tone-fg);
 }
 
 .event:focus-visible {
@@ -121,51 +150,44 @@
   z-index: 2;
 }
 
-.event__time {
-  font-family: var(--app-font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.06em;
-}
-
 .event__title {
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: 0.78125rem;
 }
 
 .event__title,
-.event__subtitle {
+.event__meta {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.event__subtitle {
-  opacity: 0.8;
-}
-
+// A cor diz quem atende; o traço diz a situação.
 .event--scheduled {
-  --event-bg: var(--app-sand-tint);
-  --event-fg: var(--app-sand-on-tint);
-}
-
-.event--confirmed {
-  --event-bg: var(--app-sage-tint);
-  --event-fg: var(--app-sage-on-tint);
+  border-style: dashed;
+  border-color: var(--tone-fg);
 }
 
 .event--completed {
-  --event-bg: #ede7dc;
-  --event-fg: #3d443f;
+  opacity: 0.72;
 }
 
 .event--cancelled,
 .event--noshow {
-  --event-bg: var(--app-ember-tint);
-  --event-fg: #7a2f12;
-  opacity: 0.8;
+  border-color: var(--tone-bg);
+  background: transparent;
+  opacity: 0.85;
 }
 
 .event--cancelled .event__title {
   text-decoration: line-through;
+}
+
+.event--selected {
+  border-color: transparent;
+  background: var(--tone-dot);
+  color: #fff8f2;
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--app-ink);
 }

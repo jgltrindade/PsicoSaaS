@@ -68,7 +68,30 @@ describe('AudioPanelComponent', () => {
 
     expect(element.querySelector('[data-testid="audio-consent"]')).toBeNull();
     expect(element.querySelector('[data-testid="audio-file"]')).toBeNull();
-    expect(element.textContent).toContain('Ouvir');
+    expect(element.querySelector('[data-testid="audio-play"]')?.getAttribute('aria-label')).toContain('Ouvir gravação');
+  });
+
+  it('mostra o reprodutor de cada gravação já aberto, com o play à esquerda, e só baixa o áudio ao tocar', async () => {
+    await render(false);
+    service.downloadAudio.mockReturnValue(of(new Blob(['x'], { type: 'audio/webm' })));
+
+    const player = element.querySelector('[data-recording-id="au-1"] .player')!;
+    const button = player.querySelector<HTMLButtonElement>('[data-testid="audio-play"]')!;
+    expect(button.nextElementSibling?.classList).toContain('player__wave');
+    expect(button.getAttribute('aria-label')).toContain('Ouvir gravação de');
+    expect(player.querySelectorAll('.player__bars span').length).toBe(40);
+    expect(player.querySelector('.player__time')?.textContent).toMatch(/00:00\s*\/\s*01:05/);
+    expect(player.querySelector('audio')).toBeNull();
+    expect(service.downloadAudio).not.toHaveBeenCalled();
+
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(service.downloadAudio).toHaveBeenCalledWith('au-1');
+    expect(player.querySelector('audio')).not.toBeNull();
+    expect(button.getAttribute('aria-label')).toBe('Continuar');
   });
 
   it('exclui a gravação só depois da confirmação na própria tela', async () => {

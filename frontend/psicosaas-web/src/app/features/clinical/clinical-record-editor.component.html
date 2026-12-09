@@ -2,7 +2,7 @@
   <header class="record__header">
     <h2 id="registro-titulo" class="record__title">{{ mode() === 'notes' ? 'Anotações da sessão' : 'Registro do atendimento' }}</h2>
     @if (record(); as r) {
-      <span class="status-badge" [class.status-badge--inactive]="r.status === 'Draft'" data-testid="record-status">
+      <span class="record__badge" [class.record__badge--final]="r.status !== 'Draft'" data-testid="record-status">
         {{ statusLabels[r.status] }}
       </span>
     }
@@ -18,41 +18,46 @@
   }
 
   @if (isEditable()) {
-    <mat-form-field appearance="outline" class="record__field">
-      <mat-label>{{ mode() === 'notes' ? 'Anotações rápidas' : 'Evolução clínica' }}</mat-label>
-      <textarea
-        matInput
-        [formControl]="content"
-        [rows]="mode() === 'notes' ? 10 : 12"
-        [maxlength]="maxLength"
-        autocomplete="off"
-        spellcheck="true"
-        data-testid="record-content"
-      ></textarea>
-      <mat-hint>Criptografado e salvo automaticamente. Rascunho visível apenas para você.</mat-hint>
-      <mat-hint align="end">{{ content.value.length }}/{{ maxLength }}</mat-hint>
-      @if (content.hasError('required') && content.touched) {
-        <mat-error>Escreva o registro do atendimento.</mat-error>
-      }
-    </mat-form-field>
+    <label class="record__label" for="record-content">{{ mode() === 'notes' ? 'Anotações rápidas' : 'Evolução clínica' }}</label>
+    <textarea
+      id="record-content"
+      class="record__sheet"
+      [formControl]="content"
+      [rows]="mode() === 'notes' ? 10 : 9"
+      [maxlength]="maxLength"
+      autocomplete="off"
+      spellcheck="true"
+      aria-describedby="record-content-hint"
+      [attr.aria-invalid]="content.invalid && content.touched"
+      data-testid="record-content"
+    ></textarea>
+    <p class="record__hint" id="record-content-hint">
+      <span>Criptografado e salvo automaticamente. Rascunho visível apenas para você.</span>
+      <span>{{ content.value.length }}/{{ maxLength }}</span>
+    </p>
+    @if (content.hasError('required') && content.touched) {
+      <p class="record__error" role="alert">Escreva o registro do atendimento.</p>
+    }
 
     @if (mode() === 'notes') {
       <p class="record__hint">As anotações são o rascunho do registro: revise e finalize na etapa Registro.</p>
     } @else {
-      <mat-form-field appearance="outline" class="record__field">
-        <mat-label>Para a próxima sessão</mat-label>
-        <textarea
-          matInput
-          [formControl]="nextSessionNotes"
-          rows="3"
-          [maxlength]="nextSessionMaxLength"
-          autocomplete="off"
-          spellcheck="true"
-          data-testid="record-next-session"
-        ></textarea>
-        <mat-hint>Opcional. Aparece em "Para lembrar" na próxima consulta deste paciente.</mat-hint>
-        <mat-hint align="end">{{ nextSessionNotes.value.length }}/{{ nextSessionMaxLength }}</mat-hint>
-      </mat-form-field>
+      <label class="record__label" for="record-next-session">Para a próxima sessão</label>
+      <textarea
+        id="record-next-session"
+        class="record__box"
+        [formControl]="nextSessionNotes"
+        rows="3"
+        [maxlength]="nextSessionMaxLength"
+        autocomplete="off"
+        spellcheck="true"
+        aria-describedby="record-next-session-hint"
+        data-testid="record-next-session"
+      ></textarea>
+      <p class="record__hint" id="record-next-session-hint">
+        <span>Opcional. Aparece em “Para lembrar” no início da próxima sessão deste paciente.</span>
+        <span>{{ nextSessionNotes.value.length }}/{{ nextSessionMaxLength }}</span>
+      </p>
 
       @if (confirmingFinalize()) {
         <div class="record__confirm" role="alertdialog" aria-labelledby="confirmar-finalizacao">
@@ -66,15 +71,18 @@
           </div>
         </div>
       } @else {
-        <div class="record__actions">
-          <button mat-stroked-button type="button" [disabled]="busy() || saveState() === 'saving'" (click)="saveDraft()" data-testid="save-draft">
-            <mat-icon>save</mat-icon> Salvar rascunho
-          </button>
-          @if (record()?.permissions?.canFinalize) {
-            <button mat-flat-button type="button" [disabled]="busy()" (click)="confirmingFinalize.set(true)" data-testid="finalize">
-              <mat-icon>task_alt</mat-icon> Finalizar
+        <div class="record__footer">
+          <p class="record__footnote">Depois de finalizado, o texto não é sobrescrito: correções entram como adendo, com justificativa.</p>
+          <div class="record__actions">
+            <button mat-stroked-button type="button" [disabled]="busy() || saveState() === 'saving'" (click)="saveDraft()" data-testid="save-draft">
+              Salvar rascunho
             </button>
-          }
+            @if (record()?.permissions?.canFinalize) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="confirmingFinalize.set(true)" data-testid="finalize">
+                Finalizar registro
+              </button>
+            }
+          </div>
         </div>
       }
     }

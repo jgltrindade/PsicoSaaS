@@ -8,7 +8,7 @@
 }
 
 @if (appointment(); as a) {
-  <a mat-button routerLink="/agenda" class="back-link"><mat-icon>arrow_back</mat-icon> Agenda</a>
+  <a routerLink="/agenda" class="back-link">← Agenda</a>
 
   <header class="enc-header">
     <div class="enc-header__identity">
@@ -18,17 +18,18 @@
         <p class="enc-header__subtitle" data-testid="encounter-summary">{{ summary() }} · {{ statusLabels[a.status] }}</p>
       </div>
     </div>
-    @if (clock(); as c) {
-      <div class="enc-clock" [class.enc-clock--over]="c.over" data-testid="session-clock">
-        <div class="enc-clock__text">
+    <div class="enc-header__actions">
+      @if (clock(); as c) {
+        <span class="enc-clock" [class.enc-clock--live]="c.progress !== null" [class.enc-clock--over]="c.over" data-testid="session-clock">
+          <span class="enc-clock__dot" aria-hidden="true"></span>
           <strong>{{ c.label }}</strong>
-          <span>{{ c.detail }}</span>
-        </div>
-        @if (c.progress !== null) {
-          <mat-progress-bar mode="determinate" [value]="c.progress" aria-label="Tempo da sessão" />
-        }
-      </div>
-    }
+          @if (c.detail) {
+            <span>{{ c.detail }}</span>
+          }
+        </span>
+      }
+      <a class="enc-pill-link" [routerLink]="['/pacientes', a.patientId]">Mapa mental</a>
+    </div>
   </header>
 
   @if (a.permissions.canAccessClinical) {
@@ -44,14 +45,8 @@
               [attr.aria-current]="step() === s.id ? 'step' : null"
               (click)="goTo(s.id)"
             >
-              <span class="enc-step__marker" aria-hidden="true">
-                @if (isDone(s.id)) {
-                  <mat-icon>check</mat-icon>
-                } @else {
-                  {{ i + 1 }}
-                }
-              </span>
               <span class="enc-step__text">
+                <span class="enc-step__n">0{{ i + 1 }}{{ step() === s.id ? ' · Agora' : isDone(s.id) ? ' · Feito' : '' }}</span>
                 <strong>{{ s.label }}</strong>
                 <span>{{ s.hint }}</span>
               </span>
@@ -156,8 +151,7 @@
         }
       </div>
 
-      <mat-card appearance="outlined" class="encounter__editor">
-        <mat-card-content>
+      <div class="encounter__editor">
           <app-clinical-record-editor
             [record]="record()"
             [patientId]="a.patientId"
@@ -166,22 +160,20 @@
             [mode]="step() === 'session' ? 'notes' : 'full'"
             (changed)="onRecordChanged($event)"
           />
-        </mat-card-content>
-      </mat-card>
+      </div>
 
-      <mat-card appearance="outlined" class="encounter__audio">
-        <mat-card-content>
-          <app-audio-panel [appointmentId]="a.id" [canRecord]="canRecordAudio()" />
-        </mat-card-content>
-      </mat-card>
+      @if (step() !== 'prepare') {
+        <section class="enc-panel enc-panel--remember encounter__remember" aria-labelledby="remember-title">
+          <h2 id="remember-title" class="enc-remember__title">Para lembrar</h2>
+          <ng-container [ngTemplateOutlet]="remember" />
+        </section>
+      }
+
+      <div class="encounter__audio">
+        <app-audio-panel [appointmentId]="a.id" [canRecord]="canRecordAudio()" />
+      </div>
 
       <aside class="encounter__aside" aria-label="Apoio ao atendimento">
-        @if (step() !== 'prepare') {
-          <section class="enc-panel enc-panel--remember" aria-labelledby="remember-title">
-            <h2 id="remember-title" class="enc-panel__title">Para lembrar</h2>
-            <ng-container [ngTemplateOutlet]="remember" />
-          </section>
-        }
         <section class="enc-panel enc-panel--links" aria-label="Atalhos">
           @if (step() === 'session') {
             <button mat-flat-button type="button" (click)="goTo('record')" data-testid="go-record">Ir para o registro <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
