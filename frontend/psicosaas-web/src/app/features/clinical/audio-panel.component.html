@@ -1,19 +1,16 @@
 <section class="audio" aria-labelledby="audio-titulo">
-  <h2 id="audio-titulo" class="audio__title">Áudio do atendimento</h2>
+  <div class="audio__head">
+    <h2 id="audio-titulo" class="audio__title">Áudio do atendimento</h2>
+    @if (isRecording()) {
+      <span class="audio__recording" role="status"><span class="audio__dot" aria-hidden="true"></span> Gravando</span>
+    }
+  </div>
 
   @if (errorMessage(); as message) {
     <p class="page-error" role="alert">{{ message }}</p>
   }
 
   @if (canRecord()) {
-    <div class="audio__notice">
-      <mat-icon aria-hidden="true">privacy_tip</mat-icon>
-      <p>
-        Grave somente com ciência e autorização do paciente. O áudio é criptografado antes de ser armazenado e só pode
-        ser ouvido por psicólogos vinculados. Limite de {{ maxSizeLabel }} por arquivo.
-      </p>
-    </div>
-
     <mat-checkbox [ngModel]="consent()" (ngModelChange)="consent.set($event)" [disabled]="isRecording()" data-testid="audio-consent">
       Confirmo que o paciente está ciente e autorizou a gravação.
     </mat-checkbox>
@@ -21,12 +18,17 @@
     <div class="audio__controls">
       @if (recordingSupported) {
         @if (isRecording()) {
+          <div class="audio__meter">
+            <div class="audio__wave" aria-hidden="true">
+              @for (height of waveBars; track $index) {
+                <span [style.height.px]="height"></span>
+              }
+            </div>
+            <span class="audio__elapsed" aria-label="Tempo de gravação">{{ elapsedLabel() }}</span>
+          </div>
           <button mat-flat-button type="button" class="audio__stop" (click)="stopRecording()" data-testid="audio-stop">
             <mat-icon>stop</mat-icon> Parar e salvar
           </button>
-          <span class="audio__recording" role="status" aria-live="polite">
-            <span class="audio__dot" aria-hidden="true"></span> Gravando {{ elapsedLabel() }}
-          </span>
         } @else {
           <button mat-flat-button type="button" [disabled]="!consent() || uploading()" (click)="startRecording()" data-testid="audio-record">
             <mat-icon>mic</mat-icon> Iniciar gravação
@@ -51,6 +53,11 @@
     @if (uploading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Enviando áudio" />
     }
+
+    <p class="audio__notice">
+      Grave somente com ciência e autorização do paciente. O áudio é criptografado antes de ser armazenado e só pode ser
+      ouvido por psicólogos vinculados. Até {{ maxSizeLabel }} por arquivo.
+    </p>
   }
 
   @if (recordings().length === 0) {
@@ -59,14 +66,13 @@
     <ul class="audio__list">
       @for (recording of recordings(); track recording.id) {
         <li class="audio__item" [attr.data-recording-id]="recording.id">
-          <div class="audio__info">
-            <strong>{{ formatInstant(recording.createdAtUtc) }}</strong>
-            <span>{{ formatDuration(recording.durationSeconds) }} · {{ formatBytes(recording.sizeBytes) }} · {{ recording.authorName }}</span>
-          </div>
-          <div class="audio__item-actions">
-            <button mat-stroked-button type="button" (click)="play(recording)" [attr.aria-label]="'Ouvir gravação de ' + formatInstant(recording.createdAtUtc)">
-              <mat-icon>play_arrow</mat-icon> Ouvir
-            </button>
+          @let active = playingId() === recording.id;
+          @let loaded = active && !!playbackUrl();
+          <div class="audio__item-head">
+            <div class="audio__info">
+              <strong>{{ formatInstant(recording.createdAtUtc) }}</strong>
+              <span>{{ formatDuration(recording.durationSeconds) }} · {{ formatBytes(recording.sizeBytes) }} · {{ recording.authorName }}</span>
+            </div>
             @if (recording.canDelete && confirmingId() !== recording.id) {
               <button
                 mat-icon-button
@@ -108,13 +114,63 @@
               </div>
             </div>
           }
-          @if (playingId() === recording.id) {
-            @if (playbackUrl(); as url) {
-              <audio class="audio__player" controls autoplay [src]="url">Seu navegador não reproduz este áudio.</audio>
-            } @else {
-              <mat-progress-bar mode="indeterminate" aria-label="Carregando áudio" />
+
+          <!-- O reprodutor fica sempre à vista; o arquivo só é baixado (e descriptografado) ao tocar. -->
+          <div class="player" [class.player--loading]="active && !loaded" [attr.aria-busy]="active && !loaded" role="group" [attr.aria-label]="'Reprodução da gravação de ' + formatInstant(recording.createdAtUtc)">
+            @if (loaded) {
+              <audio
+                #player
+                [src]="playbackUrl()"
+                autoplay
+                preload="metadata"
+                (loadedmetadata)="onPlaybackDuration(player, recording)"
+                (durationchange)="onPlaybackDuration(player, recording)"
+                (timeupdate)="playbackTime.set(player.currentTime)"
+                (play)="playbackPaused.set(false); playbackEnded.set(false)"
+                (pause)="playbackPaused.set(true)"
+                (ended)="playbackPaused.set(true); playbackEnded.set(true); playbackTime.set(playbackDuration())"
+              >
+                Seu navegador não reproduz este áudio.
+              </audio>
             }
-          }
+            @let playing = loaded && !playbackPaused();
+            <div class="player__row">
+              <!-- Um só botão, sempre no mesmo lugar: tocar, pausar, continuar ou ouvir de novo. -->
+              <button
+                type="button"
+                class="player__play"
+                [disabled]="active && !loaded"
+                [attr.aria-label]="playLabel(recording, active, loaded)"
+                [attr.aria-pressed]="active ? playing : null"
+                (click)="active ? togglePlayback() : play(recording)"
+                data-testid="audio-play"
+              >
+                <mat-icon aria-hidden="true">{{ playing ? 'pause' : loaded && playbackEnded() ? 'replay' : 'play_arrow' }}</mat-icon>
+              </button>
+              <div class="player__wave">
+                <div class="player__bars" aria-hidden="true">
+                  @for (height of waveFor(recording.id); track $index; let i = $index, count = $count) {
+                    <span [style.height.px]="height" [class.is-played]="active && (i + 0.5) / count <= playbackProgress()"></span>
+                  }
+                </div>
+                <input
+                  type="range"
+                  class="player__seek"
+                  min="0"
+                  [max]="loaded ? playbackDuration() : (recording.durationSeconds ?? 0)"
+                  step="0.1"
+                  [value]="loaded ? playbackTime() : 0"
+                  [disabled]="!loaded"
+                  (input)="seek($event)"
+                  aria-label="Posição da reprodução"
+                  [attr.aria-valuetext]="clock(loaded ? playbackTime() : 0) + ' de ' + clock(loaded ? playbackDuration() : (recording.durationSeconds ?? 0))"
+                />
+              </div>
+            </div>
+            <span class="player__time">
+              {{ clock(loaded ? playbackTime() : 0) }}<small> / {{ loaded ? clock(playbackDuration()) : totalLabel(recording) }}</small>
+            </span>
+          </div>
         </li>
       }
     </ul>

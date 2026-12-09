@@ -1,38 +1,45 @@
-.audio__title {
-  margin: 0 0 12px;
-  font-family: var(--app-font-serif);
-  font-weight: 400;
-  font-size: 1.75rem;
-  line-height: 1.15;
+// O painel vive num cartão escuro (tinta) na tela de atendimento: cores e botões claros.
+:host {
+  display: block;
+  --mat-checkbox-label-text-color: #c9c3b6;
+  --mat-checkbox-selected-icon-color: var(--app-paper);
+  --mat-checkbox-selected-hover-icon-color: var(--app-paper);
+  --mat-checkbox-selected-focus-icon-color: var(--app-paper);
+  --mat-checkbox-selected-pressed-icon-color: var(--app-paper);
+  --mat-checkbox-selected-checkmark-color: var(--app-ink);
+  --mat-checkbox-unselected-icon-color: #a9b0a9;
+  --mat-checkbox-unselected-hover-icon-color: var(--app-paper);
+  --mat-checkbox-unselected-focus-icon-color: var(--app-paper);
+  --mat-checkbox-disabled-label-color: #7d857f;
+  --mat-button-filled-container-color: var(--app-paper);
+  --mat-button-filled-label-text-color: var(--app-ink);
+  --mat-button-filled-icon-color: var(--app-ink);
+  --mat-button-filled-disabled-container-color: rgb(244 240 232 / 0.14);
+  --mat-button-filled-disabled-label-text-color: rgb(244 240 232 / 0.45);
+  --mat-button-filled-disabled-icon-color: rgb(244 240 232 / 0.45);
+  --mat-button-outlined-label-text-color: var(--app-paper);
+  --mat-button-outlined-icon-color: var(--app-paper);
+  --mat-button-outlined-outline-color: var(--app-ink-line);
+  --mat-icon-button-icon-color: var(--app-paper);
+  --mat-progress-bar-active-indicator-color: var(--app-paper);
+  --mat-progress-bar-track-color: var(--app-ink-line);
 }
 
-.audio__notice {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-bottom: 8px;
-  padding: 12px;
-  border-radius: var(--app-radius-field);
-  background: var(--app-card-muted);
-  border: 1px solid var(--app-line-soft);
-}
-
-.audio__notice p {
-  margin: 0;
-  font: var(--mat-sys-body-small);
-}
-
-// Sem isso o texto longo espreme o ícone no flex e só aparece a borda do glifo.
-.audio__notice .mat-icon {
-  flex: none;
-}
-
-.audio__controls {
+.audio__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin: 12px 0;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.audio__title {
+  margin: 0;
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 1.625rem;
+  line-height: 1.15;
 }
 
 .audio__recording {
@@ -43,14 +50,14 @@
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--app-ember);
+  color: var(--app-ember-on-ink);
 }
 
 .audio__dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--app-ember);
+  background: var(--app-ember-on-ink);
   animation: pulse 1s infinite alternate;
 }
 
@@ -60,31 +67,95 @@
   }
 }
 
+.audio__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 12px;
+}
+
+.audio__meter {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.audio__wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 48px;
+
+  span {
+    display: block;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--app-paper);
+    transform-origin: center;
+    animation: wave 900ms ease-in-out infinite alternate;
+  }
+
+  span:nth-child(3n) {
+    animation-delay: -300ms;
+  }
+
+  span:nth-child(3n + 1) {
+    animation-delay: -600ms;
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .audio__dot {
+  .audio__dot,
+  .audio__wave span {
     animation: none;
   }
 }
 
+.audio__elapsed {
+  font-family: var(--app-font-serif);
+  font-size: 2rem;
+  line-height: 1;
+}
+
 .audio__stop {
-  --mat-button-filled-container-color: var(--mat-sys-error);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+  --mat-button-filled-container-color: var(--app-ember);
+  --mat-button-filled-label-text-color: #fff8f2;
+  --mat-button-filled-icon-color: #fff8f2;
 }
 
 .audio__upload {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--app-radius);
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
+  padding: 9px 18px;
+  border: 1px solid var(--app-ink-line);
+  border-radius: 999px;
+  color: var(--app-paper);
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
+
+  &:hover {
+    border-color: var(--app-paper);
+  }
+
+  .mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
 }
 
 .audio__upload:focus-within {
-  outline: 2px solid var(--mat-sys-primary);
+  outline: 2px solid var(--app-paper);
   outline-offset: 2px;
 }
 
@@ -96,52 +167,205 @@
 }
 
 .audio__upload--disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.audio__notice {
+  margin: 0 0 14px;
+  font-size: 0.75rem;
+  color: #a9b0a9;
 }
 
 .audio__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--app-ink-line);
 }
 
 .audio__item {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid var(--app-ink-line);
+}
+
+.audio__item-head {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--app-radius);
 }
 
 .audio__info {
   display: flex;
   flex-direction: column;
-  font: var(--mat-sys-body-small);
+  font-size: 0.8125rem;
+
+  span {
+    color: #c9c3b6;
+  }
 }
 
-.audio__item-actions {
+// Reprodutor no estilo do cartão: onda (o trecho já ouvido em papel), tempo em serifa e pílulas.
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+
+  audio {
+    display: none;
+  }
+}
+
+.player__wave {
+  position: relative;
+  height: 48px;
+}
+
+.player__bars {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 3px;
+  height: 100%;
+
+  span {
+    flex: 1 1 0;
+    max-width: 4px;
+    border-radius: 2px;
+    background: var(--app-paper);
+    opacity: 0.35;
+    transition: opacity 150ms linear;
+  }
+
+  .is-played {
+    opacity: 1;
+  }
 }
 
-.audio__player {
+// Faixa nativa e invisível por cima da onda: dá teclado, leitor de tela e clique para avançar.
+.player__seek {
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.player__wave:has(.player__seek:focus-visible) {
+  outline: 2px solid var(--app-paper);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+// Carregando: as barras pulsam no lugar, sem inserir nada que mude a altura do cartão.
+.player--loading .player__bars span {
+  animation: loading-pulse 900ms ease-in-out infinite alternate;
+}
+
+.player--loading .player__bars span:nth-child(even) {
+  animation-delay: -450ms;
+}
+
+@keyframes loading-pulse {
+  from {
+    opacity: 0.2;
+  }
+
+  to {
+    opacity: 0.6;
+  }
+}
+
+.player__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .player__wave {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// Botão redondo de tocar/pausar, em papel sobre a tinta do cartão.
+.player__play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-paper);
+  color: var(--app-ink);
+  cursor: pointer;
+
+  &:hover {
+    background: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-paper);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .mat-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 26px;
+  }
+}
+
+// O tempo fica alinhado ao início da onda (largura do botão + espaço).
+.player__time {
+  margin: 10px 0 0 62px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--app-font-serif);
+  font-size: 1.75rem;
+  line-height: 1;
+
+  small {
+    font-family: var(--app-font-sans);
+    font-size: 0.8125rem;
+    color: #a9b0a9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player__bars span,
+  .player--loading .player__bars span {
+    transition: none;
+    animation: none;
+  }
 }
 
 .audio__confirm {
   width: 100%;
   padding: 10px 12px;
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  border-radius: var(--app-radius-field);
+  background: var(--app-ember-tint);
+  color: #7a2f12;
 
   p {
     margin: 0 0 8px;
@@ -156,15 +380,21 @@
 }
 
 .audio__cancel {
-  --mat-button-text-label-text-color: var(--mat-sys-on-error-container);
+  --mat-button-text-label-text-color: #7a2f12;
 }
 
 .audio__danger {
-  --mat-button-filled-container-color: var(--mat-sys-error);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
-  --mat-button-filled-icon-color: var(--mat-sys-on-error);
+  --mat-button-filled-container-color: var(--app-ember);
+  --mat-button-filled-label-text-color: #fff8f2;
+  --mat-button-filled-icon-color: #fff8f2;
 }
 
 .muted {
-  color: var(--mat-sys-on-surface-variant);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #a9b0a9;
+}
+
+.page-error {
+  color: var(--app-ink);
 }

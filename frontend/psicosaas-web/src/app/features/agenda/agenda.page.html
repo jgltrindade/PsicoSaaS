@@ -1,67 +1,143 @@
-<header class="page-header">
-  <div>
-    <h1 class="page-header__title">Agenda</h1>
-    <p class="page-header__subtitle">Horários de Brasília (America/Sao_Paulo).</p>
+<header class="ag-head">
+  <div class="ag-head__text">
+    <p class="app-eyebrow ag-head__eyebrow" data-testid="agenda-summary">{{ eyebrow() }}</p>
+    <h1 class="ag-head__title" aria-live="polite">{{ heading().lead }}<em>{{ heading().accent }}</em>{{ heading().tail }}</h1>
   </div>
-  @if (canSchedule()) {
-    <button mat-flat-button type="button" (click)="newAppointment()" data-testid="new-appointment">
-      <mat-icon>add</mat-icon> Nova consulta
-    </button>
-  }
+
+  <div class="ag-head__controls">
+    <div class="ag-views" role="group" aria-label="Visualização da agenda">
+      @for (option of views; track option.id) {
+        <button type="button" class="ag-views__option" [attr.aria-pressed]="view() === option.id" (click)="setView(option.id)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <button type="button" class="ag-round" aria-label="Período anterior" (click)="move(-1)"><mat-icon>chevron_left</mat-icon></button>
+    <button type="button" class="ag-today" (click)="goToToday()">Hoje</button>
+    <button type="button" class="ag-round" aria-label="Próximo período" (click)="move(1)"><mat-icon>chevron_right</mat-icon></button>
+    @if (canSchedule()) {
+      <button mat-flat-button type="button" (click)="newAppointment()" data-testid="new-appointment">
+        <mat-icon>add</mat-icon> Nova consulta
+      </button>
+    }
+  </div>
 </header>
 
-<div class="toolbar">
-  <div class="toolbar__nav">
-    <button mat-stroked-button type="button" (click)="goToToday()">Hoje</button>
-    <button mat-icon-button type="button" aria-label="Período anterior" (click)="move(-1)"><mat-icon>chevron_left</mat-icon></button>
-    <button mat-icon-button type="button" aria-label="Próximo período" (click)="move(1)"><mat-icon>chevron_right</mat-icon></button>
-    <h2 class="toolbar__title" aria-live="polite">{{ title() }}</h2>
+@if (canFilterByProfessional() && professionals().length > 0) {
+  <div class="ag-filters" role="group" aria-label="Filtrar por psicólogo(a)">
+    <span class="app-eyebrow">Psicólogos</span>
+    <button type="button" class="ag-chip" [attr.aria-pressed]="!professionalFilter()" (click)="filterBy(null)">Todos</button>
+    @for (professional of professionals(); track professional.userId) {
+      <button
+        type="button"
+        class="ag-chip"
+        [class]="'ag-chip app-tone--' + tones()[professional.userId]"
+        [attr.aria-pressed]="professionalFilter() === professional.userId"
+        [class.ag-chip--shown]="isShown(professional.userId)"
+        (click)="filterBy(professional.userId)"
+      >
+        <span class="ag-chip__dot" aria-hidden="true"></span>{{ professional.fullName }}
+      </button>
+    }
   </div>
+}
 
-  <div class="toolbar__filters">
-    @if (canFilterByProfessional()) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="toolbar__professional">
-        <mat-label>Psicólogo(a)</mat-label>
-        <mat-select [ngModel]="professionalFilter()" (ngModelChange)="professionalFilter.set($event)">
-          <mat-option [value]="null">Todos</mat-option>
-          @for (professional of professionals(); track professional.userId) {
-            <mat-option [value]="professional.userId">{{ professional.fullName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+<div class="ag-layout">
+  <div class="ag-board">
+    @if (errorMessage(); as message) {
+      <p class="page-error" role="alert">{{ message }}</p>
     }
 
-    <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" aria-label="Visualização da agenda" hideSingleSelectionIndicator>
-      <mat-button-toggle value="day">Dia</mat-button-toggle>
-      <mat-button-toggle value="week">Semana</mat-button-toggle>
-      <mat-button-toggle value="month">Mês</mat-button-toggle>
-    </mat-button-toggle-group>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Carregando consultas" />
+    }
+
+    @if (view() === 'month') {
+      <app-month-grid [anchor]="anchor()" [appointments]="appointments()" (appointmentSelected)="openDetails($event)" (daySelected)="openDay($event)" />
+    } @else {
+      <app-time-grid
+        [days]="days()"
+        [appointments]="appointments()"
+        [canCreate]="canSchedule()"
+        [tones]="tones()"
+        [selectedId]="selected()?.id ?? null"
+        (appointmentSelected)="select($event)"
+        (slotSelected)="newAppointment($event)"
+      />
+
+      <ul class="ag-legend" aria-label="Legenda">
+        <li><span class="ag-legend__swatch ag-legend__swatch--confirmed"></span>Confirmada</li>
+        <li><span class="ag-legend__swatch ag-legend__swatch--scheduled"></span>Agendada, sem confirmação</li>
+        <li><span class="ag-legend__swatch ag-legend__swatch--completed"></span>Concluída</li>
+        <li><span class="ag-legend__swatch ag-legend__swatch--cancelled"></span>Cancelada ou falta</li>
+      </ul>
+    }
   </div>
+
+  <aside class="ag-aside" aria-label="Resumo da agenda">
+    @if (selected(); as s) {
+      <section class="ag-selected" aria-labelledby="ag-selected-name" data-testid="selected-appointment">
+        <p class="app-eyebrow ag-selected__eyebrow">{{ selectedLabel(s) }}</p>
+        <h2 id="ag-selected-name" class="ag-selected__name">{{ s.patientName }}</h2>
+        <p class="ag-selected__when">{{ timeRange(s) }} · {{ statusLabels[s.status] }}</p>
+
+        <dl class="ag-selected__facts">
+          <div>
+            <dt>Modalidade</dt>
+            <dd>{{ modalityLabels[s.modality] }}</dd>
+          </div>
+          <div>
+            <dt>Unidade</dt>
+            <dd>{{ s.unitName ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Psicólogo(a)</dt>
+            <dd>{{ s.professionalName }}</dd>
+          </div>
+          <div>
+            <dt>Valor</dt>
+            <dd>{{ s.price | currency }}</dd>
+          </div>
+        </dl>
+
+        <div class="ag-selected__actions">
+          @if (s.permissions.canAccessClinical && s.status !== 'Cancelled') {
+            <a class="ag-btn ag-btn--paper" [routerLink]="['/atendimentos', s.id]" data-testid="selected-encounter">
+              {{ isOpen(s) ? 'Iniciar atendimento' : 'Abrir atendimento' }}
+            </a>
+          }
+          <div class="ag-selected__row">
+            @if (s.permissions.canEdit && isOpen(s)) {
+              <button type="button" class="ag-btn ag-btn--ghost" (click)="reschedule(s)">Remarcar</button>
+            }
+            <button type="button" class="ag-btn ag-btn--ghost" (click)="openDetails(s)">
+              Detalhes
+            </button>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <section class="ag-selected ag-selected--empty">
+        <p class="app-eyebrow ag-selected__eyebrow">Nenhuma consulta selecionada</p>
+        <p class="ag-selected__hint">Escolha uma consulta na grade para ver os detalhes aqui.</p>
+      </section>
+    }
+
+    <section class="ag-card" aria-labelledby="ag-occupation-title">
+      <h2 id="ag-occupation-title" class="ag-card__title">Ocupação {{ periodWord() }}</h2>
+      @for (row of occupation(); track row.id) {
+        <div class="ag-occ">
+          <div class="ag-occ__row">
+            <span>{{ row.name }}</span>
+            <span class="ag-occ__value">{{ row.count }} {{ row.count === 1 ? 'consulta' : 'consultas' }} · {{ row.hours }}</span>
+          </div>
+          <div class="ag-occ__track" aria-hidden="true">
+            <span [class]="'ag-occ__bar app-tone--' + (tones()[row.id] ?? 'sage')" [style.width.%]="row.percent"></span>
+          </div>
+        </div>
+      } @empty {
+        <p class="ag-card__empty">Nenhuma consulta no período.</p>
+      }
+    </section>
+  </aside>
 </div>
-
-@if (errorMessage(); as message) {
-  <p class="page-error" role="alert">{{ message }}</p>
-}
-
-@if (loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Carregando consultas" />
-}
-
-@if (view() === 'month') {
-  <app-month-grid [anchor]="anchor()" [appointments]="appointments()" (appointmentSelected)="openDetails($event)" (daySelected)="openDay($event)" />
-} @else {
-  <app-time-grid
-    [days]="days()"
-    [appointments]="appointments()"
-    [canCreate]="canSchedule()"
-    [showProfessional]="canFilterByProfessional() && !professionalFilter()"
-    (appointmentSelected)="openDetails($event)"
-    (slotSelected)="newAppointment($event)"
-  />
-}
-
-<ul class="legend" aria-label="Legenda de situações">
-  @for (entry of statusLegend; track entry[0]) {
-    <li><span [class]="'legend__swatch legend__swatch--' + entry[0].toLowerCase()"></span>{{ entry[1] }}</li>
-  }
-</ul>

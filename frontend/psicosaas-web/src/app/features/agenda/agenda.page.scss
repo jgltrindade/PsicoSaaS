@@ -1,77 +1,374 @@
-.toolbar {
+:host {
+  display: block;
+}
+
+// ---------- Cabeçalho: período em serifa grande e controles em pílula ----------
+.ag-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ag-head__eyebrow {
+  margin: 0;
+}
+
+.ag-head__eyebrow::first-letter {
+  text-transform: uppercase;
+}
+
+.ag-head__title {
+  margin: 8px 0 0;
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ag-head__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
 }
 
-.toolbar__nav,
-.toolbar__filters {
+.ag-views {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--app-paper-deep);
+}
+
+.ag-views__option,
+.ag-today,
+.ag-round,
+.ag-chip,
+.ag-btn {
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-ink);
+    outline-offset: 2px;
+  }
+}
+
+.ag-views__option {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-ink);
+  font-size: 0.875rem;
+
+  &[aria-pressed='true'] {
+    background: var(--app-ink);
+    color: var(--app-paper);
+  }
+}
+
+.ag-round,
+.ag-today {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 1px solid var(--app-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-ink);
+
+  &:hover {
+    border-color: var(--app-ink);
+  }
+}
+
+.ag-round {
+  width: 44px;
+  padding: 0;
+}
+
+.ag-today {
+  padding: 0 18px;
+  font-size: 0.875rem;
+}
+
+// ---------- Filtro por psicólogo: a bolinha é a cor da pessoa na grade ----------
+.ag-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin: 24px 0 20px;
+
+  .app-eyebrow {
+    margin-right: 6px;
+  }
 }
 
-.toolbar__title {
-  margin: 0 0 0 10px;
+.ag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--app-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+
+  &:hover {
+    border-color: var(--app-ink);
+  }
+}
+
+.ag-chip--shown,
+.ag-chip[aria-pressed='true'] {
+  border-color: var(--app-ink);
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.ag-chip__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone-dot);
+}
+
+// ---------- Grade + painel lateral ----------
+.ag-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.ag-filters + .ag-layout {
+  margin-top: 0;
+}
+
+.ag-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ag-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--app-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.ag-legend__swatch {
+  box-sizing: border-box;
+  width: 16px;
+  height: 12px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: #e4ede7;
+}
+
+.ag-legend__swatch--scheduled {
+  border: 1px dashed #1f4a3c;
+}
+
+.ag-legend__swatch--completed {
+  opacity: 0.55;
+}
+
+.ag-legend__swatch--cancelled {
+  border-color: #c9d6ce;
+  background: transparent;
+}
+
+.ag-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ag-selected {
+  padding: 24px;
+  border-radius: var(--app-radius);
+  background: var(--app-ink);
+  color: var(--app-paper);
+}
+
+.ag-selected__eyebrow {
+  margin: 0;
+  color: #a9b0a9;
+}
+
+.ag-selected__name {
+  margin: 8px 0 4px;
   font-family: var(--app-font-serif);
   font-weight: 400;
-  font-size: 2rem;
+  font-size: 2.125rem;
   line-height: 1.1;
 }
 
-/* Somente a primeira letra (evita "De Novembro De"). */
-.toolbar__title::first-letter {
-  text-transform: uppercase;
+.ag-selected__when,
+.ag-selected__hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #c9c3b6;
 }
 
-.toolbar__professional {
-  min-width: 220px;
+.ag-selected__hint {
+  margin-top: 10px;
 }
 
-.legend {
+.ag-selected__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+  font-size: 0.875rem;
+
+  dt {
+    font-family: var(--app-font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a9b0a9;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ag-selected__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  flex-direction: column;
+  gap: 8px;
 }
 
-.legend li {
+.ag-selected__row {
   display: flex;
+  gap: 8px;
+
+  .ag-btn {
+    flex: 1;
+  }
+}
+
+.ag-btn {
+  box-sizing: border-box;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  text-align: center;
+  text-decoration: none;
 }
 
-.legend__swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--app-radius-sm);
+.ag-btn--paper {
+  border: 0;
+  background: var(--app-paper);
+  color: var(--app-ink);
+  font-weight: 500;
+
+  &:hover {
+    background: #fff;
+    color: var(--app-ink);
+  }
 }
 
-.legend__swatch--scheduled {
-  background: var(--app-sand-tint);
-  border: 1px solid var(--app-sand-on-tint);
+.ag-btn--ghost {
+  border: 1px solid var(--app-ink-line);
+  background: transparent;
+  color: var(--app-paper);
+
+  &:hover {
+    border-color: var(--app-paper);
+  }
 }
 
-.legend__swatch--confirmed {
-  background: var(--app-sage-tint);
-  border: 1px solid var(--app-sage);
+.ag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-card);
 }
 
-.legend__swatch--completed {
+.ag-card__title {
+  margin: 0;
+  font-family: var(--app-font-serif);
+  font-weight: 400;
+  font-size: 1.625rem;
+  line-height: 1.1;
+}
+
+.ag-card__empty {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--app-muted);
+}
+
+.ag-occ {
+  font-size: 0.875rem;
+}
+
+.ag-occ__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-occ__value {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.ag-occ__track {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
   background: #ede7dc;
-  border: 1px solid var(--app-muted);
 }
 
-.legend__swatch--cancelled,
-.legend__swatch--noshow {
-  background: var(--app-ember-tint);
-  border: 1px solid var(--app-ember);
+.ag-occ__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tone-dot);
+}
+
+// Mantenha em sincronia com STACKED_LAYOUT em agenda.page.ts.
+@media (max-width: 1099.98px) {
+  .ag-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ag-aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+  }
 }
