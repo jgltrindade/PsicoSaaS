@@ -1,5 +1,7 @@
 # PsicoSaaS
 
+![PsicoSaaS: agenda, prontuário criptografado e financeiro para psicólogos e clínicas](docs/capa/capa.png)
+
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
 ![MySQL 8.4](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
@@ -96,7 +98,7 @@ PsicoSaaS/
 ├── tests/PsicoSaaS.Tests/         # Testes unitários, de arquitetura e de integração
 ├── frontend/psicosaas-web/        # SPA Angular (core, shared, features)
 ├── scripts/                       # Segredos locais, backup, restauração e checagem de cabeçalhos
-└── docs/                          # Especificação, arquitetura, API, segurança, ADRs e capturas de tela
+└── docs/                          # Especificação, arquitetura, API, segurança, ADRs, capturas de tela e capa
 ```
 
 ## Início rápido
